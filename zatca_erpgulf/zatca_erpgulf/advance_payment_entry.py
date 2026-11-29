@@ -357,6 +357,19 @@ def _copy_tax_template_rows(invoice, tax_template) -> None:
         invoice.append("taxes", values)
 
 
+def _lock_exact_advance_tax_amount(invoice, tax_amount: Decimal, conversion_rate: Any) -> None:
+    """Keep the inclusive advance total stable across ERPNext tax rounding."""
+    if not cint(frappe.conf.get("zatca_advance_payment_exact_tax_amount", 0)):
+        return
+
+    for tax in invoice.taxes:
+        if tax.charge_type == "On Net Total" and not cint(tax.included_in_print_rate):
+            tax.charge_type = "Actual"
+            tax.tax_amount = flt(tax_amount)
+            tax.base_tax_amount = flt(tax_amount * _decimal(conversion_rate))
+            return
+
+
 def _set_advance_marker(invoice) -> None:
     if invoice.meta.has_field("is_advance_payment"):
         invoice.is_advance_payment = 1
@@ -469,6 +482,7 @@ def _build_advance_sales_invoice(payment_entry, mapping: dict[str, Any]):
         },
     )
     _copy_tax_template_rows(invoice, tax_template)
+    _lock_exact_advance_tax_amount(invoice, split["tax"], mapping["conversion_rate"])
     invoice.run_method("calculate_taxes_and_totals")
 
     if not _amounts_match(_invoice_payment_total(invoice), split["gross"], precision):
