@@ -202,7 +202,7 @@ class RenewalStore(DispatchStore):
     def exchange_pending(self, owner_key):
         """Remote-step custody is separate from pre-request pause/cancellation."""
         return self._pending(owner_key, ('PAUSED_LOCAL', 'RENEWAL_PENDING', 'RENEWAL_RESPONSE',
-            'RENEWAL_CCSID_READY', 'RENEWAL_FINAL_READY'))
+            'RENEWAL_CCSID_READY', 'RENEWAL_FINAL_PENDING', 'RENEWAL_FINAL_RESPONSE', 'RENEWAL_FINAL_READY'))
 
     def _pending(self, owner_key, states):
         with self._operation():

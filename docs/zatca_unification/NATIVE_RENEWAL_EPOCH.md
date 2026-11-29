@@ -7,6 +7,9 @@ transition, so FINAL_READY cannot be newly committed without its epoch mapping.
 This is local retained-response adoption, not a renewal sender or activation.
 No working site/source/schema/service, authority API or installed dummy Company
 was touched. The work remains isolated and workstream2 stays open.
+The later [428 follow-up bundle](NATIVE_RENEWAL_FOLLOWUP.md) also feeds the same
+inactive mapping from an admitted Final POST after its exact required check set.
+That does not activate the epoch or adopt a sender/pending-key generator.
 
 ## Certificate and ledger ownership
 

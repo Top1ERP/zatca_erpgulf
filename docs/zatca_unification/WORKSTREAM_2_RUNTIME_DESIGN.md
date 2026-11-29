@@ -1,5 +1,11 @@
 # Native dispatch integration design — workstream2, active
 
+Renewal follow-up2026-11-29: the428 branch now retains exact per-step and Final
+POST requests/timed receipts, derives required steps from the new CSR, and feeds
+the actual saved-Final action into inactive epoch registration. The pending-key
+signer and committed sending/button coordinators still need adoption:
+[NATIVE_RENEWAL_FOLLOWUP.md](NATIVE_RENEWAL_FOLLOWUP.md).
+
 Renewal epoch2026-11-29: actual200 candidate admission now atomically retains a
 separate inactive chain, pending pointer and immutable logical-unit/predecessor/
 request/receipt binding. No seed, active selector, old credential or counter is

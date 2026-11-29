@@ -31,6 +31,12 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Retained renewal428 now has protected per-step and Final POST custody, including
+exact pending CSR/certificate binding, three/six required steps, timed raw
+responses, check-set digest and actual saved-Final review into an inactive epoch.
+Pending-material signing and committed sender/button adoption remain open:
+[NATIVE_RENEWAL_FOLLOWUP.md](NATIVE_RENEWAL_FOLLOWUP.md).
+
 The current renewal/counter decision supersedes the earlier assumption of a
 single never-reset counter across all certificates. A new admitted CSID has its
 own ICV series starting1; stable logical EGS identity and all prior ledger custody

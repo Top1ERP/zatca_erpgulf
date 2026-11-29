@@ -27,7 +27,7 @@ READY = {'compliance': 'CCSID_READY', 'production/csids': 'FINAL_READY'}
 BEFORE = {'compliance': 'CSR_READY', 'production/csids': 'CCSID_READY'}
 
 
-def validate_request_header(header):
+def validate_request_header(header, *, allowed_endpoints=PENDING):
     if type(header) is not dict or set(header) != set(FIELDS):
         raise DispatchStoreError('onboarding_attempt_header_fields')
     for name in ('record_id', 'chain', 'fence_token'):
@@ -37,7 +37,7 @@ def validate_request_header(header):
     for name in ('owner_key', 'base_url_sha256', 'public_key_sha256', 'csr_sha256',
                  'configuration_sha256', 'intent_sha256', 'request_sha256'):
         _fingerprint(header[name])
-    if header['endpoint'] not in PENDING or header['environment'] not in ('Sandbox', 'Simulation', 'Production'):
+    if header['endpoint'] not in allowed_endpoints or header['environment'] not in ('Sandbox', 'Simulation', 'Production'):
         raise DispatchStoreError('onboarding_attempt_operation')
     for name in ('company', 'created_by'):
         value = header[name]
@@ -74,6 +74,11 @@ class OnboardingStore(DispatchStore):
     validate_header = staticmethod(validate_request_header)
     request_domain = 'onboarding-request'
     response_domain = 'onboarding-response'
+    receipt_extra_fields = ()
+
+    def expected_receipt(self, header, receipt, response):
+        """Default immutable receipt contract; specialized stores add timed custody."""
+        return _receipt(header,receipt['http_status'],receipt['request_id'],response)[0]
 
     def __init__(self, database, *, storage_namespace, cipher, owner_check):
         super().__init__(database, storage_namespace=storage_namespace, cipher=cipher, owner_check=owner_check)
@@ -162,11 +167,11 @@ class OnboardingStore(DispatchStore):
                 raise DispatchStoreError('onboarding_attempt_state_review')
             receipt_encoded = row['receipt_header'].encode('utf-8')
             receipt = dict(decode_record_header(receipt_encoded))
-            if (set(receipt) != set((*self.header_fields, 'http_status', 'request_id', 'response_sha256'))
+            if (set(receipt) != set((*self.header_fields, *self.receipt_extra_fields, 'http_status', 'request_id', 'response_sha256'))
                     or any(receipt[name] != header[name] for name in self.header_fields)):
                 raise DispatchStoreError('onboarding_receipt_header_binding')
             response = self._cipher.open(record_id, self.response_domain, receipt_encoded, row['receipt_ciphertext'])
-            expected, _ = _receipt(header, receipt['http_status'], receipt['request_id'], response)
+            expected = self.expected_receipt(header,receipt,response)
             if receipt != expected:
                 raise DispatchStoreError('onboarding_receipt_body_binding')
             return MappingProxyType(header), body, MappingProxyType(receipt), response

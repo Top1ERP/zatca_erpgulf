@@ -23,7 +23,7 @@ from .renewal_custody import RenewalStore, TABLE, sha256
 
 EXTRA_FIELDS = ('http_method', 'old_chain', 'old_certificate_sha256', 'preparation_sha256', 'pause_sha256')
 REQUEST_FIELDS = (*FIELDS, *EXTRA_FIELDS)
-RECEIVED_STATES = ('RENEWAL_RESPONSE', 'RENEWAL_CCSID_READY', 'RENEWAL_FINAL_READY')
+RECEIVED_STATES = ('RENEWAL_RESPONSE', 'RENEWAL_CCSID_READY', 'RENEWAL_FINAL_PENDING', 'RENEWAL_FINAL_RESPONSE', 'RENEWAL_FINAL_READY')
 
 
 def validate_renewal_request(header):

@@ -65,10 +65,16 @@ class RenewalEpochStore(EGSUnitStore):
 
     def bind_candidate(self, preparation, pause, request, receipt, issued, *, owner, create):
         with self._operation():
+            if request['http_method']=='POST':
+                from .renewal_followup import validate_header
+                validate_header(dict(request))
+            else:
+                from .renewal_exchange import validate_renewal_request
+                validate_renewal_request(dict(request))
             old = self.lock_recorded_chain(preparation['old_chain'],preparation['owner_key'])
             parent = active_epoch_proof(self,old)
             if (type(issued) is not IssuedCSID or receipt['http_status'] != 200
-                    or request['http_method'] != 'PATCH' or request['endpoint'] != 'production/csids'
+                    or request['http_method'] not in ('PATCH','POST') or request['endpoint'] != 'production/csids'
                     or request['chain'] != preparation['record_id'] or request['old_chain'] != old['record_id']
                     or any(old[key] != pause[key] for key in ('last_icv','previous_hash','tail_issuance'))
                     or issued.public_key_sha256 != preparation['new_public_key_sha256']):
@@ -127,7 +133,8 @@ class RenewalEpochStore(EGSUnitStore):
             self._insert('`tabZATCA Issuing Chain`',values)
             self._sql('UPDATE `tabZATCA CSID Renewal` SET candidate_epoch_id=%s WHERE name=%s '
                 'AND state=%s AND pending_owner_key=%s AND candidate_epoch_id IS NULL',
-                (candidate_id,preparation['record_id'],'RENEWAL_RESPONSE',preparation['owner_key']))
+                (candidate_id,preparation['record_id'],
+                 'RENEWAL_RESPONSE' if request['http_method']=='PATCH' else 'RENEWAL_FINAL_RESPONSE',preparation['owner_key']))
             self._changed_once()
             self._verify(candidate_id,expected,old)
             return candidate_id

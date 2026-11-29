@@ -45,7 +45,7 @@ frappe.ui.form.on("ZATCA CSID Renewal", {
 function add_saved_renewal_response_review(frm, token) {
     const label = __("Review Saved Renewal Response");
     frm.remove_custom_button(label);
-    const states = ["RENEWAL_RESPONSE", "RENEWAL_CCSID_READY", "RENEWAL_FINAL_READY"];
+    const states = ["RENEWAL_RESPONSE", "RENEWAL_CCSID_READY", "RENEWAL_FINAL_RESPONSE", "RENEWAL_FINAL_READY"];
     if (frm.is_new() || !(frappe.user_roles || []).includes("System Manager") ||
         !frm.doc.pending_owner_key || !states.includes(frm.doc.state)) return;
     const renewal_id = frm.doc.name, old_chain = frm.doc.old_chain, state = frm.doc.state;

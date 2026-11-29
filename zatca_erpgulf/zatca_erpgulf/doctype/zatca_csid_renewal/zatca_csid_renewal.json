@@ -16,6 +16,7 @@
   "csr_sha256",
   "state",
   "renewal_attempt",
+  "final_attempt",
   "candidate_epoch_id",
   "preparation_header",
   "preparation_ciphertext",
@@ -99,7 +100,7 @@
    "fieldtype": "Select",
    "read_only": 1,
    "reqd": 1,
-   "options": "CSR_READY\nPAUSED_LOCAL\nCANCELLED_LOCAL\nRENEWAL_PENDING\nRENEWAL_RESPONSE\nRENEWAL_CCSID_READY\nRENEWAL_FINAL_READY"
+   "options": "CSR_READY\nPAUSED_LOCAL\nCANCELLED_LOCAL\nRENEWAL_PENDING\nRENEWAL_RESPONSE\nRENEWAL_CCSID_READY\nRENEWAL_FINAL_PENDING\nRENEWAL_FINAL_RESPONSE\nRENEWAL_FINAL_READY"
   },
   {
    "fieldname": "renewal_attempt",
@@ -108,6 +109,15 @@
    "read_only": 1,
    "no_copy": 1,
    "print_hide": 1
+  },
+  {
+   "fieldname": "final_attempt",
+   "label": "Retained Renewal Final Request",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1,
+   "unique": 1
   },
   {
    "fieldname": "candidate_epoch_id",
@@ -178,7 +188,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 0,
  "links": [],
- "modified": "2026-11-29 03:00:00.000000",
+ "modified": "2026-11-29 04:00:00.000000",
  "modified_by": "Administrator",
  "module": "Zatca Erpgulf",
  "name": "ZATCA CSID Renewal",

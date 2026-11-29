@@ -2,6 +2,37 @@
 
 ## Current: workstream2 in progress
 
+The428 renewal branch now has protected per-step and Final POST custody with
+the exact pending CSR/certificate, three/six required steps, raw timed receipts,
+check-set digest and current/historical leaf-time rules. The actual saved-Final
+review adopts that receipt into one inactive successor. Missing, unknown,
+wrong-step406, old-certificate and orphan records hold; lost acknowledgment does
+not release another reservation. Initial/PATCH envelope formats stay unchanged:
+[NATIVE_RENEWAL_FOLLOWUP.md](NATIVE_RENEWAL_FOLLOWUP.md).
+
+Follow-up qualification:364 local cases across11 suites in1.81s and424 private
+SQL cases across13 suites in56.15s. Logs:
+`/tmp/zatca-axis2-renewal-followup-local-release.log`,
+`/tmp/zatca-axis2-renewal-followup-private-release.log`. New14 local/23 private
+cases include three/six-step Company/device flows,406 distinction, missing/
+unknown/incorrect evidence, raw negative/late responses, backwards receipt clock,
+historical Compliance expiry and reservation/admission commit loss. Focused111
+local/20 private selections overlap. One broader-run test expected the raw
+evidence exception rather than the established sanitized store exception;
+its expectation was corrected and the whole affected private selection passed.
+Desk VM78 English/Arabic cases: `/tmp/zatca-axis2-renewal-followup-ui.log`.
+
+One optional unique Final pointer, two renewal states and an attempt-operation
+option; no new DocType/table or installed migration. Fixtures contain unsigned
+XML observations and synthetic CA/API/framework data, qualifying custody rather
+than signature/QR/financial/CA acceptance. Manifest265 local/100 private, not run
+in full; fixed81 not rerun. Financial/golden inputs and original24091/117/32 are
+unchanged. Pending-key signing and committed sending/button coordination are the
+next core adoption. Repeated epochs/activation, legacy/fleet/publication and the
+complete runtime matrix remain open. No working site/schema/service/credential,
+authority API or actual dummy-company rehearsal was touched. Installed15/16 and
+authentic SDK acceptance retain their separate gates; workstream2 stays active.
+
 Verified200 renewal admission now atomically retains one inactive successor
 epoch under the same logical EGS, with a distinct chain/certificate slot and
 immutable old/new/preparation/pause/request/receipt binding. The saved response

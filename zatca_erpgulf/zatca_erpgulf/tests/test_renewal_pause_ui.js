@@ -43,7 +43,7 @@ for (const lang of ["en", "ar"]) {
         call.callback({message: reply}); call.always();
         assert.equal(c.messages.length, fault === "none" ? 1 : 0); assert.equal(c.reloads, 0); count++;
     }
-    for (const state of ["RENEWAL_RESPONSE", "RENEWAL_CCSID_READY", "RENEWAL_FINAL_READY"]) {
+    for (const state of ["RENEWAL_RESPONSE", "RENEWAL_CCSID_READY", "RENEWAL_FINAL_RESPONSE", "RENEWAL_FINAL_READY"]) {
         const c = setup(lang, state); c.refresh();
         assert.equal(c.calls.length, 0); assert.equal(c.buttons.size, 1);
         c.click("Review Saved Renewal Response"); c.click("Review Saved Renewal Response");
@@ -51,7 +51,7 @@ for (const lang of ["en", "ar"]) {
         const call = c.calls[0];
         assert.equal(call.method, "zatca_erpgulf.zatca_erpgulf.renewal_response_review.review_saved_renewal_response");
         assert.deepEqual(JSON.parse(JSON.stringify(call.args)), {renewal_id: "RENEWAL"});
-        const final = state === "RENEWAL_FINAL_READY";
+        const final = ["RENEWAL_FINAL_RESPONSE", "RENEWAL_FINAL_READY"].includes(state);
         call.callback({message: {renewal_id: "RENEWAL", old_chain: "OLD-CHAIN", state: final ? "RENEWAL_FINAL_READY" : "RENEWAL_CCSID_READY",
             candidate_active: false, candidate_epoch_id: final ? "30000000-0000-4000-8000-000000000006" : null,
             message: "TRANSLATED REVIEW"}});

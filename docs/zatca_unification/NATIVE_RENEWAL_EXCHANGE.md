@@ -13,6 +13,9 @@ The later [inactive successor-epoch admission](NATIVE_RENEWAL_EPOCH.md) now
 atomically binds a verified200 candidate to the same logical unit and old chain.
 428 creates no Production epoch. Old material/head/selector stay unchanged;
 activation, PIH seed and a sending coordinator remain separate.
+The subsequent [428 follow-up custody](NATIVE_RENEWAL_FOLLOWUP.md) now binds
+the required step receipts, Final POST and actual saved-Final review. The pending
+signer and sending/button coordinators are still open; no request was sent.
 
 ## Protocol evidence and scope
 
@@ -51,7 +54,8 @@ OTP and authorization are transient and are never stored in request metadata.
 | RENEWAL_RESPONSE | Verify supported428 candidate | RENEWAL_CCSID_READY; compliance/Final still needed |
 | RENEWAL_RESPONSE | Verify supported200 candidate | RENEWAL_FINAL_READY; separate activation still needed |
 
-There is one attempt per pending renewal in this implementation. Unknown,
+There is one PATCH attempt per pending renewal in this implementation. The
+separate428 branch has its own protected sample/Final attempts. Unknown,
 rejected, malformed or technical outcomes cannot reserve a replacement or cancel
 the local preparation. There is no timer, POST fallback or automatic resend.
 The store never commits; its owned caller must commit reservation before any
