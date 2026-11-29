@@ -59,6 +59,12 @@ Compliance and200 a Production candidate, with no credential projection or epoch
 activation. The adapter has no sender RPC/worker and must await complete drain
 and coordinator adoption: [NATIVE_RENEWAL_EXCHANGE.md](NATIVE_RENEWAL_EXCHANGE.md).
 
+A current native delivery review now traverses exact originals, all attempts and
+authenticated queued headers in short owned keyset batches. Chain revision drift
+aborts the report; matching acceptance cannot erase another unknown call. This
+closes neither the wider fleet nor legacy inventory and never grants PATCH or
+activation: [NATIVE_RENEWAL_READINESS.md](NATIVE_RENEWAL_READINESS.md).
+
 The [official detailed technical guideline](https://www.zatca.gov.sa/en/E-Invoicing/Introduction/Guidelines/Documents/E-invoicing-Detailed-Technical-Guideline.pdf)
 distinguishes corrected rejection from an unchanged retry, retains generated
 rejected-document chain positions, and bases the next PIH on the immediately

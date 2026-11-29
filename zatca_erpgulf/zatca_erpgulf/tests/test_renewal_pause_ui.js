@@ -28,6 +28,21 @@ function setup(lang, state = "CSR_READY") {
 }
 
 for (const lang of ["en", "ar"]) {
+    for (const fault of ["none", "route", "refresh", "dirty", "claim", "global-drain"]) {
+        const c = setup(lang, "PAUSED_LOCAL"); c.refresh();
+        assert.equal(c.calls.length, 0); c.click("Review Native Delivery Readiness"); c.click("Review Native Delivery Readiness");
+        assert.equal(c.calls.length, 1); const call = c.calls[0];
+        assert.equal(call.method, "zatca_erpgulf.zatca_erpgulf.renewal_readiness.review_saved_native_readiness");
+        const reply = {renewal_id: "RENEWAL", old_chain: "OLD-CHAIN", native_delivery_closed: true,
+            drain_verified: false, message: "TRANSLATED COUNTS"};
+        if (fault === "route") c.route = ["List", "Company"];
+        if (fault === "refresh") c.refresh();
+        if (fault === "dirty") c.dirty = true;
+        if (fault === "claim") reply.renewal_id = "OTHER";
+        if (fault === "global-drain") reply.drain_verified = true;
+        call.callback({message: reply}); call.always();
+        assert.equal(c.messages.length, fault === "none" ? 1 : 0); assert.equal(c.reloads, 0); count++;
+    }
     for (const state of ["RENEWAL_RESPONSE", "RENEWAL_CCSID_READY", "RENEWAL_FINAL_READY"]) {
         const c = setup(lang, state); c.refresh();
         assert.equal(c.calls.length, 0); assert.equal(c.buttons.size, 1);

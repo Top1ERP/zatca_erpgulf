@@ -1,5 +1,10 @@
 # Native dispatch integration design — workstream2, active
 
+Native readiness2026-11-29: the paused renewal has a local current-custody review.
+Short owned32-row batches authenticate originals/attempts and request headers,
+release their locks and require an unchanged chain revision. This is a report,
+not fleet-drain/renewal authority: [NATIVE_RENEWAL_READINESS.md](NATIVE_RENEWAL_READINESS.md).
+
 Renewal exchange2026-11-29: the internal request/receipt store and PATCH adapter
 now distinguish old Production authentication from the pending new CSR. A saved
 response review POST/form action qualifies local200/428 candidates without

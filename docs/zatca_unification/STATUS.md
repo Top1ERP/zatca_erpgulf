@@ -2,6 +2,30 @@
 
 ## Current: workstream2 in progress
 
+The paused renewal now has a current native delivery review POST/form action.
+It authenticates exact originals, all known attempt receipts and queued request
+headers; mutable success cannot hide unsent/unknown work.32-row owned batches
+release locks between pages and recheck the same chain revision, actor and
+admission. Final censuses exclude prefix-only completion. Missing native ledger
+coverage, unattributed stages/orphan attempts and active pointers remain holds.
+No request chain column was invented: the existing authenticated header is used.
+Only a point-in-time native result is returned; drain_verified remains False:
+[NATIVE_RENEWAL_READINESS.md](NATIVE_RENEWAL_READINESS.md).
+
+Readiness qualification:210 local cases across6 suites in0.76s,142 private SQL
+cases across4 suites in17.87s,70 synthetic Desk VM cases in English/Arabic. Logs:
+`/tmp/zatca-axis2-renewal-readiness-local-release.log`,
+`/tmp/zatca-axis2-renewal-readiness-private-release.log`,
+`/tmp/zatca-axis2-renewal-readiness-ui.log`. New2 local/24 private cases include
+real page-boundary census, late-revision refusal and second-connection NOWAIT
+proof that locks were released. Earlier129 local/21 private selections overlap.
+Manifest261 local/96 private, not run in full; fixed81 not rerun. No financial/
+golden references or original24091/117/32 changed. No schema, live source/site/
+service, real invoice or authority API was changed. Whole-fleet fencing and
+legacy inventory, remote renewal/Compliance/Final coordinator, CSID epochs and
+activation/whole-runtime closure remain open; installed15/16 and actual dummy/
+SDK/pilot acceptance remain separately gated.
+
 Renewal request/receipt custody and the internal one-shot PATCH adapter now have
 distinct method/root/pause/old-chain bindings while reusing the bounded existing
 certificate-attempt reader. Exact response retention precedes candidate parsing.

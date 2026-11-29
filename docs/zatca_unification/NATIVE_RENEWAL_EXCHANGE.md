@@ -6,6 +6,9 @@ adapter is internal and has no RPC, worker or Company-button sender. Complete
 drain qualification and the sending coordinator are still required before it
 can be adopted. No authority API, installed schema, site setting, service or
 working invoice was touched. Workstream2 remains open.
+The subsequent local native delivery review is described in
+[NATIVE_RENEWAL_READINESS.md](NATIVE_RENEWAL_READINESS.md). Its result is not a
+whole-fleet drain grant or adoption of this internal sending adapter.
 
 ## Protocol evidence and scope
 
