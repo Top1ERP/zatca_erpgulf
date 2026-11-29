@@ -69,11 +69,12 @@ recorded-chain capabilities. A bare active flag, missing pointer or corrupted
 proof on a mapped unit cannot issue. Historical original/receipt custody does
 not call this floor and remains readable for late evidence.
 
-Earlier flat registrations with no unit/link/proof metadata retain their prior
-admission contract. The new service cannot create or activate such a record.
-This compatibility boundary and the complete canonical runtime matrix still
-require workstream2 closure review; it is not automatic adoption of an unknown
-legacy unit. Subsequent CSID epoch selection/activation needs its own retained
+The earlier aca9cfe flat-registration exception has now been removed:
+[NATIVE_ACTIVATION_ADMISSION.md](NATIVE_ACTIVATION_ADMISSION.md). Every native
+issuing admission requires a unit and proof, even if all mapping fields are
+empty. Historical custody remains readable; no unknown legacy unit is adopted.
+The complete canonical runtime matrix still requires closure review.
+Subsequent CSID epoch selection/activation needs its own retained
 old/new transition and renewal-specific PIH rule; this initial capsule cannot
 be relabelled as an old-counter reset.
 
@@ -111,8 +112,10 @@ it before execution and the reviewed existing-file selection was then used.
 
 The stored-generation case qualifies the allocator/repository with synthetic
 request bytes, not ERP financial/XML/SDK acceptance. Other selected canonical
-runtime cases still include older flat fixtures; do not present them as a whole
-matrix of newly activated units. No real CA trust, GL/File/PDF, installed15/16,
+runtime cases in that original selection included older flat fixtures. The later
+admission bundle supplies synthetic authenticated unit/activation envelopes;
+do not present either as a whole matrix of actual installed activation.
+No real CA trust, GL/File/PDF, installed15/16,
 authority or actual dummy-company acceptance is claimed. Manifest263 local/98
 private, not run in full; fixed81 was not rerun. Financial/golden references and
 original240 characterization91/117/32 are unchanged.

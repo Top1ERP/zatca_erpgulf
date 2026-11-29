@@ -44,9 +44,9 @@ def validate_activation(header):
 def active_epoch_proof(store, chain):
     """Current locking admission floor for newly registered logical units.
 
-    Older flat registrations with no unit/link/proof metadata keep their existing
-    admission contract. A partial loss on a mapped unit fails closed; this helper
-    never creates/adopts a unit or activates an old registration automatically.
+    Every native issuing admission needs an authenticated unit and activation.
+    A flat registration is historical custody, not permission to issue. This
+    helper never creates/adopts a unit or activates a registration automatically.
     """
     rows = store._sql('SELECT c.native_unit_id,c.epoch_number,c.previous_epoch_chain,c.epoch_certificate_key,'
         'SUBSTRING(c.activation_header,1,8193) AS activation_header,'
@@ -60,10 +60,7 @@ def active_epoch_proof(store, chain):
     if len(rows) != 1: raise DispatchStoreError('epoch_activation_storage')
     row = rows[0]
     if row['unit_id'] is None:
-        if (row['epoch_number'] not in (None,0) or any(row[key] not in (None,'') for key in
-                ('native_unit_id','previous_epoch_chain','epoch_certificate_key','activation_header','activation_ciphertext'))):
-            raise DispatchStoreError('epoch_activation_unit_missing')
-        return None
+        raise DispatchStoreError('epoch_activation_unit_missing')
     if (row['unit_name'] != row['unit_id'] or row['unit_id'] != chain['record_id']
             or row['native_unit_id'] != row['unit_id'] or row['active_epoch_id'] != chain['record_id']
             or row['unit_version'] != 1 or row['epoch_number'] != 1 or row['previous_epoch_chain'] is not None

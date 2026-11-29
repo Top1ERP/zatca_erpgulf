@@ -2,6 +2,26 @@
 
 ## Current: workstream2 in progress
 
+The native issuing floor now has no flat-registration activation exception.
+Absent unit/activation custody holds active lookup, generation and reservation,
+including recorded-chain callers and registrations with every mapping field
+empty. Historical originals remain readable without rebuilding a unit or
+rewinding a head. Shared provider/repository/pipeline fixtures now supply
+authenticated synthetic proofs with distinct certificate slots and correct
+worker storage keys: [NATIVE_ACTIVATION_ADMISSION.md](NATIVE_ACTIVATION_ADMISSION.md).
+This supersedes the aca9cfe compatibility boundary described below.
+
+Required-activation qualification:330 local cases across11 suites in2.17s and
+807 private SQL cases across27 affected suites in104.26s. Logs:
+`/tmp/zatca-axis2-required-activation-local-release.log` and
+`/tmp/zatca-axis2-required-activation-private-release.log`. Focused112 cases
+across3 suites in10.25s overlap. New26 refusal cases cover both native registration
+kinds and the six generators' supported Company/device Live/Batches routes.
+No new DocType/field, sender or financial expectation; original24091/117/32 stays
+unchanged. Manifest263 local/98 private and fixed81 were not run in full for this
+bundle. No installed schema/site/service/credential or authority API was touched.
+Actual installed enrollment/ERP/SDK/fleet/dummy acceptance is not claimed.
+
 The first native epoch now has a fixed reviewed activation POST/form action.
 Retained initial intent/Compliance/Final material and the existing logical unit
 must match current owner permissions/configuration. Positive initial enrollment
@@ -21,8 +41,9 @@ in4.17s after helper cleanup. Logs: `/tmp/zatca-axis2-initial-activation-local-r
 `/tmp/zatca-axis2-initial-activation-{ui,renewal-ui,history-ui}.log` logs. New9
 local/22 private cases include a second physical connection/thread, atomic
 rollback, lost acknowledgment, tamper, first ICV and current permission checks.
-Manifest263 local/98 private, not run in full; fixed81 not rerun. Earlier flat
-runtime fixtures/compatibility remain an explicit closure boundary. No financial/
+Manifest263 local/98 private, not run in full; fixed81 not rerun. That original
+selection used earlier flat runtime fixtures; the later required-activation
+bundle above supersedes their compatibility boundary. No financial/
 golden reference or original24091/117/32 changed. No working Company/site/schema/
 service/key, real invoice or authority API was touched. Source activation code
 is qualified only on private synthetic inputs; installed/fleet/dummy acceptance

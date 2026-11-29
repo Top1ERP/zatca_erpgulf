@@ -126,13 +126,17 @@ local/64 private suites was not run in full. The existing old-schema branch
 fixture now declares its missing metadata explicitly instead of reaching an
 uninitialized framework Meta loader. No financial expectation was rebaselined.
 
-Private registration is explicitly preseeded active; no activation is proved or
-performed. Their metadata stub supplies the existing synthetic UBL/signing builder
+The original private qualification preseeded a flat active registration. The
+later [required activation bundle](NATIVE_ACTIVATION_ADMISSION.md) removes that
+runtime exception and supplies authenticated synthetic unit/activation envelopes
+in these fixtures; actual installed enrollment/activation is not claimed.
+Their metadata stub supplies the existing synthetic UBL/signing builder
 inside the actual entry's owned scope. This is not complete canonical ERP financial
 generation, installed15/16, CA trust or SDK acceptance. Financial reference files
 and the original240 comparison91/117/32 are unchanged.
 
-Remaining workstream2 work includes actual initial/cutover activation and complete
+Initial activation is now separately source/private qualified; remaining
+workstream2 work includes subsequent-epoch/cutover activation and complete
 legacy-consumer inventory/drain; publication
 compatibility/frozen master and print data (first Desk/transient-print adoption
 is described in [NATIVE_PUBLICATION.md](NATIVE_PUBLICATION.md), with authenticated

@@ -62,14 +62,64 @@ def store(connection):
         owner_check=lambda:connection.open and not connection.get_autocommit())
 
 
+def seed_synthetic_activation(connection, chain_id, *, company='SYNTHETIC', runtime=None):
+    """Fixture-owned activation envelopes, not real enrollment/rollout evidence.
+
+    Runtime integration fixtures customize owner/certificate identities before
+    generation. Seal that final synthetic setup with the production codecs so
+    their active lookup, generation and reservation exercise the actual proof
+    reader. The separate initial-activation suite exercises the real service.
+    Never call this helper after a fixture has generated an original.
+    """
+    from zatca_erpgulf.zatca_erpgulf.egs_unit_store import BODY as UNIT_BODY, validate_unit_header, certificate_epoch_key
+    from zatca_erpgulf.zatca_erpgulf.epoch_activation import validate_activation
+    database = Database(connection)
+    chain = database.sql('SELECT * FROM `tabZATCA Issuing Chain` WHERE name=%s', (chain_id,))[0]
+    assert chain['last_icv']=='0' and chain['tail_issuance'] is None and chain['active_attempt'] is None
+    cipher = DispatchRecordCipher(b'T'*32,site='fictional.invalid',storage_namespace=NAMESPACE)
+    if runtime is not None:
+        from zatca_erpgulf.zatca_erpgulf.dispatch_storage_context import derive_storage_cipher
+        cipher = derive_storage_cipher(runtime.conf['encryption_key'],site=runtime.local.site,namespace=NAMESPACE)
+    epoch = certificate_epoch_key(chain['environment'],chain['certificate_sha256'])
+    unit = dict(record_id=chain_id,owner_key=chain['owner_key'],owner_doctype=chain['owner_doctype'],
+        owner_name=chain['owner_name'],company=company,environment=chain['environment'],seller_tax_id=chain['seller_tax_id'],
+        identity_key=hashlib.sha256(('SYNTHETIC-UNIT:'+chain_id).encode()).hexdigest(),initial_chain=chain_id,
+        initial_certificate_sha256=chain['certificate_sha256'],initial_public_key_sha256=chain['public_key_sha256'],
+        initial_epoch_key=epoch,initial_intent_sha256=chain['registration_evidence_sha256'],initial_final_attempt=str(uuid4()),
+        initial_receipt_sha256='f'*64,registered_by='TEST-OPERATOR',registered_at_utc=NOW.strftime('%Y-%m-%dT%H:%M:%S.%f'))
+    encoded = validate_unit_header(unit)
+    reason = b'Synthetic runtime fixture activation.'
+    proof = dict(record_id=chain_id,unit_id=chain_id,unit_header_sha256=hashlib.sha256(encoded).hexdigest(),
+        owner_key=chain['owner_key'],epoch_certificate_key=epoch,certificate_sha256=chain['certificate_sha256'],
+        public_key_sha256=chain['public_key_sha256'],epoch_number=1,unit_version=1,chain_version=1,
+        seed_icv='0',seed_pih=INITIAL_PREVIOUS_HASH,activated_by='TEST-OPERATOR',
+        activated_at_utc=NOW.strftime('%Y-%m-%dT%H:%M:%S.%f'),reason_sha256=hashlib.sha256(reason).hexdigest())
+    activation = validate_activation(proof)
+    with connection.cursor() as cursor:
+        # Replacement is permitted only inside this explicit pre-generation
+        # fixture builder, never by runtime services or a recovery path.
+        cursor.execute('DELETE FROM `tabZATCA EGS Unit` WHERE record_id=%s',(chain_id,))
+        cursor.execute('INSERT INTO `tabZATCA EGS Unit` '
+            '(name,record_id,owner_key,owner_doctype,owner_name,environment,identity_key,initial_chain,initial_epoch_key,'
+            'active_epoch_id,state_version,identity_header,identity_ciphertext) VALUES ('+','.join(['%s']*13)+')',
+            (chain_id,chain_id,chain['owner_key'],chain['owner_doctype'],chain['owner_name'],chain['environment'],
+             unit['identity_key'],chain_id,epoch,chain_id,1,encoded.decode(),cipher.seal(chain_id,'egs-unit',encoded,UNIT_BODY)))
+        cursor.execute('UPDATE `tabZATCA Issuing Chain` SET native_unit_id=%s,epoch_number=1,previous_epoch_chain=NULL,'
+            'epoch_certificate_key=%s,activation_header=%s,activation_ciphertext=%s,state_version=1 WHERE name=%s',
+            (chain_id,epoch,activation.decode(),cipher.seal(chain_id,'egs-activation',activation,reason),chain_id))
+
+
 @pytest.fixture
 def chain(connections,tables):
     connection=connections();chain_id=str(uuid4());owner_key=hashlib.sha256(chain_id.encode()).hexdigest()
     row=dict(zip(CHAIN_FIELDS,[chain_id,owner_key,owner_key,'Company','SYNTHETIC','Production','TEST-VAT',
         'NEW_EGS','e'*64,'c'*64,'b'*64,'0',INITIAL_PREVIOUS_HASH,None,None,0,1]))
+    row['certificate_sha256']=hashlib.sha256(('SYNTHETIC-CERT:'+chain_id).encode()).hexdigest()
     with connection.cursor() as cursor:
         cursor.execute('INSERT INTO `tabZATCA Issuing Chain` (`name`,'+','.join('`'+key+'`' for key in row)+
                        ') VALUES ('+','.join('%s' for _ in range(len(row)+1))+')',(chain_id,*row.values()))
+    seed_synthetic_activation(connection,chain_id)
+    row['state_version']=1
     connection.commit()
     return row
 
@@ -80,8 +130,40 @@ def header(chain):
         icv_key=hashlib.sha256((chain['record_id']+'\0'+'1').encode()).hexdigest(),chain=chain['record_id'],company='SYNTHETIC',
         source_doctype='Sales Invoice',source_name='SYNTHETIC-'+identifier,environment='Production',source_version=1,
         source_sha256='d'*64,invoice_uuid=str(uuid4()),icv='1',invoice_hash='SYNTHETIC-HASH',previous_hash=INITIAL_PREVIOUS_HASH,
-        certificate_sha256='c'*64,public_key_sha256='b'*64,endpoint='invoices/reporting/single',base_url_sha256='f'*64,
+        certificate_sha256=chain['certificate_sha256'],public_key_sha256=chain['public_key_sha256'],endpoint='invoices/reporting/single',base_url_sha256='f'*64,
         artifact_sha256=hashlib.sha256(BODY).hexdigest(),replaces_issuance=None)
+
+
+@pytest.mark.parametrize('registration_kind',['NEW_EGS','LEGACY_REVIEWED'])
+@pytest.mark.parametrize('operation',['active','generate','reserve'])
+def test_erasing_all_mapping_metadata_cannot_restore_flat_native_admission(connections,chain,registration_kind,operation):
+    connection=connections(); repo=store(connection); values=header(chain)
+    repo.stage_issuance(repo.lock_active_chain(chain['owner_key']),values,BODY,actor='TEST',occurred_at=NOW)
+    connection.commit()
+    with connection.cursor() as cursor:
+        cursor.execute('DELETE FROM `tabZATCA EGS Unit` WHERE record_id=%s',(chain['record_id'],))
+        cursor.execute('UPDATE `tabZATCA Issuing Chain` SET native_unit_id=NULL,epoch_number=0,previous_epoch_chain=NULL,'
+            'epoch_certificate_key=NULL,activation_header=NULL,activation_ciphertext=NULL,registration_kind=%s WHERE name=%s',
+            (registration_kind,chain['record_id']))
+    connection.commit()
+    repo=store(connection)
+    with pytest.raises(DispatchStoreError,match='epoch_activation_unit_missing'):
+        if operation=='active': repo.lock_active_chain(chain['owner_key'])
+        else:
+            # Recorded custody remains readable, but its lock is not permission
+            # to issue or reserve when the unit and activation are absent.
+            locked=repo.lock_recorded_chain(chain['record_id'],chain['owner_key'])
+            if operation=='generate': repo.stage_issuance(locked,header(chain),BODY,actor='TEST',occurred_at=NOW)
+            else:
+                issuance=repo.lock_issuance(locked,values['record_id'])
+                repo.start_attempt(locked,issuance,record_id=str(uuid4()),fence_token=str(uuid4()),actor='TEST',now_utc=NOW)
+    connection.rollback()
+    reader=store(connection)
+    assert reader.open_issuance(values['record_id'])[1]==BODY
+    row=reader.lock_recorded_chain(chain['record_id'],chain['owner_key'])
+    assert row['last_icv']=='1' and row['tail_issuance']==values['record_id'] and row['active_attempt'] is None
+    assert Database(connection).sql('SELECT COUNT(*) AS total FROM `tabZATCA Dispatch Attempt` WHERE issuance=%s',
+        (values['record_id'],))[0]['total']==0
 
 
 def test_commit_stores_exact_original_and_advances_local_head_once(connections,chain):

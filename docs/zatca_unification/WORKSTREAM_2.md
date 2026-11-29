@@ -48,6 +48,12 @@ proof. Native generation/reservation enforce it; replay cannot reset a generated
 head. Subsequent renewal epochs and whole-fleet/runtime closure remain separate:
 [INITIAL_EPOCH_ACTIVATION.md](INITIAL_EPOCH_ACTIVATION.md).
 
+The earlier flat-registration admission exception is removed. All native active
+lookup/generation/reservation needs authenticated unit/activation custody, even
+when the mapping fields are empty. Historical reads remain available. Private
+integration fixtures now carry synthetic proofs rather than relying on a bare
+active flag: [NATIVE_ACTIVATION_ADMISSION.md](NATIVE_ACTIVATION_ADMISSION.md).
+
 Active native chains now have a fixed local **Prepare Certificate Renewal**
 action. Owned encrypted custody retains a separate new key/CSR and exact old
 material; replay recovers the same pending key. The shared resolver distinguishes

@@ -26,11 +26,11 @@ from zatca_erpgulf.zatca_erpgulf import (
 from zatca_erpgulf.zatca_erpgulf.invoice_xml_core import INITIAL_PREVIOUS_HASH
 from zatca_erpgulf.zatca_erpgulf.artifact_evidence import inspect_invoice_artifact
 from zatca_erpgulf.zatca_erpgulf.tests.test_credential_selection import Document
-from zatca_erpgulf.zatca_erpgulf.tests.test_issuing_attempt import boundary, materials, setup
+from zatca_erpgulf.zatca_erpgulf.tests.test_issuing_attempt import boundary, materials as shared_materials, setup
 from zatca_erpgulf.zatca_erpgulf.tests.test_native_dispatch import signed_build
 from zatca_erpgulf.zatca_erpgulf.tests.test_native_preparation import registration
 from zatca_erpgulf.zatca_erpgulf.tests.test_native_dispatch_store_mariadb import (
-    isolated_server, connections, tables, chain, Database, NAMESPACE,
+    isolated_server, connections, tables, chain, Database, NAMESPACE, seed_synthetic_activation,
 )
 from zatca_erpgulf.zatca_erpgulf.worker_transaction import CALLBACKS
 from zatca_erpgulf.zatca_erpgulf.qr_xml_contract import _clock
@@ -92,6 +92,12 @@ class Runtime:
         return getattr(self.original, name)
 
 
+@pytest.fixture
+def materials():
+    """Independent issuer credentials per case; certificate slots are unique."""
+    return shared_materials.__wrapped__()
+
+
 @pytest.mark.parametrize('kind,index', [('company', 0), ('device', 2), ('linked', 1)])
 @pytest.mark.parametrize('mode', ['simplified', 'standard303', 'reject400'])
 def test_native_sales_and_pos_keep_one_chain_through_committed_mocked_dispatch(
@@ -141,6 +147,7 @@ def test_native_sales_and_pos_keep_one_chain_through_committed_mocked_dispatch(
             'certificate_sha256=%s,public_key_sha256=%s WHERE name=%s',
             (key, key, selected_owner.doctype, selected_owner.name, fingerprint['certificate_sha256'],
              fingerprint['public_key_sha256'], chain['record_id']))
+    seed_synthetic_activation(connection,chain['record_id'],company=b.company.name,runtime=runtime)
     connection.commit()
 
     prototypes = {(doc.doctype, doc.name): doc for doc in (b.company, b.linked, b.device, b.sales, b.pos)}

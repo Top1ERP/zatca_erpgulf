@@ -143,7 +143,7 @@ def activate_initial_epoch(chain_id, reason, *, runtime, translate):
             if 'System Manager' not in runtime.get_roles(owner.actor): raise InitialActivationError('initial_activation_manager_required')
             target,store,chain,intent = _load(chain_id,runtime,owner)
             if chain['active'] == 1:
-                if active_epoch_proof(store,chain) is None: raise InitialActivationError('initial_activation_proof_missing')
+                active_epoch_proof(store,chain)
                 return dict(chain_id=chain_id,unit_id=chain_id,active=True,reused=True,last_icv=chain['last_icv'],message=translate(REUSED))
             _empty_first_epoch(owner,runtime,target,store,chain,intent)
             row = store._sql('SELECT active_epoch_id,state_version,SUBSTRING(identity_header,1,8193) AS identity_header '

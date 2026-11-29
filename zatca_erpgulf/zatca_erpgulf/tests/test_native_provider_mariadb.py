@@ -1,6 +1,7 @@
 """Native facade/adapters with preseeded custody, private SQL and mocked HTTP.
 
-Active registration is fixture input, not activation proof. The six actual entry
+Authenticated activation envelopes are synthetic fixture input, not enrollment
+or installed rollout proof. The six actual entry
 functions run through their fixed callbacks; a metadata stub supplies the existing
 synthetic UBL/signing builder. This does not certify ERP financial builders/SDK.
 """
@@ -24,16 +25,22 @@ from zatca_erpgulf.zatca_erpgulf import (
 from zatca_erpgulf.ksa_compliance import field_compat
 from zatca_erpgulf.zatca_erpgulf.invoice_xml_core import INITIAL_PREVIOUS_HASH
 from zatca_erpgulf.zatca_erpgulf.tests.test_credential_selection import Document
-from zatca_erpgulf.zatca_erpgulf.tests.test_issuing_attempt import boundary,materials,setup
+from zatca_erpgulf.zatca_erpgulf.tests.test_issuing_attempt import boundary,materials as shared_materials,setup
 from zatca_erpgulf.zatca_erpgulf.tests.test_item_template_mode import ROUTES
 from zatca_erpgulf.zatca_erpgulf.tests.test_native_dispatch import signed_build
 from zatca_erpgulf.zatca_erpgulf.tests.test_native_preparation import registration
 from zatca_erpgulf.zatca_erpgulf.tests.test_native_owned_pipeline_mariadb import OwnedDatabase,Runtime
-from zatca_erpgulf.zatca_erpgulf.tests.test_native_dispatch_store_mariadb import isolated_server,connections,tables
+from zatca_erpgulf.zatca_erpgulf.tests.test_native_dispatch_store_mariadb import isolated_server,connections,tables,seed_synthetic_activation
 from zatca_erpgulf.zatca_erpgulf.tests.test_worker_transaction import control_rows
 
 
 pytestmark=pytest.mark.skipif(os.environ.get('ZATCA_RUN_ISOLATED_MARIADB')!='1',reason='Owned private SQL opt-in only')
+
+
+@pytest.fixture
+def materials():
+    """Each simulated EGS owns a distinct synthetic certificate/key pair."""
+    return shared_materials.__wrapped__()
 
 
 @pytest.fixture
@@ -78,6 +85,7 @@ def case(boundary,materials,monkeypatch,connections,tables,request):
             'VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,0,1)',
             (identifier,identifier,owner_key,owner_key,selected.doctype,selected.name,'Production','TEST-VAT','NEW_EGS','e'*64,
              chain['certificate_sha256'],chain['public_key_sha256'],'0',INITIAL_PREVIOUS_HASH))
+    seed_synthetic_activation(connection,identifier,company=b.company.name,runtime=runtime)
     connection.commit()
     docs={(doc.doctype,doc.name):doc for doc in (b.company,b.linked,b.device,source,customer)}
     def get_doc(dt,name,**kwargs):
@@ -137,6 +145,24 @@ def test_all_six_entries_use_owned_custody_and_cached_acceptance_with_current_ke
     c.selected.custom_private_key='INVALID'
     again=c.run()
     assert again['accepted'] and again['reused'] and len(c.sent)==1 and len(c.built)==1 and c.head()=='1'
+    c.b.request.assert_not_called()
+
+
+@pytest.mark.parametrize('case',[(n,kind,method,True) for n in range(6) for kind in ('company','device')
+    for method in ('Live','Batches') if not (n in (2,4) and kind=='company')],indirect=True)
+def test_all_six_entries_refuse_flat_active_chains_before_building_or_transport(case):
+    c=case
+    with c.connection.cursor() as cursor:
+        cursor.execute('DELETE FROM `tabZATCA EGS Unit` WHERE record_id=%s',(c.identifier,))
+        cursor.execute('UPDATE `tabZATCA Issuing Chain` SET native_unit_id=NULL,epoch_number=0,previous_epoch_chain=NULL,'
+            'epoch_certificate_key=NULL,activation_header=NULL,activation_ciphertext=NULL WHERE name=%s',(c.identifier,))
+    c.connection.commit()
+    with pytest.raises(provider.NativeProviderError): c.run()
+    assert not c.built and not c.sent and c.head()=='0'
+    saved=c.runtime.get_doc(c.source.doctype,c.source.name)
+    assert not saved.get('custom_uuid') and not saved.get('custom_zatca_icv')
+    assert c.database.sql('SELECT COUNT(*) AS total FROM `tabZATCA Issuance` WHERE chain=%s',
+        (c.identifier,),as_dict=True)[0]['total']==0
     c.b.request.assert_not_called()
 
 

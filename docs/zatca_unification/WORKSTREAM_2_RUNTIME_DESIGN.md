@@ -1,5 +1,11 @@
 # Native dispatch integration design — workstream2, active
 
+Required activation2026-11-29: the common issuing floor no longer permits a flat
+active registration without a logical unit and activation. Recorded history
+still opens; its locks do not bypass generation/reservation admission. Shared
+private integration fixtures carry authenticated synthetic envelopes:
+[NATIVE_ACTIVATION_ADMISSION.md](NATIVE_ACTIVATION_ADMISSION.md).
+
 Initial activation2026-11-29: a reviewed first-epoch POST/form action now retains
 an atomic current unit selector and activation proof. Generation/reservation
 verify it and replay preserves later heads. Qualification is private/synthetic,
