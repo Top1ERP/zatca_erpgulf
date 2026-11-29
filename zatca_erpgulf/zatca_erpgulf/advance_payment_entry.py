@@ -438,7 +438,13 @@ def _build_advance_sales_invoice(payment_entry, mapping: dict[str, Any]):
     invoice.run_method("set_missing_values")
     _copy_customer_zatca_fields(invoice, mapping["customer"])
     if invoice.meta.has_field("disable_rounded_total"):
-        invoice.disable_rounded_total = 0
+        # Keep the historical behavior for other sites.  Sites that opt in
+        # use the exact grand total for generated advance invoices so a
+        # Payment Entry amount containing halalas is not reduced to a whole
+        # currency unit by rounded_total.
+        invoice.disable_rounded_total = cint(
+            frappe.conf.get("zatca_advance_payment_disable_rounded_total", 0)
+        )
 
     invoice.company = mapping["company"]
     invoice.customer = mapping["customer"]
