@@ -28,6 +28,31 @@ function setup(lang, state = "CSR_READY") {
 }
 
 for (const lang of ["en", "ar"]) {
+    for (const state of ["RENEWAL_RESPONSE", "RENEWAL_CCSID_READY", "RENEWAL_FINAL_READY"]) {
+        const c = setup(lang, state); c.refresh();
+        assert.equal(c.calls.length, 0); assert.equal(c.buttons.size, 1);
+        c.click("Review Saved Renewal Response"); c.click("Review Saved Renewal Response");
+        assert.equal(c.calls.length, 1);
+        const call = c.calls[0];
+        assert.equal(call.method, "zatca_erpgulf.zatca_erpgulf.renewal_response_review.review_saved_renewal_response");
+        assert.deepEqual(JSON.parse(JSON.stringify(call.args)), {renewal_id: "RENEWAL"});
+        call.callback({message: {renewal_id: "RENEWAL", old_chain: "OLD-CHAIN", state: "RENEWAL_CCSID_READY",
+            candidate_active: false, message: "TRANSLATED REVIEW"}});
+        call.always(); assert.equal(c.messages.length, 1); assert.equal(c.reloads, 1); count++;
+    }
+    for (const fault of ["route", "refresh", "dirty", "id", "chain", "activation", "state"]) {
+        const c = setup(lang, "RENEWAL_RESPONSE"); c.refresh(); c.click("Review Saved Renewal Response");
+        const reply = {renewal_id: "RENEWAL", old_chain: "OLD-CHAIN", state: "RENEWAL_CCSID_READY", candidate_active: false};
+        if (fault === "route") c.route = ["List", "Company"];
+        if (fault === "refresh") c.refresh();
+        if (fault === "dirty") c.dirty = true;
+        if (fault === "id") reply.renewal_id = "OTHER";
+        if (fault === "chain") reply.old_chain = "OTHER";
+        if (fault === "activation") reply.candidate_active = true;
+        if (fault === "state") reply.state = "RENEWAL_PENDING";
+        c.calls[0].callback({message: reply}); c.calls[0].always();
+        assert.equal(c.messages.length, 0); assert.equal(c.reloads, 0); count++;
+    }
     for (const [state, label, operation] of [["CSR_READY", "Pause Issuer for Renewal", "pause"],
         ["PAUSED_LOCAL", "Review Local Issuer Pause", "pause"], ["PAUSED_LOCAL", "Resume Issuer and Cancel Preparation", "cancel"]]) {
         const c = setup(lang, state); c.refresh(); assert.equal(c.calls.length, 0);

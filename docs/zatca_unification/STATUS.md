@@ -2,6 +2,30 @@
 
 ## Current: workstream2 in progress
 
+Renewal request/receipt custody and the internal one-shot PATCH adapter now have
+distinct method/root/pause/old-chain bindings while reusing the bounded existing
+certificate-attempt reader. Exact response retention precedes candidate parsing.
+Supported428 remains Compliance-only;200 can yield a Production candidate, never
+activation. A fixed saved-renewal POST/form action now reviews that retained
+response locally under current permissions/material/paused-head checks, with one
+translated result and English diagnostics. No sender RPC/worker adoption, drain
+approval, credential replacement or counter reset is included:
+[NATIVE_RENEWAL_EXCHANGE.md](NATIVE_RENEWAL_EXCHANGE.md).
+
+Exchange qualification:372 local cases across10 suites in1.61s,152 private SQL
+cases across6 suites in18.64s and58 synthetic Desk VM cases in English/Arabic.
+Logs: `/tmp/zatca-axis2-renewal-exchange-local-release.log`,
+`/tmp/zatca-axis2-renewal-exchange-private-release.log`,
+`/tmp/zatca-axis2-renewal-exchange-ui.log`. New suites have32 local/31 private
+cases. Earlier188 local/95 focused private selections overlap; no release-total
+sum is claimed. One nullable source-only renewal attempt pointer and new state
+options were added. Manifest260 local/95 private, not run in full; fixed81 was
+not rerun for this bundle. Financial/golden references and original24091/117/32
+are unchanged. No live site/schema/service or authority API was touched. Complete
+drain, sending coordinator, pending Compliance/Final custody, CSID epochs and
+activation/whole-runtime qualification remain workstream2 tasks; installed ERP15/
+16, SDK and actual dummy-company acceptance remain separately gated.
+
 The pending-renewal form now adopts a local pause/cancellation cycle. Native
 active lookup, generation, attempt reservation and the borrowed ERP submit
 finalizer check the same current hold. The old ICV/PIH/credentials are retained;

@@ -68,6 +68,13 @@ def _receipt(header, status, request_id, body):
 class OnboardingStore(DispatchStore):
     """Share the dispatch lock/cipher lifetime, never its invoice-attempt table."""
 
+    # Renewal shares the exact bounded receipt reader, with a different header
+    # contract and cipher domains. Initial enrollment keeps its original format.
+    header_fields = FIELDS
+    validate_header = staticmethod(validate_request_header)
+    request_domain = 'onboarding-request'
+    response_domain = 'onboarding-response'
+
     def _initial_locked(self, chain):
         if (self._locked_chains.get(chain['record_id']) is not chain
                 or chain['registration_kind'] != 'NEW_EGS' or chain['active'] != 0
@@ -130,12 +137,12 @@ class OnboardingStore(DispatchStore):
             row = rows[0]
             encoded = row['request_header'].encode('utf-8')
             header = dict(decode_record_header(encoded))
-            validate_request_header(header)
+            self.validate_header(header)
             if header['record_id'] != record_id or any(row[name] != header[name] for name in (
                     'record_id', 'chain', 'owner_key', 'environment', 'endpoint', 'fence_token',
                     'previous_attempt', 'request_sha256')):
                 raise DispatchStoreError('onboarding_attempt_row_binding')
-            body = self._cipher.open(record_id, 'onboarding-request', encoded, row['request_ciphertext'])
+            body = self._cipher.open(record_id, self.request_domain, encoded, row['request_ciphertext'])
             if hashlib.sha256(body).hexdigest() != header['request_sha256']:
                 raise DispatchStoreError('onboarding_attempt_body_binding')
             if row['state'] == 'RESERVED' and row['receipt_header'] is None and row['receipt_ciphertext'] is None:
@@ -144,9 +151,10 @@ class OnboardingStore(DispatchStore):
                 raise DispatchStoreError('onboarding_attempt_state_review')
             receipt_encoded = row['receipt_header'].encode('utf-8')
             receipt = dict(decode_record_header(receipt_encoded))
-            if set(receipt) != set(RECEIPT_FIELDS) or any(receipt[name] != header[name] for name in FIELDS):
+            if (set(receipt) != set((*self.header_fields, 'http_status', 'request_id', 'response_sha256'))
+                    or any(receipt[name] != header[name] for name in self.header_fields)):
                 raise DispatchStoreError('onboarding_receipt_header_binding')
-            response = self._cipher.open(record_id, 'onboarding-response', receipt_encoded, row['receipt_ciphertext'])
+            response = self._cipher.open(record_id, self.response_domain, receipt_encoded, row['receipt_ciphertext'])
             expected, _ = _receipt(header, receipt['http_status'], receipt['request_id'], response)
             if receipt != expected:
                 raise DispatchStoreError('onboarding_receipt_body_binding')

@@ -109,7 +109,7 @@ def invoke_saved_request(invocation, *, runtime):
     return _exchange(invocation.route.url, invocation.request_bytes, headers)
 
 
-def _exchange(url, body, headers, *, max_response_bytes=None):
+def _exchange(url, body, headers, *, max_response_bytes=None, method='POST'):
     """Internal bounded entity exchange; public callers validate their own type.
 
     Invoice and onboarding coordinators have distinct capabilities/routes. This
@@ -121,8 +121,10 @@ def _exchange(url, body, headers, *, max_response_bytes=None):
     invoked = False
     result = None
     try:
-        prepared = Request('POST', url, data=body, headers=headers).prepare()
-        if (type(limit) is not int or not 0 < limit <= MAX_RESPONSE_BYTES
+        if type(method) is not str or method not in ('POST', 'PATCH'):
+            raise ValueError
+        prepared = Request(method, url, data=body, headers=headers).prepare()
+        if (prepared.method != method or type(limit) is not int or not 0 < limit <= MAX_RESPONSE_BYTES
                 or prepared.url != url or prepared.body != body
                 or set(prepared.headers) != set(headers) | {'Content-Length'}
                 or any(prepared.headers.get(name) != value for name, value in headers.items())

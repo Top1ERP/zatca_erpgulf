@@ -1,5 +1,11 @@
 # Native dispatch integration design — workstream2, active
 
+Renewal exchange2026-11-29: the internal request/receipt store and PATCH adapter
+now distinguish old Production authentication from the pending new CSR. A saved
+response review POST/form action qualifies local200/428 candidates without
+credential replacement, activation or a counter reset. The sender coordinator
+and full drain remain open: [NATIVE_RENEWAL_EXCHANGE.md](NATIVE_RENEWAL_EXCHANGE.md).
+
 Renewal correction2026-11-22: stable logical EGS identity is distinct from each
 new-CSID issuance ledger epoch. The new CSID's ICV starts1 per the explicit
 developer clarification; prior ledgers stay retained. Earlier wording about a

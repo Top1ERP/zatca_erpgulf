@@ -197,6 +197,14 @@ class RenewalStore(DispatchStore):
 
     def pending(self, owner_key, *, allow_paused=False):
         """Current owner-row lock in the service serializes this unique slot."""
+        return self._pending(owner_key, ('CSR_READY', 'PAUSED_LOCAL') if allow_paused else ('CSR_READY',))
+
+    def exchange_pending(self, owner_key):
+        """Remote-step custody is separate from pre-request pause/cancellation."""
+        return self._pending(owner_key, ('PAUSED_LOCAL', 'RENEWAL_PENDING', 'RENEWAL_RESPONSE',
+            'RENEWAL_CCSID_READY', 'RENEWAL_FINAL_READY'))
+
+    def _pending(self, owner_key, states):
         with self._operation():
             _fingerprint(owner_key)
             rows = self._sql('SELECT '+','.join(INDEX_FIELDS)+',pending_owner_key,state,'
@@ -209,7 +217,7 @@ class RenewalStore(DispatchStore):
                 raise RenewalCustodyError('renewal_pending_ambiguous')
             row = rows[0]; encoded = row['header'].encode('utf-8')
             header = dict(decode_record_header(encoded)); validate_header(header)
-            if (row['pending_owner_key'] != owner_key or row['state'] not in (('CSR_READY', 'PAUSED_LOCAL') if allow_paused else ('CSR_READY',))
+            if (row['pending_owner_key'] != owner_key or row['state'] not in states
                     or any(row[field] != header[field] for field in INDEX_FIELDS)
                     or len(row['ciphertext']) > MAX_CIPHERTEXT):
                 raise RenewalCustodyError('renewal_pending_binding')

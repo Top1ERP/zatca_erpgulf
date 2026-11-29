@@ -52,13 +52,22 @@ is required before another preparation. This is not complete worker/legacy drain
 or permission for PATCH; every report keeps drain_verified=False:
 [NATIVE_RENEWAL_PAUSE.md](NATIVE_RENEWAL_PAUSE.md).
 
+Renewal request/receipt storage and the internal PATCH adapter now bind the new
+CSR to the authenticated preparation, pause, old chain and certificate. A fixed
+saved-response review action adopts local candidate verification only;428 remains
+Compliance and200 a Production candidate, with no credential projection or epoch
+activation. The adapter has no sender RPC/worker and must await complete drain
+and coordinator adoption: [NATIVE_RENEWAL_EXCHANGE.md](NATIVE_RENEWAL_EXCHANGE.md).
+
 The [official detailed technical guideline](https://www.zatca.gov.sa/en/E-Invoicing/Introduction/Guidelines/Documents/E-invoicing-Detailed-Technical-Guideline.pdf)
 distinguishes corrected rejection from an unchanged retry, retains generated
 rejected-document chain positions, and bases the next PIH on the immediately
 preceding generated document. A network timeout alone is not a verified rejection;
 our unknown-outcome policy preserves the original artifact for review/retry.
-The current local allocator/success-only PIH updater still needs replacement;
-the already-tested pure issuing-chain model is not an adopted runtime service.
+Unmarked legacy owners still use their existing allocator/success-only PIH path.
+Selected native owners already use custody-backed runtime generation and atomic
+local head advancement; complete adoption and the whole runtime matrix remain
+closure requirements, not merely the pure issuing-chain model's tests.
 
 The [Fatoora Development Team announcement, 2025-08-07](https://zatca1.discourse.group/t/deployment-notification-duplication-check-response-codes-208-and-409/7954)
 adds Production clearance duplicate208 with returned cleared XML and Reporting

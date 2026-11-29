@@ -1002,3 +1002,9 @@ Renewal Pause Header,بيانات ربط إيقاف التجديد
 Renewal Pause Ciphertext,النص المشفر لإيقاف التجديد
 Renewal Cancellation Header,بيانات ربط إلغاء التجديد
 Renewal Cancellation Ciphertext,النص المشفر لإلغاء التجديد
+Retained Renewal Request,طلب التجديد المحفوظ
+Review Saved Renewal Response,مراجعة رد التجديد المحفوظ
+Saved Renewal Response Review,مراجعة رد التجديد المحفوظ
+"The saved renewal response could not be verified. Review the retained request and current issuer settings. No request was sent, no certificate was activated and no invoice counter was reset.",تعذر التحقق من رد التجديد المحفوظ. راجع الطلب المحفوظ وإعدادات جهة الإصدار الحالية. لم يُرسل أي طلب ولم تُفعّل أي شهادة ولم يُعد ضبط عداد الفواتير.
+The retained renewal response matches the pending CSR and contains a Compliance CSID. Compliance checks and a final Production CSID are still required. Current credentials and invoice counters were not changed.,يتطابق رد التجديد المحفوظ مع طلب توقيع الشهادة قيد الإعداد ويتضمن شهادة امتثال. ما زال يلزم استكمال فحوص الامتثال والحصول على شهادة إنتاج نهائية. لم تتغير بيانات الاعتماد الحالية أو عدادات الفواتير.
+The retained renewal response matches the pending CSR and contains a Production CSID candidate. Activation requires a separate reviewed transition. Current credentials and invoice counters were not changed.,يتطابق رد التجديد المحفوظ مع طلب توقيع الشهادة قيد الإعداد ويتضمن شهادة إنتاج مرشحة. يتطلب التفعيل انتقالًا منفصلًا بعد المراجعة. لم تتغير بيانات الاعتماد الحالية أو عدادات الفواتير.

@@ -95,6 +95,22 @@ def is_retryable_rejection(endpoint, http_status, body):
 
 
 def parse_issued_csid(http_status, body, *, intent, csr, observed_at):
+    """Initial issuance requires HTTP200/ISSUED; renewal cannot relax it."""
+    return _parse_certificate_response(http_status, body, intent=intent, csr=csr,
+        observed_at=observed_at, renewal=False)
+
+
+def parse_renewed_csid(http_status, body, *, intent, csr, observed_at):
+    """Renewal200 is a Production candidate;428 is only Compliance material.
+
+    Keep the original receipt/status intact. A bare428, missing token, negative
+    requestID or mismatched CSR never establishes a renewed certificate.
+    """
+    return _parse_certificate_response(http_status, body, intent=intent, csr=csr,
+        observed_at=observed_at, renewal=True)
+
+
+def _parse_certificate_response(http_status, body, *, intent, csr, observed_at, renewal):
     """Consume an exact retained response; return only transient secret material.
 
     The currently supported unit serial is the app's DirectoryName surname CSR
@@ -104,7 +120,7 @@ def parse_issued_csid(http_status, body, *, intent, csr, observed_at):
     """
     failed = False
     try:
-        if (type(http_status) is not int or http_status != 200 or type(body) is not bytes
+        if (type(http_status) is not int or http_status not in ((200, 428) if renewal else (200,)) or type(body) is not bytes
                 or not 0 < len(body) <= MAX_RESPONSE_BYTES
                 or type(observed_at) is not datetime or observed_at.tzinfo is not timezone.utc):
             raise ValueError
@@ -113,8 +129,10 @@ def parse_issued_csid(http_status, body, *, intent, csr, observed_at):
         required = {'requestID', 'dispositionMessage', 'binarySecurityToken', 'secret'}
         if (type(data) is not dict or not required <= set(data)
                 or set(data) - required - {'errors', 'tokenType'}
-                or data['dispositionMessage'] != 'ISSUED' or data.get('errors') not in (None, [])
-                or 'tokenType' in data and (type(data['tokenType']) is not str or len(data['tokenType']) > 4096)):
+                or data['dispositionMessage'] != ('NOT_COMPLIANT' if renewal and http_status == 428 else 'ISSUED')
+                or data.get('errors') not in (None, [])
+                or 'tokenType' in data and not (renewal and data['tokenType'] is None)
+                    and (type(data['tokenType']) is not str or len(data['tokenType']) > 4096)):
             raise ValueError
         request_id = _request_id(data['requestID'])
         token, secret = data['binarySecurityToken'], data['secret']

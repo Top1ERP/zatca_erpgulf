@@ -6,6 +6,9 @@ service. It retains pending material separately from active credentials. This
 is local preparation, not complete renewal or epoch activation. A separate local
 pause/cancellation action is now adopted in
 [NATIVE_RENEWAL_PAUSE.md](NATIVE_RENEWAL_PAUSE.md).
+The later internal request/receipt store and local retained-response review are
+described in [NATIVE_RENEWAL_EXCHANGE.md](NATIVE_RENEWAL_EXCHANGE.md); their PATCH
+adapter still has no sending coordinator/RPC or drain authorization.
 No live site, schema, asset, worker, invoice, counter or authority API was changed.
 
 ## Why a separate path
