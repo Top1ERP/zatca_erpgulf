@@ -28,7 +28,7 @@ from .native_registration import _saved, _name
 from .worker_transaction import owned_worker_transaction
 from .credential_material import NATIVE_OWNER_MARKER as MARKER, NATIVE_CREDENTIAL_FIELDS as PROTECTED_FIELDS
 from .credential_identity import declared_egs_identity_key as egs_identity_key
-from .native_identity_inventory import IdentityInventoryError, require_distinct_new_declaration
+from .native_identity_inventory import IdentityInventoryError, require_distinct_new_declaration, require_range_engines
 
 
 MODE = 'zatca_native_dispatch'
@@ -176,6 +176,7 @@ def _load_initial_owner(runtime, owner, company_abbr, supplied, portal_type=None
     loaded = load_credential_write_source(runtime,runtime.has_permission,company_abbr,supplied)
     company = _saved(runtime,'Company',loaded.company.name,owner.actor)
     target = _saved(runtime,loaded.target.doctype,loaded.target.name,owner.actor,write=True)
+    require_range_engines(owner, tuple(dict.fromkeys(('tabCompany', 'tab'+target.doctype))))
     selected,_kind = _resolve_owner_record_from_saved_company(company,target,
         load_doc=lambda dt,name:_saved(runtime,dt,name,owner.actor))
     if (selected.doctype,selected.name) != (target.doctype,target.name):

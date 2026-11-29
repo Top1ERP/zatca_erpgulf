@@ -205,7 +205,9 @@ def test_nontransactional_request_storage_cannot_leave_a_partial_reservation(pau
     t = paused; commits = t.database.commits
     try:
         with t.connection.cursor() as cursor: cursor.execute('ALTER TABLE `'+table+'` ENGINE=MyISAM')
-        with pytest.raises(IdentityInventoryError, match='native_identity_inventory_engine'): t.reserve()
+        error, code = ((IdentityInventoryError, 'native_identity_inventory_engine') if table == 'tabZATCA CSID Renewal'
+            else (DispatchStoreError, 'onboarding_transactional_storage'))
+        with pytest.raises(error, match=code): t.reserve()
         assert t.database.commits == commits and t.renewals()[0]['state'] == 'PAUSED_LOCAL'
         assert t.renewals()[0]['renewal_attempt'] is None
         assert t.database.sql('SELECT COUNT(*) AS n FROM `tabZATCA Onboarding Attempt` WHERE chain=%s',

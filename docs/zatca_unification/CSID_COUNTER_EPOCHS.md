@@ -73,6 +73,9 @@ Its `owner_key` identifies the selected owner/environment; certificate/public-ke
 fingerprints are separately bound. The implementation does not yet have the
 complete stable-EGS versus successive-CSID-epoch mapping or renewal activation.
 Do not assume existing chain records automatically implement this full contract.
+The first concrete logical-unit/epoch mapping is now retained atomically by
+initial Final admission, still inactive: [NATIVE_EGS_UNIT.md](NATIVE_EGS_UNIT.md).
+Successive epochs and activation remain separate work; this is not a counter reset.
 
 Initial `native_onboarding`/`native_enrollment` deliberately reject populated
 material/history and remain inactive at FINAL_READY. They must not be loosened

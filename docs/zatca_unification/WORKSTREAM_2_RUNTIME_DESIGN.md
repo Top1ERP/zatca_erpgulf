@@ -1,5 +1,10 @@
 # Native dispatch integration design — workstream2, active
 
+Logical EGS2026-11-29: initial Final admission now atomically retains a stable
+unit and first CSID epoch mapping, still inactive. Unit/certificate uniqueness,
+replay and cold-store orphan handling are source/private qualified; successive
+epochs and reviewed activation remain open: [NATIVE_EGS_UNIT.md](NATIVE_EGS_UNIT.md).
+
 Native readiness2026-11-29: the paused renewal has a local current-custody review.
 Short owned32-row batches authenticate originals/attempts and request headers,
 release their locks and require an unchanged chain revision. This is a report,
@@ -104,9 +109,9 @@ skips its old second immediate send when the hook registered a deferred submissi
 Two intra-company hook paths update output fields within the enclosing transaction,
 without save hooks or an early accounting commit.
 
-Eight source-only DocTypes declare protected metadata views: Dispatch Control,
+Nine source-only DocTypes declare protected metadata views: Dispatch Control,
 Issuing Chain, Issuance, Dispatch Attempt, Onboarding Attempt, Submission Intent
-Legacy History Page and CSID Renewal. Their shared
+Legacy History Page, CSID Renewal and EGS Unit. Their shared
 controller denies generic write/delete/rename; roles have read only. Invoice
 payloads contain no credentials; issued CSID secrets occur only in their distinct
 encrypted onboarding-response custody. No site has these schemas installed by the agent. The

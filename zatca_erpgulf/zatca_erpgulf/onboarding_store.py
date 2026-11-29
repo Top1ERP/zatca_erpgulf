@@ -75,6 +75,17 @@ class OnboardingStore(DispatchStore):
     request_domain = 'onboarding-request'
     response_domain = 'onboarding-response'
 
+    def __init__(self, database, *, storage_namespace, cipher, owner_check):
+        super().__init__(database, storage_namespace=storage_namespace, cipher=cipher, owner_check=owner_check)
+        tables = ('tabZATCA Issuing Chain', 'tabZATCA Onboarding Attempt')
+        for table in tables:
+            self._sql('SELECT name FROM `'+table+'` LIMIT 0')
+        rows = self._sql('SELECT TABLE_NAME AS table_name,ENGINE AS engine FROM information_schema.tables '
+            'WHERE table_schema=DATABASE() AND table_name IN (%s,%s)', tables)
+        if (len(rows) != 2 or {row['table_name'] for row in rows} != set(tables)
+                or any(row['engine'] != 'InnoDB' for row in rows)):
+            raise DispatchStoreError('onboarding_transactional_storage')
+
     def _initial_locked(self, chain):
         if (self._locked_chains.get(chain['record_id']) is not chain
                 or chain['registration_kind'] != 'NEW_EGS' or chain['active'] != 0

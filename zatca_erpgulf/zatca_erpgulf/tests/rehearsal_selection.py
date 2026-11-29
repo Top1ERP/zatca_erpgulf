@@ -1,6 +1,7 @@
 """Explicit reviewed test selection; no runtime/site discovery or broad pytest."""
 
 LOCAL_SUITES = (
+    "egs_unit_store",
     "renewal_readiness",
     "renewal_exchange",
     "renewal_pause",
@@ -226,6 +227,7 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    "egs_unit_store_mariadb",
     "renewal_readiness_mariadb",
     "renewal_exchange_mariadb",
     "renewal_pause_handoff_mariadb",

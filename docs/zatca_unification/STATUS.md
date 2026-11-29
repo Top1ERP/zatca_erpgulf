@@ -2,6 +2,32 @@
 
 ## Current: workstream2 in progress
 
+Initial native Final-CSID admission now atomically retains a stable logical EGS
+Unit and its first CSID ledger mapping together with credential projection.
+The chain keeps its own ID plus parent/ordinal/predecessor/certificate-epoch
+metadata. Unit/certificate slots are independent of secret/token spelling and
+human invoice numbering. Replay authenticates the exact retained mapping; a
+partial/missing mapping cannot be rebuilt by pressing Final again. Both records
+stay inactive and ICV/PIH are untouched: [NATIVE_EGS_UNIT.md](NATIVE_EGS_UNIT.md).
+
+Unit qualification:162 local cases across7 suites in0.94s,221 private SQL cases
+across8 suites in26.96s. Logs: `/tmp/zatca-axis2-egs-unit-local-release.log`,
+`/tmp/zatca-axis2-egs-unit-private-release.log`. New9 local/23 private cases cover
+Company/device, lost acknowledgment, rollback/recovery, tamper/partial loss,
+optional-Int zero and wrong engine. Earlier109/46 focused selections overlap.
+The final engine guards refuse owner/chain/request/unit faults before a new
+Final invocation and again before projection. A late unit-engine change retains
+the exact response for local recovery. Two older renewal tests were updated to
+expect the same engine refusal at the new earlier shared-store boundary; no
+storage guard or no-write assertion was weakened.
+Ninth source-only service DocType/eighth custody table; the explicit empty-store
+census includes unit rows. Manifest262 local/97 private, not run in full; fixed81
+not rerun. Financial/golden references and original24091/117/32 are unchanged.
+No live site/schema/key/service, invoice/counter or authority API was changed.
+Successive renewal epochs, reviewed activation/fleet fencing and the remaining
+whole-runtime workstream2 requirements are still open; installed15/16/SDK and
+actual dummy/pilot acceptance remain separately gated.
+
 The paused renewal now has a current native delivery review POST/form action.
 It authenticates exact originals, all known attempt receipts and queued request
 headers; mutable success cannot hide unsent/unknown work.32-row owned batches

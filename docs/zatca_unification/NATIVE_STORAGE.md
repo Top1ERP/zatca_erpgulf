@@ -14,6 +14,9 @@ already be installed. Source declarations now include encrypted legacy history
 pages and separate pending renewal custody:
 [NATIVE_HISTORY_CAPTURE.md](NATIVE_HISTORY_CAPTURE.md),
 [NATIVE_RENEWAL_PREPARATION.md](NATIVE_RENEWAL_PREPARATION.md).
+The later stable EGS Unit/first-epoch record is also included in the cold orphan
+census: [NATIVE_EGS_UNIT.md](NATIVE_EGS_UNIT.md). There are now nine service
+DocTypes including the control Single and eight custody tables in that census.
 
 The setup service shares the worker's physical connection/site/actor/key binding,
 parent-write/callback refusal and unknown-commit semantics. A submit-hook context

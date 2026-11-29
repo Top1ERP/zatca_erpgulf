@@ -4,6 +4,8 @@ Reservations commit before HTTP. Exact responses commit before material parsing
 and owner projection, so a local failure recovers the receipt without resending.
 No renewal, legacy adoption, automatic retry, namespace bootstrap or native-chain
 activation is performed. FINAL_READY remains inactive pending reviewed adoption.
+First Final admission also retains the stable logical unit and epoch1 mapping
+in that same transaction; replay verifies it without creating another sequence.
 """
 
 import base64
@@ -173,6 +175,11 @@ def _prepare(company_abbr, supplied, endpoint, portal_type, *, runtime):
             return _Prepared(record_id)
         if state != BEFORE[endpoint]:
             raise NativeOnboardingError('native_onboarding_step_required')
+        if endpoint == 'production/csids':
+            # Refuse missing/nontransactional unit storage before reserving a
+            # new remote Final request, then check again before local projection.
+            from .egs_unit_store import EGSUnitStore
+            EGSUnitStore(owner, credential_owner_doctype=target.doctype)
         now = owner.utc_now()
         compliance = None
         if endpoint == 'compliance':
@@ -238,11 +245,19 @@ def _admit(company_abbr, supplied, endpoint, portal_type, record_id, *, runtime,
                 observed_at=now, final_saved=state == READY[endpoint])
         header, issued = _issued(repo, record_id, intent=intent, csr=csr, chain=chain, endpoint=endpoint,
             compliance=compliance, observed_at=now)
+        units = None
+        if endpoint == 'production/csids':
+            # Pin/check every participating engine before owner projection.
+            # Discovering MyISAM after the UPDATE cannot undo that credential write.
+            from .egs_unit_store import EGSUnitStore
+            units = EGSUnitStore(owner, credential_owner_doctype=target.doctype)
         writes = _writes(target, issued, endpoint)
         if state == READY[endpoint]:
             _matches_owner(target, writes, allow_compliance=endpoint == 'production/csids')
             if chain['certificate_sha256'] != issued.certificate_sha256:
                 raise NativeOnboardingError('native_onboarding_saved_response_review')
+            if endpoint == 'production/csids':
+                _initial_unit(owner, units, chain, intent, header, issued, create=False)
         else:
             if endpoint == 'compliance':
                 _verify_saved_material(target, intent, csr)
@@ -252,8 +267,18 @@ def _admit(company_abbr, supplied, endpoint, portal_type, record_id, *, runtime,
                 ','.join('`'+key+'`=%s' for key in writes)+' WHERE name=%s', (*writes.values(), target.name))
             _changed_once(owner.database)
             repo.admit_response(chain, dict(header), certificate_sha256=issued.certificate_sha256)
+            if endpoint == 'production/csids':
+                _initial_unit(owner, units, chain, intent, header, issued, create=True)
             owner.commit()
         return EnrollmentOutcome(record_id, READY[endpoint], reused)
+
+
+def _initial_unit(owner, units, chain, intent, header, issued, *, create):
+    # Same transaction as Final credential projection. A lost acknowledgement
+    # recovers this exact unit/epoch mapping; it cannot open a second counter.
+    current = units.lock_recorded_chain(chain['record_id'], chain['owner_key'])
+    return units.bind_initial_epoch(current, intent, header, issued, actor=owner.actor,
+        occurred_at=owner.utc_now(), create=create)
 
 
 def request_initial_csid(company_abbr, supplied, endpoint, *, runtime, portal_type=None):

@@ -10,7 +10,7 @@ import pytest
 from zatca_erpgulf.zatca_erpgulf import service_owned_record as records
 
 NAMES=('ZATCA Dispatch Control','ZATCA Issuing Chain','ZATCA Issuance','ZATCA Dispatch Attempt','ZATCA Onboarding Attempt',
-    'ZATCA Submission Intent','ZATCA Legacy History Page','ZATCA CSID Renewal')
+    'ZATCA Submission Intent','ZATCA Legacy History Page','ZATCA CSID Renewal','ZATCA EGS Unit')
 ROOT=Path(__file__).resolve().parents[1]/'doctype'
 
 
@@ -64,6 +64,11 @@ def test_artifact_and_chain_slots_are_unique_independent_of_human_invoice_number
     assert not chain['registration_review_key'].get('reqd')
     assert chain['egs_identity_key']['unique']==1
     assert not chain['egs_identity_key'].get('reqd')  # Inactive legacy review is not an activation.
+    assert chain['epoch_certificate_key']['unique'] == 1 and not chain['epoch_certificate_key'].get('reqd')
+    assert chain['native_unit_id']['fieldtype'] == 'Data' and not chain['native_unit_id'].get('unique')
+    assert chain['epoch_number']['fieldtype'] == 'Int' and chain['epoch_number']['default'] == '0'
+    unit = {f['fieldname']:f for f in metadata('ZATCA EGS Unit')['fields']}
+    assert all(unit[field]['unique'] == 1 for field in ('record_id','owner_key','identity_key','initial_chain','initial_epoch_key'))
 
 
 def test_authenticated_identities_cannot_be_rewritten_by_generic_link_renames():

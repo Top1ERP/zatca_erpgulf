@@ -1012,3 +1012,14 @@ Review Native Delivery Readiness,مراجعة جاهزية الإرسال في �
 Native Delivery Readiness Review,مراجعة جاهزية الإرسال في المسار الجديد
 "The native delivery review could not be completed. Review saved originals, attempts and queued requests before continuing. No request was sent and no invoice counter was changed.",تعذر إكمال مراجعة الإرسال في المسار الجديد. راجع الأصول المحفوظة والمحاولات والطلبات المعلقة قبل المتابعة. لم يُرسل أي طلب ولم يتغير عداد الفواتير.
 Native delivery review: {0} originals checked; {1} originals without matching acceptance; {2} attempts without a retained response; {3} nonterminal queued requests; {4} unattributed records needing review; {5} active-attempt or ledger-coverage holds. This does not prove that all workers stopped or authorize certificate renewal.,مراجعة الإرسال في المسار الجديد: فُحص {0} من الأصول؛ {1} دون قبول مطابق؛ {2} من المحاولات دون رد محفوظ؛ {3} من الطلبات المعلقة غير المكتملة؛ {4} من السجلات غير المنسوبة التي تحتاج مراجعة؛ {5} من موانع المحاولة النشطة أو تغطية السجل. لا يثبت ذلك توقف جميع العمال ولا يمنح الإذن بتجديد الشهادة.
+ZATCA EGS Unit,جهاز الإصدار لدى زاتكا
+Logical EGS Unit ID,المعرّف الثابت لجهاز الإصدار
+Initial CSID Epoch,سلسلة شهادة الإصدار الأولى
+Initial Certificate Epoch Key,مفتاح سلسلة الشهادة الأولى
+Owner Type,نوع المالك
+Owner Name,اسم المالك
+Authenticated EGS Identity Header,بيانات ربط هوية جهاز الإصدار الموثقة
+EGS Identity Custody,حفظ هوية جهاز الإصدار المحمي
+CSID Epoch Number,رقم سلسلة شهادة الإصدار
+Previous CSID Epoch,سلسلة شهادة الإصدار السابقة
+Certificate Epoch Key,مفتاح سلسلة شهادة الإصدار

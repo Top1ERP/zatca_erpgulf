@@ -37,6 +37,11 @@ own ICV series starting1; stable logical EGS identity and all prior ledger custo
 must survive. Evidence, scope and unresolved renewal PIH/adoption requirements:
 [CSID_COUNTER_EPOCHS.md](CSID_COUNTER_EPOCHS.md).
 
+Initial Final admission now retains the first stable logical EGS Unit/CSID epoch
+mapping in the same transaction. Both stay inactive; ICV/PIH and prior custody
+are not rewritten. This is the initial relationship only, with subsequent epoch
+transitions/activation still required: [NATIVE_EGS_UNIT.md](NATIVE_EGS_UNIT.md).
+
 Active native chains now have a fixed local **Prepare Certificate Renewal**
 action. Owned encrypted custody retains a separate new key/CSR and exact old
 material; replay recovers the same pending key. The shared resolver distinguishes
