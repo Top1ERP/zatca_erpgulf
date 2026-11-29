@@ -4,6 +4,14 @@ Decision reviewed2026-11-22 after the user's request. This corrects the earlier
 unqualified assumption that an EGS must always continue its ICV across CSID
 renewal. It changes the development plan, not installed counters or credentials.
 
+Public-source recheck2026-11-29: the2024-11-06 developer reply still explicitly
+requires ICV1 on the new CSID after revocation or renewal. The official guideline
+section3.2.2 describes replacement of the old CSID, without an explicit counter
+restart sentence. Keep those two evidence levels distinct. Reinstalling software
+or reimporting the same CSID does not establish a new certificate epoch and is
+not a reason to reset its existing sequence. This recheck changes no counter or
+activation code; the renewal-specific initial PIH question remains open below.
+
 ## Primary developer evidence
 
 - [ZATCA Detailed Technical Guidelines, section3.2.2 and3.3.5](https://zatca.gov.sa/en/E-Invoicing/Introduction/Guidelines/Documents/E-invoicing-Detailed-Technical-Guideline.pdf)

@@ -25,14 +25,15 @@ from .zatca_runtime import is_zatca_invoice_enabled,resolve_zatca_phase,PHASE_2_
 
 
 REVIEW='The native ZATCA invoice operation needs review. Check its saved issuance and response before retrying; no automatic replacement was performed.'
+RENEWAL_HOLD='This issuing unit is paused for certificate renewal. Review its saved renewal before preparing or sending more invoices. Existing originals and responses remain retained.'
 ACCEPTED=('REPORTING_MATCHED','REPORTING_DUPLICATE_MATCHED','CLEARANCE_MATCHED','CLEARANCE_DUPLICATE_MATCHED')
 
 
 class NativeProviderError(IssuingAttemptError):
     def __init__(self,code):
         super().__init__(code)
-        self.template=REVIEW
-        self.args=(REVIEW,)
+        self.template=RENEWAL_HOLD if code=='dispatch_chain_renewal_hold' else REVIEW
+        self.args=(self.template,)
 
 
 def _schema_available(runtime):
@@ -197,9 +198,9 @@ def reviewed_native_operation(operation,*,runtime,translate):
         failed=error.code if isinstance(error,(IssuingAttemptError,NativeDispatchError,NativeDeliveryError,
             NativeOnboardingError,DispatchStoreError,DispatchRecordError,WorkerTransactionError)) else 'native_provider_operation_review'
     review=NativeProviderError(failed)
-    runtime.log_error(title='Native ZATCA invoice review',message=f'{failed}: {REVIEW}')
+    runtime.log_error(title='Native ZATCA invoice review',message=f'{failed}: {review.template}')
     review.diagnostic_logged=True
-    runtime.throw(translate(REVIEW),exc=review)
+    runtime.throw(translate(review.template),exc=review)
     raise review
 
 

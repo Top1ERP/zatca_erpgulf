@@ -3,7 +3,9 @@
 Workstream2 development,2026-11-22. The active issuing-chain form now has a
 **Prepare Certificate Renewal** action backed by the actual owned preparation
 service. It retains pending material separately from active credentials. This
-is local preparation, not complete renewal, issuer suspension or epoch activation.
+is local preparation, not complete renewal or epoch activation. A separate local
+pause/cancellation action is now adopted in
+[NATIVE_RENEWAL_PAUSE.md](NATIVE_RENEWAL_PAUSE.md).
 No live site, schema, asset, worker, invoice, counter or authority API was changed.
 
 ## Why a separate path
@@ -62,6 +64,7 @@ route/reason and reopens the retained pending key/CSR. A lost COMMIT acknowledgm
 remains uncertain; the next identical call recovers committed custody without
 generating another key. Corrupt or changed custody holds instead of replacing it.
 There is no generic edit/delete/rename/import or automatic abandonment/reset.
+Explicit authenticated pre-request pause/cancellation is described above.
 
 The old issuer may continue generating while preparation is only local. A later
 old-epoch ICV does not invalidate the same pending CSR or cause a rewind. The
@@ -94,7 +97,8 @@ storage holds preparation; no table/schema/config/key is installed or repaired
 by the action. Actual ERP15/16/dummy installation remains separately gated.
 
 Remaining workstream2 work includes authenticated pending remote-request/response
-custody, old-issuer freeze/drain/unknown-outcome policy, renewal428 and later
+custody, complete old-worker/legacy drain and unknown-outcome policy beyond the
+implemented local admission pause, renewal428 and later
 Compliance/Final-CSID admission using pending material, stable logical EGS versus
 successive CSID ledger mapping, explicit atomic activation and original readers
 across the transition. Initial onboarding buttons are not a renewal shortcut.

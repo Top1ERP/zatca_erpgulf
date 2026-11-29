@@ -15,6 +15,14 @@ POST and renewal PATCH route credential purposes are distinct. No remote call,
 drain, active projection or counter change occurs:
 [NATIVE_RENEWAL_PREPARATION.md](NATIVE_RENEWAL_PREPARATION.md).
 
+The actual repository generation/reservation floor and borrowed submit finalizer
+now honor a recorded local renewal hold. Pause/cancel proofs bind the immutable
+preparation and generated head; late responses remain retainable. An explicit
+pre-request cancellation preserves history and permits a fresh preparation only
+after authenticated closure checks. Metadata counts never certify full drain;
+remote renewal and activation remain disabled by this feature:
+[NATIVE_RENEWAL_PAUSE.md](NATIVE_RENEWAL_PAUSE.md).
+
 Known-unit inactive review/reuse now returns a bounded source/XML history report,
 with exact missing-position arithmetic, adjacent declared PIH links, genesis/tail
 observations, changed public keys and explicit unresolved/unprobed limits. It

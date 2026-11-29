@@ -2,6 +2,41 @@
 
 ## Current: workstream2 in progress
 
+The pending-renewal form now adopts a local pause/cancellation cycle. Native
+active lookup, generation, attempt reservation and the borrowed ERP submit
+finalizer check the same current hold. The old ICV/PIH/credentials are retained;
+late receipt reads/writes remain available. Separate authenticated pause/cancel
+proofs preserve generated-head binding, actor/UTC and pre-request closure.
+Unknown commit replay reuses stored transitions. One-sided hold-pointer loss,
+orphan proofs, unclosed previous preparations and wrong physical storage hold
+instead of creating/reopening work. A cancellation releases only a native local
+pause before any recorded renewal request; it is not remote-status attestation.
+All results keep drain_verified=False, including zero metadata counts. Complete
+old-worker/legacy drain, pending remote renewal/compliance/Final custody and
+new-CSID epoch activation remain open:
+[NATIVE_RENEWAL_PAUSE.md](NATIVE_RENEWAL_PAUSE.md).
+
+Pause qualification:353 local cases across10 suites in1.96s,283 private SQL
+cases across10 suites in26.94s,20,751 fixed issuer-binding cases across81 suites
+in114.06s, and38 synthetic Desk VM cases in English/Arabic. Logs:
+`/tmp/zatca-axis2-renewal-pause-local-final.log`,
+`/tmp/zatca-axis2-renewal-pause-private-release.log`,
+`/tmp/zatca-axis2-renewal-pause-issuer-regression.log`,
+`/tmp/zatca-axis2-renewal-pause-ui-final.log`.
+The first private handoff test had a fixture identity typo; the corrected real
+borrowed finalizer test passed. An engine-fault run exposed a test observer's
+retained metadata lock; closing that fixture connection after its reservation
+assertion fixed the leak. No runtime guard was weakened. Initial113 local/71
+existing private,15 focused pause private and93 focused local cases also passed.
+New suites contain10 local/25 pause-private/one handoff-private cases. The manifest
+has259 local/94 private suites and was not run in full. Sets overlap and are not
+release totals. Source-only metadata adds one nullable chain field and four
+hidden renewal proof fields, with advanced source revision stamps. No live source,
+site/schema/service, actual invoice or authority API was touched. Private active
+chains, framework/CA/HTTP inputs and artifact bytes remain fixtures; actual ERP15/
+16, GL/File/SDK and installed/dummy acceptance remain gated. Financial references
+and original240 characterization91/117/32 are unchanged.
+
 Active native chains now have a fixed local renewal-preparation POST action.
 One owned transaction retains exact old fields plus a separate new key/CSR in
 authenticated encrypted custody. Current owner READ+WRITE, Company/chain READ,

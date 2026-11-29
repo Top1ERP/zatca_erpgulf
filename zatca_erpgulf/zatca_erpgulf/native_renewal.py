@@ -57,7 +57,7 @@ class PreparedRenewal:
         raise TypeError('native_renewal_not_serializable')
 
 
-def _load_current(chain_id, *, runtime, owner):
+def _load_current(chain_id, *, runtime, owner, inspect_paused=False):
     """Authorize saved identities before parsing secrets; lock owner then chain."""
     rows = owner.database.sql('SELECT owner_doctype,owner_name FROM `tabZATCA Issuing Chain` WHERE name=%s',
         (chain_id,), as_dict=True)
@@ -75,9 +75,9 @@ def _load_current(chain_id, *, runtime, owner):
     key = owner_key(target.doctype, target.name, route.environment)
     repository = DispatchStore(owner.database, storage_namespace=owner.storage_namespace,
         cipher=owner.cipher, owner_check=owner.owner_current)
-    chain = repository.lock_active_chain(key)
+    chain = (repository.lock_recorded_chain(chain_id, key) if inspect_paused else repository.lock_active_chain(key))
     _saved(runtime, 'ZATCA Issuing Chain', chain_id, owner.actor)
-    if (chain['record_id'] != chain_id or target.get(NATIVE_OWNER_MARKER) != chain_id
+    if (chain['record_id'] != chain_id or chain['active'] != 1 or target.get(NATIVE_OWNER_MARKER) != chain_id
             or chain['active_owner_key'] != key or chain['seller_tax_id'] != company.get('tax_id')):
         raise NativeRenewalError('native_renewal_active_binding')
     old = {name: target.get(name) for name in OLD_FIELDS}

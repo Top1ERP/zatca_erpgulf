@@ -1,6 +1,7 @@
 """Explicit reviewed test selection; no runtime/site discovery or broad pytest."""
 
 LOCAL_SUITES = (
+    "renewal_pause",
     "native_renewal",
     "history_review_actions",
     "legacy_history_audit",
@@ -223,6 +224,8 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    "renewal_pause_handoff_mariadb",
+    "renewal_pause_mariadb",
     "native_renewal_mariadb",
     "history_review_actions_mariadb",
     "legacy_history_audit_mariadb",

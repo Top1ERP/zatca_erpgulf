@@ -34,9 +34,14 @@ def flow(target, monkeypatch):
     def invoke(value, *, runtime):
         # A second physical connection sees the durable reservation before HTTP.
         observer = t.connections()
-        with observer.cursor() as cursor:
-            cursor.execute('SELECT state FROM `tabZATCA Onboarding Attempt` WHERE name=%s', (value.record_id,))
-            assert cursor.fetchone() == ('RESERVED',)
+        try:
+            with observer.cursor() as cursor:
+                cursor.execute('SELECT state FROM `tabZATCA Onboarding Attempt` WHERE name=%s', (value.record_id,))
+                assert cursor.fetchone() == ('RESERVED',)
+        finally:
+            # This reservation observer owns no further work. Release its MDL
+            # now, rather than pinning the table until the whole test teardown.
+            observer.close()
         assert runtime is t.runtime
         calls.append(value)
         body = issued_body(csr, request_id=1001 if value.route.endpoint == 'compliance' else 2002,serial=t.serial)

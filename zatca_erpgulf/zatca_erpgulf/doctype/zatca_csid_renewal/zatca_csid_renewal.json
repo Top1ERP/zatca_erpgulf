@@ -16,7 +16,11 @@
   "csr_sha256",
   "state",
   "preparation_header",
-  "preparation_ciphertext"
+  "preparation_ciphertext",
+  "pause_header",
+  "pause_ciphertext",
+  "cancel_header",
+  "cancel_ciphertext"
  ],
  "fields": [
   {
@@ -93,7 +97,7 @@
    "fieldtype": "Select",
    "read_only": 1,
    "reqd": 1,
-   "options": "CSR_READY"
+   "options": "CSR_READY\nPAUSED_LOCAL\nCANCELLED_LOCAL"
   },
   {
    "fieldname": "preparation_header",
@@ -114,12 +118,48 @@
    "hidden": 1,
    "no_copy": 1,
    "print_hide": 1
+  },
+  {
+   "fieldname": "pause_header",
+   "label": "Renewal Pause Header",
+   "fieldtype": "Long Text",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  },
+  {
+   "fieldname": "pause_ciphertext",
+   "label": "Renewal Pause Ciphertext",
+   "fieldtype": "Long Text",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  },
+  {
+   "fieldname": "cancel_header",
+   "label": "Renewal Cancellation Header",
+   "fieldtype": "Long Text",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  },
+  {
+   "fieldname": "cancel_ciphertext",
+   "label": "Renewal Cancellation Ciphertext",
+   "fieldtype": "Long Text",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "print_hide": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "issingle": 0,
  "links": [],
- "modified": "2026-11-22 00:00:00.000000",
+ "modified": "2026-11-22 01:00:00.000000",
  "modified_by": "Administrator",
  "module": "Zatca Erpgulf",
  "name": "ZATCA CSID Renewal",

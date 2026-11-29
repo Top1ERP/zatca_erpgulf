@@ -37,6 +37,12 @@ FIELDS = ('record_id', 'owner_key', 'old_chain', 'owner_doctype', 'owner_name', 
     'reason_sha256', 'payload_sha256', 'created_by', 'created_at_utc', 'http_method')
 INDEX_FIELDS = ('record_id', 'owner_key', 'old_chain', 'environment', 'egs_identity_key',
     'old_certificate_sha256', 'new_public_key_sha256', 'csr_sha256')
+PAUSE_FIELDS = ('record_id', 'old_chain', 'owner_key', 'preparation_sha256', 'last_icv',
+    'previous_hash', 'tail_issuance', 'chain_version', 'paused_by', 'paused_at_utc')
+CANCEL_FIELDS = ('record_id', 'old_chain', 'owner_key', 'preparation_sha256', 'pause_sha256',
+    'chain_version', 'cancelled_by', 'cancelled_at_utc')
+PAUSE_BODY = b'zatca-renewal-local-pause/v1'
+CANCEL_BODY = b'zatca-renewal-cancelled-before-request/v1'
 
 
 class RenewalCustodyError(DispatchRecordError):
@@ -174,7 +180,8 @@ class RenewalStore(DispatchStore):
             'CHARACTER_MAXIMUM_LENGTH AS capacity FROM information_schema.columns '
             'WHERE table_schema=DATABASE() AND table_name=%s', ('tabZATCA CSID Renewal',))
         found = {row['column_name']: row for row in columns}
-        if any(found.get(field, {}).get('data_type') != 'longtext' for field in ('preparation_header', 'preparation_ciphertext')):
+        if any(found.get(field, {}).get('data_type') != 'longtext' for field in ('preparation_header', 'preparation_ciphertext',
+                'pause_header', 'pause_ciphertext', 'cancel_header', 'cancel_ciphertext')):
             raise RenewalCustodyError('renewal_storage_columns')
         for field in (*INDEX_FIELDS, 'pending_owner_key', 'state'):
             column = found.get(field, {})
@@ -188,7 +195,7 @@ class RenewalStore(DispatchStore):
                     and sum(other['index_name'] == row['index_name'] for other in indexes) == 1 for row in indexes):
                 raise RenewalCustodyError('renewal_storage_index')
 
-    def pending(self, owner_key):
+    def pending(self, owner_key, *, allow_paused=False):
         """Current owner-row lock in the service serializes this unique slot."""
         with self._operation():
             _fingerprint(owner_key)
@@ -196,17 +203,89 @@ class RenewalStore(DispatchStore):
                 'SUBSTRING(preparation_header,1,32769) AS header,SUBSTRING(preparation_ciphertext,1,%s) AS ciphertext '
                 'FROM '+TABLE+' WHERE pending_owner_key=%s LIMIT 2 FOR UPDATE NOWAIT', (MAX_CIPHERTEXT + 1, owner_key))
             if not rows:
+                self.require_closed_history(owner_key)
                 return None
             if len(rows) != 1:
                 raise RenewalCustodyError('renewal_pending_ambiguous')
             row = rows[0]; encoded = row['header'].encode('utf-8')
             header = dict(decode_record_header(encoded)); validate_header(header)
-            if (row['pending_owner_key'] != owner_key or row['state'] != 'CSR_READY'
+            if (row['pending_owner_key'] != owner_key or row['state'] not in (('CSR_READY', 'PAUSED_LOCAL') if allow_paused else ('CSR_READY',))
                     or any(row[field] != header[field] for field in INDEX_FIELDS)
                     or len(row['ciphertext']) > MAX_CIPHERTEXT):
                 raise RenewalCustodyError('renewal_pending_binding')
             payload = self._cipher.open(header['record_id'], 'csid-renewal', encoded, row['ciphertext'])
             return MappingProxyType(header), open_payload(header, payload)
+
+    def require_closed_history(self, owner_key):
+        """A missing pending pointer is not permission to replace unknown work.
+
+        Local cancellations are rare; bound retained metadata, never reread all
+        historic private-key payloads. This authenticates the recorded closure,
+        not perpetual integrity of every cancelled payload byte.
+        """
+        rows = self._sql('SELECT name,record_id,owner_key,old_chain,pending_owner_key,state,'
+            'SUBSTRING(preparation_header,1,32769) AS preparation_header,'
+            'SUBSTRING(pause_header,1,8193) AS pause_header,SUBSTRING(pause_ciphertext,1,513) AS pause_ciphertext,'
+            'SUBSTRING(cancel_header,1,8193) AS cancel_header,SUBSTRING(cancel_ciphertext,1,513) AS cancel_ciphertext '
+            'FROM '+TABLE+' WHERE owner_key=%s ORDER BY name LIMIT 65 LOCK IN SHARE MODE NOWAIT', (owner_key,))
+        if len(rows) > 64:
+            raise RenewalCustodyError('renewal_closed_history_limit')
+        for row in rows:
+            if (row['state'] != 'CANCELLED_LOCAL' or row['pending_owner_key'] is not None or row['name'] != row['record_id']):
+                raise RenewalCustodyError('renewal_unclosed_history')
+            header = dict(decode_record_header(row['preparation_header'].encode()))
+            validate_header(header)
+            if any(header[field] != row[field] for field in ('record_id', 'old_chain', 'owner_key')):
+                raise RenewalCustodyError('renewal_closed_history_binding')
+            pause = self.open_transition(row, header, 'pause')
+            cancelled = self.open_transition(row, header, 'cancel')
+            if (cancelled['pause_sha256'] != sha256(encode_record_header(pause))
+                    or cancelled['chain_version'] <= pause['chain_version']):
+                raise RenewalCustodyError('renewal_closed_pause_binding')
+
+    def transition_row(self, record_id):
+        _identifier(record_id)
+        rows = self._sql('SELECT state,pending_owner_key,'
+            'SUBSTRING(pause_header,1,8193) AS pause_header,SUBSTRING(pause_ciphertext,1,513) AS pause_ciphertext,'
+            'SUBSTRING(cancel_header,1,8193) AS cancel_header,SUBSTRING(cancel_ciphertext,1,513) AS cancel_ciphertext '
+            'FROM '+TABLE+' WHERE name=%s FOR UPDATE NOWAIT', (record_id,))
+        if len(rows) != 1:
+            raise RenewalCustodyError('renewal_transition_missing')
+        return rows[0]
+
+    def open_transition(self, row, preparation, kind):
+        """Authenticate a small immutable local transition under its own domain."""
+        from .native_registration import _name
+        from .dispatch_store import _counter
+        if kind not in ('pause', 'cancel'):
+            raise RenewalCustodyError('renewal_transition_kind')
+        encoded = row[kind+'_header']
+        ciphertext = row[kind+'_ciphertext']
+        if type(encoded) is not str or not 0 < len(encoded) <= 8192 or type(ciphertext) is not str or len(ciphertext) > 512:
+            raise RenewalCustodyError('renewal_transition_size')
+        raw = encoded.encode(); header = dict(decode_record_header(raw))
+        if (set(header) != set(PAUSE_FIELDS if kind == 'pause' else CANCEL_FIELDS)
+                or any(header[field] != preparation[field] for field in ('record_id', 'old_chain', 'owner_key'))
+                or header['preparation_sha256'] != sha256(encode_record_header(dict(preparation)))
+                or type(header['chain_version']) is not int or not 1 <= header['chain_version'] < 2**31):
+            raise RenewalCustodyError('renewal_transition_binding')
+        actor, stamp = ('paused_by', 'paused_at_utc') if kind == 'pause' else ('cancelled_by', 'cancelled_at_utc')
+        _name(header[actor])
+        if header[actor] == 'Guest':
+            raise RenewalCustodyError('renewal_transition_actor')
+        try:
+            clock = datetime.strptime(header[stamp], '%Y-%m-%dT%H:%M:%S.%f')
+            valid = clock.strftime('%Y-%m-%dT%H:%M:%S.%f') == header[stamp]
+        except (ValueError, TypeError): valid = False
+        if not valid:
+            raise RenewalCustodyError('renewal_transition_clock')
+        if kind == 'pause':
+            _counter(header['last_icv'], zero=True); _name(header['previous_hash'])
+            if header['tail_issuance'] is not None: _identifier(header['tail_issuance'])
+        else: _fingerprint(header['pause_sha256'])
+        if self._cipher.open(header['record_id'], 'renewal-'+kind, raw, ciphertext) != (PAUSE_BODY if kind == 'pause' else CANCEL_BODY):
+            raise RenewalCustodyError('renewal_transition_payload')
+        return header
 
     def stage(self, header, payload):
         with self._operation():

@@ -44,6 +44,14 @@ initial POST/Compliance from renewal PATCH/Production on the same path. No PATCH
 old-issuer drain, active credential replacement or ICV reset is performed:
 [NATIVE_RENEWAL_PREPARATION.md](NATIVE_RENEWAL_PREPARATION.md).
 
+The saved preparation now has an authenticated local pause/cancellation cycle.
+Native generation/reservation and the borrowed ERP submit finalizer enforce the
+same current hold. Counters/credentials stay intact and late receipt custody stays
+available. Cancellation requires no recorded renewal request; its immutable proof
+is required before another preparation. This is not complete worker/legacy drain
+or permission for PATCH; every report keeps drain_verified=False:
+[NATIVE_RENEWAL_PAUSE.md](NATIVE_RENEWAL_PAUSE.md).
+
 The [official detailed technical guideline](https://www.zatca.gov.sa/en/E-Invoicing/Introduction/Guidelines/Documents/E-invoicing-Detailed-Technical-Guideline.pdf)
 distinguishes corrected rejection from an unchanged retry, retains generated
 rejected-document chain positions, and bases the next PIH on the immediately

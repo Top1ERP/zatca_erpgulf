@@ -1,0 +1,74 @@
+/* Synthetic local-renewal form only; no installed site, browser or authority. */
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const {catalog} = require("./test_company_compliance_messages.js");
+const source = fs.readFileSync(path.resolve(__dirname, "../doctype/zatca_csid_renewal/zatca_csid_renewal.js"), "utf8");
+let count = 0;
+
+function setup(lang, state = "CSR_READY") {
+    const c = {buttons: new Map(), calls: [], messages: [], reloads: 0, dirty: false, fresh: false,
+        route: ["Form", "ZATCA CSID Renewal", "RENEWAL"]};
+    const t = key => {if (lang !== "ar") return key; assert.ok(catalog.has(key), key); return catalog.get(key);};
+    c.frm = {doc: {name: "RENEWAL", old_chain: "OLD-CHAIN", pending_owner_key: "OWNER", state},
+        is_new: () => c.fresh, is_dirty: () => c.dirty,
+        add_custom_button(label, action) {c.buttons.set(label, action);},
+        remove_custom_button(label) {c.buttons.delete(label);}, reload_doc() {c.reloads++;},
+        save() {assert.fail("No generic renewal or invoice save");}};
+    c.frappe = {user_roles: ["System Manager"], get_route: () => c.route,
+        ui: {form: {on(dt, handlers) {assert.equal(dt, "ZATCA CSID Renewal"); c.refresh = () => handlers.refresh(c.frm);}}},
+        confirm(message, yes) {c.confirmation = message; c.confirm = yes;},
+        call(options) {c.calls.push(options);}, msgprint(options) {c.messages.push(options);}};
+    vm.runInNewContext(source, {frappe: c.frappe, __: t});
+    c.click = label => c.buttons.get(t(label))();
+    c.reply = {message: {renewal_id: "RENEWAL", old_chain: "OLD-CHAIN", state: "PAUSED_LOCAL",
+        drain_verified: false, message: "TRANSLATED SUMMARY"}};
+    return c;
+}
+
+for (const lang of ["en", "ar"]) {
+    for (const [state, label, operation] of [["CSR_READY", "Pause Issuer for Renewal", "pause"],
+        ["PAUSED_LOCAL", "Review Local Issuer Pause", "pause"], ["PAUSED_LOCAL", "Resume Issuer and Cancel Preparation", "cancel"]]) {
+        const c = setup(lang, state); c.refresh(); assert.equal(c.calls.length, 0);
+        c.click(label);
+        if (label !== "Review Local Issuer Pause") {assert.equal(c.calls.length, 0); c.confirm();}
+        assert.equal(c.calls.length, 1); const call = c.calls[0];
+        assert.equal(call.type, "POST"); assert.equal(call.freeze, true);
+        assert.equal(call.method, "zatca_erpgulf.zatca_erpgulf.renewal_pause.review_renewal_pause");
+        assert.deepEqual(JSON.parse(JSON.stringify(call.args)), {renewal_id: "RENEWAL", operation});
+        if (operation === "cancel") c.reply.message.state = "CANCELLED_LOCAL";
+        call.callback(c.reply); call.always();
+        assert.equal(c.messages.length, 1); assert.equal(c.reloads, 1);
+        assert.equal(c.messages[0].message, "TRANSLATED SUMMARY"); count++;
+    }
+    for (const reason of ["new", "role", "slot", "cancelled", "remote-state"]) {
+        const c = setup(lang);
+        if (reason === "new") c.fresh = true;
+        if (reason === "role") c.frappe.user_roles = [];
+        if (reason === "slot") c.frm.doc.pending_owner_key = null;
+        if (reason === "cancelled") c.frm.doc.state = "CANCELLED_LOCAL";
+        if (reason === "remote-state") c.frm.doc.state = "RENEWAL_PENDING";
+        c.refresh(); assert.equal(c.buttons.size, 0); assert.equal(c.calls.length, 0); count++;
+    }
+    for (const reason of ["dirty", "route", "refresh", "state", "old-chain", "response-id", "response-chain", "response-drain", "response-state"]) {
+        const c = setup(lang, "PAUSED_LOCAL"); c.refresh(); c.click("Review Local Issuer Pause");
+        if (reason === "dirty") c.dirty = true;
+        if (reason === "route") c.route = ["List", "Company"];
+        if (reason === "refresh") c.refresh();
+        if (reason === "state") c.frm.doc.state = "RENEWAL_PENDING";
+        if (reason === "old-chain") c.frm.doc.old_chain = "OTHER";
+        if (reason === "response-id") c.reply.message.renewal_id = "OTHER";
+        if (reason === "response-chain") c.reply.message.old_chain = "OTHER";
+        if (reason === "response-drain") c.reply.message.drain_verified = true;
+        if (reason === "response-state") c.reply.message.state = "CANCELLED_LOCAL";
+        c.calls[0].callback(c.reply); c.calls[0].always();
+        assert.equal(c.messages.length, 0); assert.equal(c.reloads, 0); count++;
+    }
+    const changed = setup(lang); changed.refresh(); changed.click("Pause Issuer for Renewal");
+    changed.dirty = true; changed.confirm(); assert.equal(changed.calls.length, 0); count++;
+    const failed = setup(lang, "PAUSED_LOCAL"); failed.refresh(); failed.click("Review Local Issuer Pause");
+    failed.click("Review Local Issuer Pause"); assert.equal(failed.calls.length, 1);
+    failed.calls[0].always(); failed.click("Review Local Issuer Pause"); assert.equal(failed.calls.length, 2); count++;
+}
+console.log("Local renewal pause: " + count + " synthetic cases passed");

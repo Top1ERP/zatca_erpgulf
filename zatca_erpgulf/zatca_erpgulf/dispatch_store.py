@@ -148,7 +148,9 @@ class DispatchStore:
             _fingerprint(owner_key)
             rows=self._sql('SELECT '+','.join('`'+field+'`' for field in CHAIN_FIELDS)+
                 ' FROM '+TABLE_CHAIN+' WHERE active_owner_key=%s FOR UPDATE NOWAIT',(owner_key,))
-            return self._remember_chain(rows,owner_key,require_active=True)
+            chain = self._remember_chain(rows,owner_key,require_active=True)
+            self._require_active(chain)
+            return chain
 
     def lock_recorded_chain(self,chain_id,owner_key):
         """Receipt custody may outlive an active registration or credential."""
@@ -342,10 +344,21 @@ class DispatchStore:
         self._locked_chains[chain['record_id']]=locked
         return locked
 
-    @staticmethod
-    def _require_active(chain):
+    def _require_active(self, chain):
         if chain['active']!=1 or chain['active_owner_key']!=chain['owner_key']:
             raise DispatchStoreError('dispatch_chain_inactive')
+        # Generation and attempt reservation share this floor, including callers
+        # which deliberately opened recorded custody rather than the active slot.
+        # A pause takes this same chain lock; no token/timeout bypass is inferred.
+        rows = self._sql('SELECT c.renewal_hold,r.name AS paused_renewal FROM '+TABLE_CHAIN+' c '
+            'LEFT JOIN `tabZATCA CSID Renewal` r ON r.pending_owner_key=c.owner_key '
+            'AND r.old_chain=c.record_id AND (r.state=%s OR COALESCE(r.pause_header,\'\')<>\'\' '
+            'OR COALESCE(r.pause_ciphertext,\'\')<>\'\') WHERE c.name=%s LOCK IN SHARE MODE NOWAIT',
+            ('PAUSED_LOCAL', chain['record_id']))
+        if len(rows) != 1 or set(rows[0]) != {'renewal_hold', 'paused_renewal'}:
+            raise DispatchStoreError('dispatch_chain_hold_storage')
+        if rows[0]['renewal_hold'] not in (None, '') or rows[0]['paused_renewal'] is not None:
+            raise DispatchStoreError('dispatch_chain_renewal_hold')
 
     def latest_issuance(self, chain_id, doctype, invoice_name):
         with self._operation():

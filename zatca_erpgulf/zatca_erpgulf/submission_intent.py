@@ -401,6 +401,14 @@ class ParentIntent:
         header=dict(record_id=self.record_id,source_key=source_key(*self.source),source_doctype=self.source[0],
             source_name=self.source[1],company=company.name,actor=self.actor,chain=_chain(self.runtime,source,company),
             intent=self.intent,source_sha256=fiscal_sha(source),created_at_utc=self.created)
+        # Borrow the ERP transaction: a maintenance pause must not let a new
+        # submitted invoice finalize its handoff behind the operator's stop.
+        # The same current chain lock serializes pause with this parent commit.
+        from .dispatch_store import DispatchStore
+        repository=DispatchStore(self.database,storage_namespace=self.storage_namespace,
+            cipher=self.cipher,owner_check=self.owner_current)
+        chain=repository.lock_chain_reference(header['chain'])
+        repository._require_active(chain)
         encoded=validate_header(header)
         sealed=self.cipher.seal(self.record_id,'submission-intent',encoded,BODY)
         self.sql('UPDATE '+TABLE+' SET state=%s,intent_header=%s,intent_ciphertext=%s,state_version=1 '

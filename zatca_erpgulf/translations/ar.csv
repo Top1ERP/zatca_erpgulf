@@ -986,3 +986,19 @@ Renewal CSR Hash,تجزئة طلب CSR للتجديد
 Renewal Preparation State,حالة تحضير التجديد
 Renewal Preparation Header,بيانات ربط تحضير التجديد
 Renewal Preparation Ciphertext,النص المشفر لتحضير التجديد
+The local renewal pause could not be confirmed. Review the saved renewal and issuer history before continuing. No renewal request was sent and no invoice counter was reset.,تعذر تأكيد الإيقاف المحلي للتجديد. راجع طلب التجديد وسجل جهة الإصدار قبل المتابعة. لم يُرسل طلب تجديد ولم يُصفّر عداد الفواتير.
+New invoice generation and new dispatch reservations are paused for this issuer. Previously reserved calls and queued requests still need review; this does not prove that all workers stopped. No renewal request was sent.,أُوقف توليد الفواتير وحجز محاولات إرسال جديدة لهذه الجهة. ما زالت المحاولات المحجوزة سابقًا والطلبات المؤجلة تحتاج إلى مراجعة؛ هذا لا يثبت توقف جميع العاملين. لم يُرسل طلب تجديد.
+"The issuer pause was released and this local renewal preparation was cancelled before any recorded renewal request. The retained key, CSR and pause history were preserved. Current credentials and invoice counters were not replaced.",رُفع إيقاف جهة الإصدار وأُلغي تحضير التجديد المحلي قبل أي طلب تجديد مسجل. حُفظ المفتاح وCSR وسجل الإيقاف. لم تُستبدل الشهادة الحالية أو عدادات الفواتير.
+"Saved originals needing review: {0}. Attempts without a retained response: {1}. These are current metadata counts, not proof of acceptance or a complete queue audit.",الأصول المحفوظة التي تحتاج إلى مراجعة: {0}. المحاولات دون رد محفوظ: {1}. هذه أعداد من البيانات الحالية، ولا تثبت القبول أو اكتمال مراجعة الطابور.
+This issuing unit is paused for certificate renewal. Review its saved renewal before preparing or sending more invoices. Existing originals and responses remain retained.,وحدة الإصدار موقوفة مؤقتًا لتجديد الشهادة. راجع طلب التجديد المحفوظ قبل تحضير فواتير أخرى أو إرسالها. تبقى الأصول والردود السابقة محفوظة.
+Pause Issuer for Renewal,إيقاف جهة الإصدار للتجديد
+Review Local Issuer Pause,مراجعة الإيقاف المحلي لجهة الإصدار
+Resume Issuer and Cancel Preparation,استئناف جهة الإصدار وإلغاء التحضير
+Local Renewal Pause,إيقاف محلي للتجديد
+Pause new invoice generation and dispatch reservations for this issuer? Previously reserved calls still require review. No renewal request will be sent.,هل تريد إيقاف توليد فواتير جديدة وحجز محاولات إرسال لهذه الجهة؟ ما زالت المحاولات المحجوزة سابقًا تحتاج إلى مراجعة. لن يُرسل طلب تجديد.
+Resume this issuer and cancel the local renewal preparation? The server will first check that no renewal request was recorded. Saved history will remain retained.,هل تريد استئناف جهة الإصدار وإلغاء تحضير التجديد المحلي؟ سيتحقق الخادم أولًا من عدم تسجيل طلب تجديد. سيبقى السجل محفوظًا.
+Renewal Hold,إيقاف للتجديد
+Renewal Pause Header,بيانات ربط إيقاف التجديد
+Renewal Pause Ciphertext,النص المشفر لإيقاف التجديد
+Renewal Cancellation Header,بيانات ربط إلغاء التجديد
+Renewal Cancellation Ciphertext,النص المشفر لإلغاء التجديد
