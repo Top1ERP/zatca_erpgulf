@@ -359,6 +359,8 @@ class DispatchStore:
             raise DispatchStoreError('dispatch_chain_hold_storage')
         if rows[0]['renewal_hold'] not in (None, '') or rows[0]['paused_renewal'] is not None:
             raise DispatchStoreError('dispatch_chain_renewal_hold')
+        from .epoch_activation import active_epoch_proof
+        active_epoch_proof(self, chain)
 
     def latest_issuance(self, chain_id, doctype, invoice_name):
         with self._operation():

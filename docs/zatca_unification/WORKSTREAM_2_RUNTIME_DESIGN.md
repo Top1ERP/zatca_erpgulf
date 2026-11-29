@@ -1,5 +1,10 @@
 # Native dispatch integration design — workstream2, active
 
+Initial activation2026-11-29: a reviewed first-epoch POST/form action now retains
+an atomic current unit selector and activation proof. Generation/reservation
+verify it and replay preserves later heads. Qualification is private/synthetic,
+not installed activation/fleet acceptance: [INITIAL_EPOCH_ACTIVATION.md](INITIAL_EPOCH_ACTIVATION.md).
+
 Logical EGS2026-11-29: initial Final admission now atomically retains a stable
 unit and first CSID epoch mapping, still inactive. Unit/certificate uniqueness,
 replay and cold-store orphan handling are source/private qualified; successive

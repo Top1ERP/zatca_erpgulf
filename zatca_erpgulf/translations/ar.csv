@@ -1023,3 +1023,14 @@ EGS Identity Custody,حفظ هوية جهاز الإصدار المحمي
 CSID Epoch Number,رقم سلسلة شهادة الإصدار
 Previous CSID Epoch,سلسلة شهادة الإصدار السابقة
 Certificate Epoch Key,مفتاح سلسلة شهادة الإصدار
+Active CSID Epoch,سلسلة شهادة الإصدار النشطة
+Authenticated Activation Header,بيانات ربط التفعيل الموثقة
+Activation Custody,حفظ دليل التفعيل المحمي
+Activate Initial CSID Epoch,تفعيل سلسلة الشهادة الأولى
+Initial Epoch Activation Reason,سبب تفعيل سلسلة الشهادة الأولى
+Activate this new certificate's first local ledger after review. No invoice will be created or sent. Existing history will not be reset.,تفعيل سجل الإصدار المحلي الأول لهذه الشهادة الجديدة بعد المراجعة. لن تُنشأ أو تُرسل أي فاتورة ولن يُعاد ضبط السجل السابق.
+Initial CSID Epoch Activation,تفعيل سلسلة الشهادة الأولى
+Activate Local Epoch,تفعيل سلسلة الإصدار المحلية
+"The initial certificate epoch could not be activated. Review its saved enrollment, logical unit, pending work and existing counters. No invoice was generated or sent and no existing counter was reset.",تعذر تفعيل سلسلة الشهادة الأولى. راجع الربط المحفوظ وهوية الجهاز والأعمال المعلقة والعدادات القائمة. لم تُنشأ أو تُرسل أي فاتورة ولم يُعد ضبط أي عداد قائم.
+The first local certificate epoch was activated from its saved enrollment. Its first generated document will use ICV 1. No invoice was generated or sent and no credentials were replaced.,فُعّلت سلسلة الشهادة المحلية الأولى بناءً على الربط المحفوظ. سيحمل أول مستند يصدر منها عداد ICV بقيمة 1. لم تُنشأ أو تُرسل أي فاتورة ولم تُستبدل بيانات الاعتماد.
+The saved initial activation was verified. This epoch was already active; its current counter and credentials were preserved. No invoice was generated or sent.,تم التحقق من دليل التفعيل المحفوظ. كانت هذه السلسلة مفعّلة بالفعل وحُفظ عدادها الحالي وبيانات اعتمادها. لم تُنشأ أو تُرسل أي فاتورة.

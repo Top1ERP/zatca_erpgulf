@@ -1,0 +1,96 @@
+"""Authenticated first-epoch activation, checked at native issuing admission.
+
+Historical original/receipt reads remain independent of current activation.
+This proof is not CA trust, fleet attestation or a renewal activation contract.
+"""
+
+from datetime import datetime
+import hashlib
+
+from .chain_registration import reason_bytes
+from .dispatch_record_codec import _identifier, encode_record_header, decode_record_header
+from .dispatch_store import DispatchStoreError, _fingerprint
+from .egs_unit_store import BODY as UNIT_BODY, validate_unit_header
+from .invoice_xml_core import INITIAL_PREVIOUS_HASH
+
+
+FIELDS = ('record_id','unit_id','unit_header_sha256','owner_key','epoch_certificate_key',
+    'certificate_sha256','public_key_sha256','epoch_number','unit_version','chain_version',
+    'seed_icv','seed_pih','activated_by','activated_at_utc','reason_sha256')
+
+
+def validate_activation(header):
+    if type(header) is not dict or set(header) != set(FIELDS):
+        raise DispatchStoreError('epoch_activation_fields')
+    _identifier(header['record_id']); _identifier(header['unit_id'])
+    for key in ('unit_header_sha256','owner_key','epoch_certificate_key','certificate_sha256','public_key_sha256','reason_sha256'):
+        _fingerprint(header[key])
+    if (header['record_id'] != header['unit_id'] or header['seed_icv'] != '0'
+            or header['seed_pih'] != INITIAL_PREVIOUS_HASH
+            or any(type(header[key]) is not int or header[key] != 1 for key in ('epoch_number','unit_version'))
+            or type(header['chain_version']) is not int or not 1 <= header['chain_version'] < 2**31):
+        raise DispatchStoreError('epoch_activation_initial_contract')
+    actor = header['activated_by']
+    if type(actor) is not str or not 0 < len(actor) <= 140 or actor != actor.strip() or actor == 'Guest' or any(ord(c)<32 for c in actor):
+        raise DispatchStoreError('epoch_activation_actor')
+    try:
+        clock = datetime.strptime(header['activated_at_utc'], '%Y-%m-%dT%H:%M:%S.%f')
+        valid = clock.strftime('%Y-%m-%dT%H:%M:%S.%f') == header['activated_at_utc']
+    except (TypeError, ValueError): valid = False
+    if not valid: raise DispatchStoreError('epoch_activation_clock')
+    return encode_record_header(header)
+
+
+def active_epoch_proof(store, chain):
+    """Current locking admission floor for newly registered logical units.
+
+    Older flat registrations with no unit/link/proof metadata keep their existing
+    admission contract. A partial loss on a mapped unit fails closed; this helper
+    never creates/adopts a unit or activates an old registration automatically.
+    """
+    rows = store._sql('SELECT c.native_unit_id,c.epoch_number,c.previous_epoch_chain,c.epoch_certificate_key,'
+        'SUBSTRING(c.activation_header,1,8193) AS activation_header,'
+        'SUBSTRING(c.activation_ciphertext,1,8193) AS activation_ciphertext,'
+        'u.name AS unit_name,u.record_id AS unit_id,u.identity_key AS unit_identity_key,'
+        'u.initial_chain,u.initial_epoch_key,u.active_epoch_id,u.state_version AS unit_version,'
+        'SUBSTRING(u.identity_header,1,8193) AS unit_header,'
+        'SUBSTRING(u.identity_ciphertext,1,513) AS unit_ciphertext '
+        'FROM `tabZATCA Issuing Chain` c LEFT JOIN `tabZATCA EGS Unit` u ON u.owner_key=c.owner_key '
+        'WHERE c.name=%s LOCK IN SHARE MODE NOWAIT', (chain['record_id'],))
+    if len(rows) != 1: raise DispatchStoreError('epoch_activation_storage')
+    row = rows[0]
+    if row['unit_id'] is None:
+        if (row['epoch_number'] not in (None,0) or any(row[key] not in (None,'') for key in
+                ('native_unit_id','previous_epoch_chain','epoch_certificate_key','activation_header','activation_ciphertext'))):
+            raise DispatchStoreError('epoch_activation_unit_missing')
+        return None
+    if (row['unit_name'] != row['unit_id'] or row['unit_id'] != chain['record_id']
+            or row['native_unit_id'] != row['unit_id'] or row['active_epoch_id'] != chain['record_id']
+            or row['unit_version'] != 1 or row['epoch_number'] != 1 or row['previous_epoch_chain'] is not None
+            or chain['active'] != 1 or chain['active_owner_key'] != chain['owner_key']):
+        raise DispatchStoreError('epoch_activation_selector')
+    if any(type(row[key]) is not str or not 0 < len(row[key]) <= 8192 for key in
+            ('unit_header','unit_ciphertext','activation_header','activation_ciphertext')):
+        raise DispatchStoreError('epoch_activation_envelope')
+    unit = dict(decode_record_header(row['unit_header'].encode())); validate_unit_header(unit)
+    if (any(unit[key] != chain[key] for key in ('owner_key','owner_doctype','owner_name','environment','seller_tax_id'))
+            or unit['record_id'] != row['unit_id'] or unit['initial_chain'] != chain['record_id']
+            or unit['identity_key'] != row['unit_identity_key'] or unit['initial_chain'] != row['initial_chain']
+            or unit['initial_epoch_key'] != row['initial_epoch_key']
+            or unit['initial_epoch_key'] != row['epoch_certificate_key']
+            or unit['initial_certificate_sha256'] != chain['certificate_sha256']
+            or unit['initial_public_key_sha256'] != chain['public_key_sha256']
+            or unit['initial_intent_sha256'] != chain['registration_evidence_sha256']
+            or store._cipher.open(row['unit_id'],'egs-unit',row['unit_header'].encode(),row['unit_ciphertext']) != UNIT_BODY):
+        raise DispatchStoreError('epoch_activation_unit_binding')
+    proof = dict(decode_record_header(row['activation_header'].encode())); validate_activation(proof)
+    expected = dict(record_id=chain['record_id'],unit_id=row['unit_id'],owner_key=chain['owner_key'],
+        unit_header_sha256=hashlib.sha256(row['unit_header'].encode()).hexdigest(),
+        epoch_certificate_key=row['epoch_certificate_key'],certificate_sha256=chain['certificate_sha256'],
+        public_key_sha256=chain['public_key_sha256'])
+    if any(proof[key] != value for key,value in expected.items()) or chain['state_version'] < proof['chain_version']:
+        raise DispatchStoreError('epoch_activation_proof_binding')
+    body = store._cipher.open(chain['record_id'],'egs-activation',row['activation_header'].encode(),row['activation_ciphertext'])
+    if hashlib.sha256(body).hexdigest() != proof['reason_sha256'] or reason_bytes(body.decode('utf-8')) != body:
+        raise DispatchStoreError('epoch_activation_reason')
+    return proof

@@ -15,7 +15,7 @@ from zatca_erpgulf.zatca_erpgulf.credential_material import CredentialOwner
 from zatca_erpgulf.zatca_erpgulf.renewal_custody import OLD_FIELDS, RenewalStore
 from zatca_erpgulf.zatca_erpgulf.worker_transaction import owned_worker_transaction
 from zatca_erpgulf.zatca_erpgulf.tests.test_native_enrollment_mariadb import flow
-from zatca_erpgulf.zatca_erpgulf.tests.test_native_onboarding_mariadb import target, boundary, materials, connections, isolated_server, tables
+from zatca_erpgulf.zatca_erpgulf.tests.test_native_onboarding_mariadb import target, boundary, materials, connections, isolated_server, tables, initial_activation_tables
 
 
 pytestmark = pytest.mark.skipif(os.environ.get('ZATCA_RUN_ISOLATED_MARIADB') != '1', reason='Fixture-owned private Unix SQL only')
@@ -25,10 +25,13 @@ REASON = 'Prepare reviewed renewal while preserving the active issuer.'
 @pytest.fixture
 def active(flow):
     f = flow; f.request(); f.request('production/csids'); t = f.t
-    # Explicit synthetic activation input; no real activation/drain or authority
-    # enrollment is invoked or qualified by this fixture.
+    from zatca_erpgulf.zatca_erpgulf.initial_epoch_activation import activate_initial_epoch
+    initial_activation_tables(t)
+    activate_initial_epoch(f.prepared.record_id,'Synthetic first-epoch qualification.',runtime=t.runtime,translate=str)
+    # Actual owned activation above uses fixture CA/framework data only. The
+    # nonzero head below is an explicit synthetic renewal-history input.
     with t.connection.cursor() as cursor:
-        cursor.execute('UPDATE `tabZATCA Issuing Chain` SET active=1,active_owner_key=owner_key,last_icv=%s '
+        cursor.execute('UPDATE `tabZATCA Issuing Chain` SET last_icv=%s '
             'WHERE name=%s', ('27', f.prepared.record_id))
     t.connection.commit()
     saved = t.runtime.get_doc(t.selected.doctype, t.selected.name)

@@ -75,7 +75,11 @@ complete stable-EGS versus successive-CSID-epoch mapping or renewal activation.
 Do not assume existing chain records automatically implement this full contract.
 The first concrete logical-unit/epoch mapping is now retained atomically by
 initial Final admission, still inactive: [NATIVE_EGS_UNIT.md](NATIVE_EGS_UNIT.md).
-Successive epochs and activation remain separate work; this is not a counter reset.
+Successive epochs and their activation remain separate work; this is not a counter reset.
+The subsequent first-epoch activation is now implemented and privately qualified:
+[INITIAL_EPOCH_ACTIVATION.md](INITIAL_EPOCH_ACTIVATION.md). Its stored allocator
+case uses ICV1 and replay preserves advancement. Subsequent renewal epochs and
+their first-PIH rule remain separate; no old ledger is reset by this service.
 
 Initial `native_onboarding`/`native_enrollment` deliberately reject populated
 material/history and remain inactive at FINAL_READY. They must not be loosened
@@ -85,9 +89,12 @@ or a renewal proof, and must not define the new native epoch boundary.
 
 Separate owned encrypted pending old/new key/CSR custody is now implemented:
 [NATIVE_RENEWAL_PREPARATION.md](NATIVE_RENEWAL_PREPARATION.md). It makes no request,
-credential replacement or counter change. Next development must add authenticated
-remote renewal custody, stable logical-EGS mapping, CSID-specific immutable ledger epochs, explicit activation
-and drain/recovery semantics. Qualify renewal using the same private SQL/offline
+credential replacement or counter change. Authenticated local renewal request/
+response custody is also implemented in
+[NATIVE_RENEWAL_EXCHANGE.md](NATIVE_RENEWAL_EXCHANGE.md), and the initial stable
+logical-EGS mapping and activation are described above. Next development must
+complete remote renewal coordinator adoption, successive immutable ledger epochs,
+their explicit activation and drain/recovery semantics. Qualify renewal using the same private SQL/offline
 runtime matrix; actual installed15/16, authentic SDK and dummy-company rehearsal
 remain separately gated. No working-site counter, credential or API was touched
 for this decision. Workstream2 stays open.

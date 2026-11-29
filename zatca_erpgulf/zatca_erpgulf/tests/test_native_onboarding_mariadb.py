@@ -32,6 +32,16 @@ csr.location.address=RIYADH
 csr.industry.business.category=TEST'''
 
 
+def initial_activation_tables(t):
+    """Empty source/counter inputs for first activation, never installed ERP."""
+    with t.connection.cursor() as cursor:
+        cursor.execute('CREATE TABLE IF NOT EXISTS `tabZATCA ICV Counter` (name VARCHAR(140) PRIMARY KEY,issuing_unit VARCHAR(140)) ENGINE=InnoDB')
+        for table in ('tabSales Invoice','tabPOS Invoice'):
+            cursor.execute('CREATE TABLE IF NOT EXISTS `'+table+'` (name VARCHAR(140) PRIMARY KEY,company VARCHAR(140),'
+                'custom_zatca_issuing_unit VARCHAR(140),custom_zatca_icv VARCHAR(140),custom_uuid VARCHAR(140)) ENGINE=InnoDB')
+    t.connection.commit()
+
+
 @pytest.fixture
 def target(boundary,materials,monkeypatch,connections,tables,request):
     b=boundary;kind=getattr(request,'param','company');setup(b,monkeypatch,'company' if kind=='company' else 'device')

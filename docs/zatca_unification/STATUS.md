@@ -1,6 +1,33 @@
-# Implementation status — 2026-11-22
+# Implementation status — 2026-11-29
 
 ## Current: workstream2 in progress
+
+The first native epoch now has a fixed reviewed activation POST/form action.
+Retained initial intent/Compliance/Final material and the existing logical unit
+must match current owner permissions/configuration. Positive initial enrollment
+plus empty first-ledger/source/known-counter/pending-work admission precede one
+atomic unit selector and chain activation proof. The common native generation/
+reservation floor verifies that proof; history readers remain independent.
+Replay preserves the current head, including after first stored generation at
+ICV1. No existing counter or credentials are reset/replaced:
+[INITIAL_EPOCH_ACTIVATION.md](INITIAL_EPOCH_ACTIVATION.md).
+
+Activation qualification:246 local cases across8 suites in1.31s,318 private SQL
+cases across11 suites in42.33s;22 focused activation-private cases passed again
+in4.17s after helper cleanup. Logs: `/tmp/zatca-axis2-initial-activation-local-release.log`,
+`/tmp/zatca-axis2-initial-activation-private-release.log`,
+`/tmp/zatca-axis2-initial-activation-private-focused-final.log`. Desk VM profiles:
+32 activation/30 renewal/36 history cases in English/Arabic, with corresponding
+`/tmp/zatca-axis2-initial-activation-{ui,renewal-ui,history-ui}.log` logs. New9
+local/22 private cases include a second physical connection/thread, atomic
+rollback, lost acknowledgment, tamper, first ICV and current permission checks.
+Manifest263 local/98 private, not run in full; fixed81 not rerun. Earlier flat
+runtime fixtures/compatibility remain an explicit closure boundary. No financial/
+golden reference or original24091/117/32 changed. No working Company/site/schema/
+service/key, real invoice or authority API was touched. Source activation code
+is qualified only on private synthetic inputs; installed/fleet/dummy acceptance
+remains separately gated. Subsequent epochs/renewal and other workstream2 closure
+items are still open.
 
 Initial native Final-CSID admission now atomically retains a stable logical EGS
 Unit and its first CSID ledger mapping together with credential projection.

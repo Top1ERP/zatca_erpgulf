@@ -41,7 +41,9 @@
   "native_unit_id",
   "epoch_number",
   "previous_epoch_chain",
-  "epoch_certificate_key"
+  "epoch_certificate_key",
+  "activation_header",
+  "activation_ciphertext"
  ],
  "fields": [
   {
@@ -345,12 +347,30 @@
    "read_only": 1,
    "no_copy": 1,
    "unique": 1
+  },
+  {
+   "fieldname": "activation_header",
+   "label": "Authenticated Activation Header",
+   "fieldtype": "Long Text",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  },
+  {
+   "fieldname": "activation_ciphertext",
+   "label": "Activation Custody",
+   "fieldtype": "Long Text",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "print_hide": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "issingle": 0,
  "links": [],
- "modified": "2026-11-29 01:00:00.000000",
+ "modified": "2026-11-29 02:00:00.000000",
  "modified_by": "Administrator",
  "module": "Zatca Erpgulf",
  "name": "ZATCA Issuing Chain",

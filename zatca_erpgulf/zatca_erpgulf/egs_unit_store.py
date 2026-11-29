@@ -74,7 +74,7 @@ class EGSUnitStore(OnboardingStore):
         self._schema()
 
     def _schema(self):
-        for table, expected in (('tabZATCA EGS Unit', INDEX_FIELDS),
+        for table, expected in (('tabZATCA EGS Unit', (*INDEX_FIELDS, 'active_epoch_id')),
                 ('tabZATCA Issuing Chain', ('epoch_certificate_key',))):
             indexes = self._sql('SELECT INDEX_NAME AS index_name,NON_UNIQUE AS non_unique,SEQ_IN_INDEX AS position,'
                 'COLUMN_NAME AS column_name,SUB_PART AS prefix FROM information_schema.statistics '
@@ -101,6 +101,14 @@ class EGSUnitStore(OnboardingStore):
                 raise DispatchStoreError('egs_epoch_column_storage')
         if found.get(('tabZATCA Issuing Chain', 'epoch_number'), {}).get('kind') != 'int':
             raise DispatchStoreError('egs_epoch_column_storage')
+        if any(found.get(('tabZATCA Issuing Chain',field),{}).get('kind') != 'longtext'
+                for field in ('activation_header','activation_ciphertext')):
+            raise DispatchStoreError('egs_epoch_activation_storage')
+        active = found.get(('tabZATCA EGS Unit', 'active_epoch_id'), {})
+        if (active.get('kind') not in ('char','varchar') or type(active.get('capacity')) is not int
+                or active['capacity'] < 36 or active.get('nullable') != 'YES'
+                or found.get(('tabZATCA EGS Unit','state_version'),{}).get('kind') != 'int'):
+            raise DispatchStoreError('egs_unit_selector_storage')
 
     def bind_initial_epoch(self, chain, intent, final_header, issued, *, actor, occurred_at, create):
         """Bind first verified Final-CSID admission, leaving both records inactive.
@@ -110,9 +118,31 @@ class EGSUnitStore(OnboardingStore):
         Replays authenticate the existing mapping; they cannot rebuild a missing
         unit or overwrite a partial historical linkage.
         """
+        return self._initial_epoch(chain, intent, final_header, issued, actor=actor,
+            occurred_at=occurred_at, create=create, inspect_active=False)
+
+    def inspect_initial_epoch(self, chain, intent, final_header, issued):
+        """Authenticate an existing first mapping, including after issuance.
+
+        This read cannot create a mapping or change the current generated head.
+        Activation owns its separate proof and current unit-selector checks.
+        """
+        return self._initial_epoch(chain, intent, final_header, issued, actor=None,
+            occurred_at=None, create=False, inspect_active=True)
+
+    def _initial_epoch(self, chain, intent, final_header, issued, *, actor, occurred_at, create, inspect_active):
         with self._operation():
-            self._initial_locked(chain)
-            state = self.state(chain)
+            if inspect_active and chain['active'] == 1:
+                if (create or self._locked_chains.get(chain['record_id']) is not chain
+                        or chain['registration_kind'] != 'NEW_EGS' or chain['active_owner_key'] != chain['owner_key']):
+                    raise DispatchStoreError('egs_unit_inspection_binding')
+                states = self._sql('SELECT onboarding_state,onboarding_final_attempt FROM `tabZATCA Issuing Chain` '
+                    'WHERE name=%s LOCK IN SHARE MODE NOWAIT', (chain['record_id'],))
+                if len(states) != 1: raise DispatchStoreError('egs_unit_initial_state')
+                state = states[0]
+            else:
+                self._initial_locked(chain)
+                state = self.state(chain)
             saved, _request, receipt, _response = self.open_attempt(final_header['record_id'])
             if (type(issued) is not IssuedCSID or state['onboarding_state'] != 'FINAL_READY'
                     or state['onboarding_final_attempt'] != final_header['record_id']
@@ -162,6 +192,7 @@ class EGSUnitStore(OnboardingStore):
             encrypted = self._cipher.seal(binding['record_id'], 'egs-unit', encoded, BODY)
             values = {key: binding[key] for key in (*INDEX_FIELDS, 'owner_doctype', 'owner_name', 'environment')}
             values.update(name=binding['record_id'], identity_header=encoded.decode(), identity_ciphertext=encrypted,
+                active_epoch_id=None, state_version=0,
                 owner=actor, modified_by=actor, creation=occurred_at, modified=occurred_at, docstatus=0)
             self._insert(TABLE, values)
             self._sql('UPDATE `tabZATCA Issuing Chain` SET native_unit_id=%s,epoch_number=1,epoch_certificate_key=%s,state_version=state_version+1 '

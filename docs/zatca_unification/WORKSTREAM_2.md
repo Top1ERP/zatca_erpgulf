@@ -42,6 +42,12 @@ mapping in the same transaction. Both stay inactive; ICV/PIH and prior custody
 are not rewritten. This is the initial relationship only, with subsequent epoch
 transitions/activation still required: [NATIVE_EGS_UNIT.md](NATIVE_EGS_UNIT.md).
 
+The first epoch now has a reviewed local activation service with positive saved
+enrollment, empty-first-ledger/known-history admission and atomic unit/chain
+proof. Native generation/reservation enforce it; replay cannot reset a generated
+head. Subsequent renewal epochs and whole-fleet/runtime closure remain separate:
+[INITIAL_EPOCH_ACTIVATION.md](INITIAL_EPOCH_ACTIVATION.md).
+
 Active native chains now have a fixed local **Prepare Certificate Renewal**
 action. Owned encrypted custody retains a separate new key/CSR and exact old
 material; replay recovers the same pending key. The shared resolver distinguishes

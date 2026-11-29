@@ -6,6 +6,9 @@ as Final credential projection. Both remain inactive at FINAL_READY. This is the
 first concrete parent/epoch relationship, not renewal activation or a complete
 implementation of successive CSID epochs. No working site/schema, worker,
 invoice/counter or authority API was touched.
+The later reviewed first-epoch activation is described in
+[INITIAL_EPOCH_ACTIVATION.md](INITIAL_EPOCH_ACTIVATION.md). Final admission itself
+continues to leave the mapped unit inactive.
 
 ## Identity and ownership
 
@@ -77,12 +80,13 @@ flowchart LR
   B --> D[Stable EGS Unit plus first epoch mapping]
   C --> E[FINAL_READY, inactive, last ICV 0]
   D --> E
-  E -. Separate future reviewed activation .-> F[Active first epoch]
+  E -. Separate reviewed activation .-> F[Active first epoch]
   F -. Normal existing allocator .-> G[First generated document ICV 1]
 ```
 
-No activation action, current-unit epoch selector, renewal credential switch or
-invoice generation was added. A first mapping is not whole-worker drain, remote
+This mapping bundle added no activation action, current-unit epoch selector,
+renewal credential switch or invoice generation. The subsequent activation
+service is linked above. A first mapping is not whole-worker drain, remote
 CA/revocation trust or permission to restart an old sequence. The policy remains
 [CSID_COUNTER_EPOCHS.md](CSID_COUNTER_EPOCHS.md); renewal's first-PIH rule is still
 an explicit unresolved requirement.

@@ -10,6 +10,7 @@ frappe.ui.form.on("ZATCA Issuing Chain", {
         const token = (frm.__zatca_history_token || 0) + 1;
         frm.__zatca_history_token = token;
         add_native_renewal_preparation(frm, token);
+        add_initial_epoch_activation(frm, token);
         if (frm.is_new() || !(frappe.user_roles || []).includes("System Manager") ||
             frm.doc.registration_kind !== "LEGACY_REVIEWED" || frm.doc.active ||
             frm.doc.state_version !== 0 || !frm.doc.registration_review_key) return;
@@ -88,4 +89,40 @@ function native_chain_route_is_current(name) {
     const route = frappe.get_route();
     return Array.isArray(route) && route.length === 3 && route[0] === "Form" &&
         route[1] === "ZATCA Issuing Chain" && route[2] === name;
+}
+
+function add_initial_epoch_activation(frm, token) {
+    const label = __("Activate Initial CSID Epoch");
+    frm.remove_custom_button(label);
+    if (frm.is_new() || !(frappe.user_roles || []).includes("System Manager") ||
+        frm.doc.registration_kind !== "NEW_EGS" || frm.doc.active ||
+        frm.doc.activation_header || frm.doc.activation_ciphertext ||
+        frm.doc.onboarding_state !== "FINAL_READY" || frm.doc.epoch_number !== 1 ||
+        frm.doc.native_unit_id !== frm.doc.name) return;
+    const chain_id = frm.doc.name, unit_id = frm.doc.native_unit_id;
+    let busy = false;
+    const current = () => frm.__zatca_history_token === token && frm.doc.name === chain_id &&
+        native_chain_route_is_current(chain_id) && !frm.is_dirty() && !frm.doc.active &&
+        !frm.doc.activation_header && !frm.doc.activation_ciphertext &&
+        frm.doc.registration_kind === "NEW_EGS" && frm.doc.onboarding_state === "FINAL_READY" &&
+        frm.doc.native_unit_id === unit_id && frm.doc.epoch_number === 1;
+    frm.add_custom_button(label, () => {
+        if (!current() || busy) return;
+        frappe.prompt([{fieldname: "reason", fieldtype: "Small Text", reqd: 1,
+            label: __("Initial Epoch Activation Reason"),
+            description: __("Activate this new certificate's first local ledger after review. No invoice will be created or sent. Existing history will not be reset.")}], values => {
+            if (!current() || busy) return;
+            busy = true;
+            frappe.call({method: "zatca_erpgulf.zatca_erpgulf.initial_epoch_activation.activate_saved_initial_epoch",
+                type: "POST", args: {chain_id, reason: values.reason}, freeze: true,
+                callback(r) {
+                    if (!current() || !r.message || r.message.chain_id !== chain_id ||
+                        r.message.unit_id !== unit_id || r.message.active !== true ||
+                        typeof r.message.last_icv !== "string" || r.message.last_icv.length > 64 ||
+                        !/^(0|[1-9][0-9]*)$/.test(r.message.last_icv)) return;
+                    frappe.msgprint({title: __("Initial CSID Epoch Activation"), message: r.message.message, indicator: "blue"});
+                    frm.reload_doc();
+                }, always() { busy = false; }});
+        }, label, __("Activate Local Epoch"));
+    });
 }
