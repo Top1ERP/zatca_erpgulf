@@ -51,13 +51,15 @@ for (const lang of ["en", "ar"]) {
         const call = c.calls[0];
         assert.equal(call.method, "zatca_erpgulf.zatca_erpgulf.renewal_response_review.review_saved_renewal_response");
         assert.deepEqual(JSON.parse(JSON.stringify(call.args)), {renewal_id: "RENEWAL"});
-        call.callback({message: {renewal_id: "RENEWAL", old_chain: "OLD-CHAIN", state: "RENEWAL_CCSID_READY",
-            candidate_active: false, message: "TRANSLATED REVIEW"}});
+        const final = state === "RENEWAL_FINAL_READY";
+        call.callback({message: {renewal_id: "RENEWAL", old_chain: "OLD-CHAIN", state: final ? "RENEWAL_FINAL_READY" : "RENEWAL_CCSID_READY",
+            candidate_active: false, candidate_epoch_id: final ? "30000000-0000-4000-8000-000000000006" : null,
+            message: "TRANSLATED REVIEW"}});
         call.always(); assert.equal(c.messages.length, 1); assert.equal(c.reloads, 1); count++;
     }
-    for (const fault of ["route", "refresh", "dirty", "id", "chain", "activation", "state"]) {
+    for (const fault of ["route", "refresh", "dirty", "id", "chain", "activation", "state", "missing-epoch", "extra-epoch", "invalid-epoch"]) {
         const c = setup(lang, "RENEWAL_RESPONSE"); c.refresh(); c.click("Review Saved Renewal Response");
-        const reply = {renewal_id: "RENEWAL", old_chain: "OLD-CHAIN", state: "RENEWAL_CCSID_READY", candidate_active: false};
+        const reply = {renewal_id: "RENEWAL", old_chain: "OLD-CHAIN", state: "RENEWAL_CCSID_READY", candidate_active: false,candidate_epoch_id:null};
         if (fault === "route") c.route = ["List", "Company"];
         if (fault === "refresh") c.refresh();
         if (fault === "dirty") c.dirty = true;
@@ -65,6 +67,9 @@ for (const lang of ["en", "ar"]) {
         if (fault === "chain") reply.old_chain = "OTHER";
         if (fault === "activation") reply.candidate_active = true;
         if (fault === "state") reply.state = "RENEWAL_PENDING";
+        if (fault === "missing-epoch") reply.state = "RENEWAL_FINAL_READY";
+        if (fault === "extra-epoch") reply.candidate_epoch_id = "30000000-0000-4000-8000-000000000006";
+        if (fault === "invalid-epoch") {reply.state = "RENEWAL_FINAL_READY";reply.candidate_epoch_id = "INVALID";}
         c.calls[0].callback({message: reply}); c.calls[0].always();
         assert.equal(c.messages.length, 0); assert.equal(c.reloads, 0); count++;
     }

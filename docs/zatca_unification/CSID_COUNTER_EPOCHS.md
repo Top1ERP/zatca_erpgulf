@@ -80,6 +80,10 @@ The subsequent first-epoch activation is now implemented and privately qualified
 [INITIAL_EPOCH_ACTIVATION.md](INITIAL_EPOCH_ACTIVATION.md). Its stored allocator
 case uses ICV1 and replay preserves advancement. Subsequent renewal epochs and
 their first-PIH rule remain separate; no old ledger is reset by this service.
+The first inactive renewed-certificate successor is now atomically retained by
+[NATIVE_RENEWAL_EPOCH.md](NATIVE_RENEWAL_EPOCH.md). It has a distinct chain under
+the same unit, with no active slot and no PIH seed. This is registration only;
+repeated renewals and activation/first-PIH policy are not complete.
 
 Initial `native_onboarding`/`native_enrollment` deliberately reject populated
 material/history and remain inactive at FINAL_READY. They must not be loosened

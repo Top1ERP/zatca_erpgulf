@@ -336,7 +336,7 @@ class DispatchStore:
             _fingerprint(chain[name])
         if (chain['environment'] not in ('Sandbox','Simulation','Production')
                 or chain['owner_doctype'] not in ('Company','ZATCA Multiple Setting')
-                or chain['registration_kind'] not in ('NEW_EGS','LEGACY_REVIEWED')):
+                or chain['registration_kind'] not in ('NEW_EGS','LEGACY_REVIEWED','RENEWED_CSID')):
             raise DispatchStoreError('dispatch_chain_binding')
         if type(chain['state_version']) is not int or chain['state_version']<0:
             raise DispatchStoreError('dispatch_chain_version')

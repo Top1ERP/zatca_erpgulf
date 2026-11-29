@@ -48,6 +48,12 @@ proof. Native generation/reservation enforce it; replay cannot reset a generated
 head. Subsequent renewal epochs and whole-fleet/runtime closure remain separate:
 [INITIAL_EPOCH_ACTIVATION.md](INITIAL_EPOCH_ACTIVATION.md).
 
+Verified200 renewal admission now retains one separate inactive successor under
+the same unit, with immutable old/new/root/request/receipt binding and no PIH
+seed. The saved response action adopts that transaction;428 creates no Production
+epoch. Selector/credentials/old counter stay unchanged. This is not repeated
+renewal activation or a sending coordinator: [NATIVE_RENEWAL_EPOCH.md](NATIVE_RENEWAL_EPOCH.md).
+
 The earlier flat-registration admission exception is removed. All native active
 lookup/generation/reservation needs authenticated unit/activation custody, even
 when the mapping fields are empty. Historical reads remain available. Private

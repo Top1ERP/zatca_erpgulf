@@ -9,6 +9,9 @@ invoice/counter or authority API was touched.
 The later reviewed first-epoch activation is described in
 [INITIAL_EPOCH_ACTIVATION.md](INITIAL_EPOCH_ACTIVATION.md). Final admission itself
 continues to leave the mapped unit inactive.
+The first inactive successor from a verified renewal200 is now retained by
+[NATIVE_RENEWAL_EPOCH.md](NATIVE_RENEWAL_EPOCH.md), using the same logical unit.
+This does not switch the selector, seed a renewal PIH or activate that successor.
 
 ## Identity and ownership
 

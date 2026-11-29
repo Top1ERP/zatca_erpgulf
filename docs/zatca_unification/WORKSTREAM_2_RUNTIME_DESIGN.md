@@ -1,5 +1,11 @@
 # Native dispatch integration design — workstream2, active
 
+Renewal epoch2026-11-29: actual200 candidate admission now atomically retains a
+separate inactive chain, pending pointer and immutable logical-unit/predecessor/
+request/receipt binding. No seed, active selector, old credential or counter is
+changed.428 still requires Compliance/Final; sending and activation remain open:
+[NATIVE_RENEWAL_EPOCH.md](NATIVE_RENEWAL_EPOCH.md).
+
 Required activation2026-11-29: the common issuing floor no longer permits a flat
 active registration without a logical unit and activation. Recorded history
 still opens; its locks do not bypass generation/reservation admission. Shared

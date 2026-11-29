@@ -60,6 +60,10 @@ function add_saved_renewal_response_review(frm, token) {
                 if (!current() || !r.message || r.message.renewal_id !== renewal_id ||
                     r.message.old_chain !== old_chain || r.message.candidate_active !== false ||
                     !["RENEWAL_CCSID_READY", "RENEWAL_FINAL_READY"].includes(r.message.state)) return;
+                const candidate = r.message.candidate_epoch_id;
+                if (r.message.state === "RENEWAL_FINAL_READY" ?
+                    typeof candidate !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(candidate) :
+                    candidate !== null) return;
                 frappe.msgprint({title: __("Saved Renewal Response Review"), message: r.message.message, indicator: "blue"});
                 frm.reload_doc();
             }, always() { busy = false; }});

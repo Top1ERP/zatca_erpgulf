@@ -54,6 +54,7 @@ class RenewalExchangeStore(OnboardingStore):
     response_domain = 'renewal-response'
 
     def __init__(self, owner):
+        self.owner = owner
         self.renewals = RenewalStore(owner)
         super().__init__(owner.database, storage_namespace=owner.storage_namespace,
             cipher=owner.cipher, owner_check=owner.owner_current)
@@ -63,12 +64,19 @@ class RenewalExchangeStore(OnboardingStore):
         for table in tables:
             self._sql('SELECT name FROM `'+table+'` LIMIT 0')
         require_range_engines(owner, tables)
-        columns = self._sql('SELECT DATA_TYPE AS kind,CHARACTER_MAXIMUM_LENGTH AS capacity,IS_NULLABLE AS nullable '
-            'FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=%s AND column_name=%s',
-            ('tabZATCA CSID Renewal', 'renewal_attempt'))
-        if (len(columns) != 1 or columns[0]['kind'] not in ('char', 'varchar') or columns[0]['nullable'] != 'YES'
-                or type(columns[0]['capacity']) is not int or columns[0]['capacity'] < 36):
+        columns = self._sql('SELECT COLUMN_NAME AS field,DATA_TYPE AS kind,CHARACTER_MAXIMUM_LENGTH AS capacity,IS_NULLABLE AS nullable '
+            'FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=%s AND column_name IN (%s,%s)',
+            ('tabZATCA CSID Renewal', 'renewal_attempt', 'candidate_epoch_id'))
+        if (len(columns) != 2 or {row['field'] for row in columns} != {'renewal_attempt','candidate_epoch_id'}
+                or any(row['kind'] not in ('char','varchar') or row['nullable'] != 'YES'
+                    or type(row['capacity']) is not int or row['capacity'] < 36 for row in columns)):
             raise DispatchStoreError('renewal_request_storage')
+        indexes = self._sql('SELECT INDEX_NAME AS index_name,NON_UNIQUE AS non_unique,SEQ_IN_INDEX AS position,'
+            'COLUMN_NAME AS field,SUB_PART AS prefix FROM information_schema.statistics '
+            'WHERE table_schema=DATABASE() AND table_name=%s',('tabZATCA CSID Renewal',))
+        if not any(row['field']=='candidate_epoch_id' and row['non_unique']==0 and row['position']==1 and row['prefix'] is None
+                and sum(other['index_name']==row['index_name'] for other in indexes)==1 for row in indexes):
+            raise DispatchStoreError('renewal_epoch_pointer_storage')
 
     def _context(self, renewal_id, *, paused_head=False):
         _identifier(renewal_id)
@@ -193,10 +201,17 @@ class RenewalExchangeStore(OnboardingStore):
             if issued is None:
                 raise DispatchStoreError('renewal_response_binding_review')
             desired = 'RENEWAL_CCSID_READY' if receipt['http_status'] == 428 else 'RENEWAL_FINAL_READY'
+            if row['state'] not in ('RENEWAL_RESPONSE',desired):
+                raise DispatchStoreError('renewal_response_purpose')
+            if desired == 'RENEWAL_FINAL_READY':
+                from .renewal_epoch import RenewalEpochStore
+                RenewalEpochStore(self.owner,credential_owner_doctype=preparation['owner_doctype']).bind_candidate(
+                    preparation,pause,header,receipt,issued,owner=self.owner,create=row['state']=='RENEWAL_RESPONSE')
+            elif self._sql('SELECT candidate_epoch_id FROM '+TABLE+' WHERE name=%s LOCK IN SHARE MODE NOWAIT',
+                    (renewal_id,))[0]['candidate_epoch_id'] is not None:
+                raise DispatchStoreError('renewal_compliance_unexpected_epoch')
             if row['state'] == desired:
                 return issued, True
-            if row['state'] != 'RENEWAL_RESPONSE':
-                raise DispatchStoreError('renewal_response_purpose')
             self._sql('UPDATE '+TABLE+' SET state=%s WHERE name=%s AND state=%s AND renewal_attempt=%s',
                 (desired, renewal_id, 'RENEWAL_RESPONSE', header['record_id']))
             self._changed_once()

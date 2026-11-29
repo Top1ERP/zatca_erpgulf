@@ -2,6 +2,34 @@
 
 ## Current: workstream2 in progress
 
+Verified200 renewal admission now atomically retains one inactive successor
+epoch under the same logical EGS, with a distinct chain/certificate slot and
+immutable old/new/preparation/pause/request/receipt binding. The saved response
+action and low-level admission share that transition;428 creates no Production
+epoch. Old selector, credentials, ICV/PIH and originals stay unchanged. The new
+candidate has no PIH seed and cannot enter initial activation:
+[NATIVE_RENEWAL_EPOCH.md](NATIVE_RENEWAL_EPOCH.md).
+
+Renewal-epoch qualification:270 local cases across11 suites in1.68s and414 private
+SQL cases across13 suites in50.13s. Logs:
+`/tmp/zatca-axis2-renewal-epoch-local-release.log`,
+`/tmp/zatca-axis2-renewal-epoch-private-release.log`. Focused122 local/75 private
+selections overlap. New16 local/19 private cases cover both owner types, exact
+inactive mapping,428 separation, rollback/receipt retention, no reconstruction,
+current ACL, missing uniqueness and separate-connection contention. Desk VM:
+76 pause/response/readiness and30 preparation cases in English/Arabic; logs
+`/tmp/zatca-axis2-renewal-epoch-ui.log` and
+`/tmp/zatca-axis2-renewal-epoch-preparation-ui.log`.
+
+One nullable unique renewal pointer plus source-only predecessor uniqueness and
+registration-kind option; no new DocType/table or installed migration. Manifest
+264 local/99 private, not run in full; fixed81 not rerun. No financial/golden
+reference or original24091/117/32 changed. Workstream2 still needs repeated
+epochs/activation, the428 Compliance/Final and sending coordinators, broader
+legacy/fleet/publication closure and whole-runtime acceptance. No working site/
+schema/service/credential, authentic authority endpoint or actual dummy Company
+was touched. Installed15/16 and SDK acceptance remain separately gated.
+
 The native issuing floor now has no flat-registration activation exception.
 Absent unit/activation custody holds active lookup, generation and reservation,
 including recorded-chain callers and registrations with every mapping field

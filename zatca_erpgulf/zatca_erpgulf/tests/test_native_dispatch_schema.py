@@ -65,6 +65,10 @@ def test_artifact_and_chain_slots_are_unique_independent_of_human_invoice_number
     assert chain['egs_identity_key']['unique']==1
     assert not chain['egs_identity_key'].get('reqd')  # Inactive legacy review is not an activation.
     assert chain['epoch_certificate_key']['unique'] == 1 and not chain['epoch_certificate_key'].get('reqd')
+    assert chain['previous_epoch_chain']['unique'] == 1 and not chain['previous_epoch_chain'].get('reqd')
+    renewal = {f['fieldname']:f for f in metadata('ZATCA CSID Renewal')['fields']}
+    assert renewal['candidate_epoch_id']['unique'] == 1 and renewal['candidate_epoch_id']['no_copy'] == 1
+    assert renewal['candidate_epoch_id']['fieldtype'] == 'Data' and not renewal['candidate_epoch_id'].get('reqd')
     assert chain['native_unit_id']['fieldtype'] == 'Data' and not chain['native_unit_id'].get('unique')
     assert chain['epoch_number']['fieldtype'] == 'Int' and chain['epoch_number']['default'] == '0'
     unit = {f['fieldname']:f for f in metadata('ZATCA EGS Unit')['fields']}

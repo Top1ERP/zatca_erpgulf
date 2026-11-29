@@ -75,7 +75,7 @@ class EGSUnitStore(OnboardingStore):
 
     def _schema(self):
         for table, expected in (('tabZATCA EGS Unit', (*INDEX_FIELDS, 'active_epoch_id')),
-                ('tabZATCA Issuing Chain', ('epoch_certificate_key',))):
+                ('tabZATCA Issuing Chain', ('epoch_certificate_key', 'previous_epoch_chain'))):
             indexes = self._sql('SELECT INDEX_NAME AS index_name,NON_UNIQUE AS non_unique,SEQ_IN_INDEX AS position,'
                 'COLUMN_NAME AS column_name,SUB_PART AS prefix FROM information_schema.statistics '
                 'WHERE table_schema=DATABASE() AND table_name=%s', (table,))

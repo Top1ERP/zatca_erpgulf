@@ -9,6 +9,10 @@ working invoice was touched. Workstream2 remains open.
 The subsequent local native delivery review is described in
 [NATIVE_RENEWAL_READINESS.md](NATIVE_RENEWAL_READINESS.md). Its result is not a
 whole-fleet drain grant or adoption of this internal sending adapter.
+The later [inactive successor-epoch admission](NATIVE_RENEWAL_EPOCH.md) now
+atomically binds a verified200 candidate to the same logical unit and old chain.
+428 creates no Production epoch. Old material/head/selector stay unchanged;
+activation, PIH seed and a sending coordinator remain separate.
 
 ## Protocol evidence and scope
 
@@ -64,9 +68,11 @@ invoice-acceptance result. New-CSID counter1 activation remains governed by
 
 Participating storage must be InnoDB, with transaction metadata locks pinned
 before the engine check to exclude a concurrent engine-changing ALTER.
-One nullable read-only Data field,
-`renewal_attempt`, is added to CSID Renewal, with source revision metadata and
-new state options. No installed migration or new DocType/table is involved.
+The original exchange bundle added one nullable read-only Data field,
+`renewal_attempt`, to CSID Renewal, with source revision metadata and new state
+options. The later epoch bundle adds the unique `candidate_epoch_id` pointer
+and a unique predecessor slot on Issuing Chain. No installed migration or new
+DocType/table is involved.
 
 ## Actual local operator adoption
 

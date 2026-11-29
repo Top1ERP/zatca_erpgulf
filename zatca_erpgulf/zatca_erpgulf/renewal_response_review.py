@@ -15,7 +15,7 @@ from .worker_transaction import owned_worker_transaction, WorkerTransactionError
 
 REVIEW = 'The saved renewal response could not be verified. Review the retained request and current issuer settings. No request was sent, no certificate was activated and no invoice counter was reset.'
 COMPLIANCE = 'The retained renewal response matches the pending CSR and contains a Compliance CSID. Compliance checks and a final Production CSID are still required. Current credentials and invoice counters were not changed.'
-PRODUCTION = 'The retained renewal response matches the pending CSR and contains a Production CSID candidate. Activation requires a separate reviewed transition. Current credentials and invoice counters were not changed.'
+PRODUCTION = 'The retained renewal response matches the pending CSR. Its Production CSID was registered as a separate inactive epoch of the same logical unit. Activation and the renewal PIH seed require a separate reviewed transition. Current credentials and invoice counters were not changed.'
 
 
 def review_retained_renewal(renewal_id, *, runtime, translate):
@@ -34,6 +34,17 @@ def review_retained_renewal(renewal_id, *, runtime, translate):
             binding, _old, _configuration, _expired = _load_current(rows[0]['old_chain'],
                 runtime=runtime, owner=owner, inspect_paused=True)
             _saved(runtime, 'ZATCA CSID Renewal', renewal_id, owner.actor)
+            links = owner.database.sql('SELECT native_unit_id FROM `tabZATCA Issuing Chain` WHERE name=%s LOCK IN SHARE MODE NOWAIT',
+                (binding['old_chain'],),as_dict=True)
+            owner.require_owner()
+            if len(links) != 1: raise NativeRenewalError('renewal_response_unit_locator')
+            _saved(runtime,'ZATCA EGS Unit',_identifier(links[0]['native_unit_id']),owner.actor)
+            pointers = owner.database.sql('SELECT candidate_epoch_id FROM `tabZATCA CSID Renewal` WHERE name=%s LOCK IN SHARE MODE NOWAIT',
+                (renewal_id,),as_dict=True)
+            owner.require_owner()
+            if len(pointers) != 1: raise NativeRenewalError('renewal_response_epoch_locator')
+            if pointers[0]['candidate_epoch_id'] is not None:
+                _saved(runtime,'ZATCA Issuing Chain',_identifier(pointers[0]['candidate_epoch_id']),owner.actor)
             store = RenewalExchangeStore(owner)
             preparation, _material, _pause, _row = store._context(renewal_id, paused_head=True)
             if any(preparation[key] != value for key, value in binding.items()):
@@ -44,12 +55,15 @@ def review_retained_renewal(renewal_id, *, runtime, translate):
             # The secret-bearing result is not projected, logged, queued or
             # returned. Its exact encrypted response remains the source of truth.
             del issued
-            state = store._sql('SELECT state FROM `tabZATCA CSID Renewal` WHERE name=%s LOCK IN SHARE MODE NOWAIT',
-                (renewal_id,))[0]['state']
+            current = store._sql('SELECT state,candidate_epoch_id FROM `tabZATCA CSID Renewal` WHERE name=%s LOCK IN SHARE MODE NOWAIT',
+                (renewal_id,))[0]
+            state = current['state']
+            if current['candidate_epoch_id'] is not None:
+                _saved(runtime,'ZATCA Issuing Chain',current['candidate_epoch_id'],owner.actor)
             if not reused:
                 owner.commit()
             return dict(renewal_id=renewal_id, old_chain=binding['old_chain'], state=state,
-                reused=reused, candidate_active=False,
+                reused=reused, candidate_active=False,candidate_epoch_id=current['candidate_epoch_id'],
                 message=translate(COMPLIANCE if state == 'RENEWAL_CCSID_READY' else PRODUCTION))
     except Exception as error:
         code = error.code if isinstance(error, (NativeRenewalError, DispatchRecordError, DispatchStoreError,

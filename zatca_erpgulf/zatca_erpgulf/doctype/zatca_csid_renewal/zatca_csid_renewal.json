@@ -16,6 +16,7 @@
   "csr_sha256",
   "state",
   "renewal_attempt",
+  "candidate_epoch_id",
   "preparation_header",
   "preparation_ciphertext",
   "pause_header",
@@ -109,6 +110,15 @@
    "print_hide": 1
   },
   {
+   "fieldname": "candidate_epoch_id",
+   "label": "Inactive Renewal CSID Epoch",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1,
+   "unique": 1
+  },
+  {
    "fieldname": "preparation_header",
    "label": "Renewal Preparation Header",
    "fieldtype": "Long Text",
@@ -168,7 +178,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 0,
  "links": [],
- "modified": "2026-11-29 00:00:00.000000",
+ "modified": "2026-11-29 03:00:00.000000",
  "modified_by": "Administrator",
  "module": "Zatca Erpgulf",
  "name": "ZATCA CSID Renewal",

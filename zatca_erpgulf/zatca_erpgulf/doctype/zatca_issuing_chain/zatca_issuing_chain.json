@@ -107,7 +107,7 @@
    "fieldtype": "Select",
    "label": "Registration Kind",
    "read_only": 1,
-   "options": "NEW_EGS\nLEGACY_REVIEWED",
+   "options": "NEW_EGS\nLEGACY_REVIEWED\nRENEWED_CSID",
    "reqd": 1
   },
   {
@@ -338,7 +338,8 @@
    "label": "Previous CSID Epoch",
    "fieldtype": "Data",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "unique": 1
   },
   {
    "fieldname": "epoch_certificate_key",
@@ -370,7 +371,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 0,
  "links": [],
- "modified": "2026-11-29 02:00:00.000000",
+ "modified": "2026-11-29 03:00:00.000000",
  "modified_by": "Administrator",
  "module": "Zatca Erpgulf",
  "name": "ZATCA Issuing Chain",

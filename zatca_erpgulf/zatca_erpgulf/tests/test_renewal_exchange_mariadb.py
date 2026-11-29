@@ -163,13 +163,14 @@ def test_saved_review_adopts_real_custody_without_transport_secret_projection_or
     result = review_retained_renewal(t.pending.record_id, runtime=t.runtime, translate=lambda text:'AR:'+text)
     assert result['state'] == state and result['candidate_active'] is False and not result['reused']
     assert 'AR:' in result['message'] and 'PRIVATE' not in str(result) and t.database.commits == commits+1
-    assert set(result) == {'renewal_id', 'old_chain', 'state', 'reused', 'candidate_active', 'message'}
+    assert set(result) == {'renewal_id', 'old_chain', 'state', 'reused', 'candidate_active', 'candidate_epoch_id', 'message'}
+    assert (result['candidate_epoch_id'] is not None) is (status==200)
     assert review_retained_renewal(t.pending.record_id, runtime=t.runtime, translate=str)['reused']
     assert t.database.commits == commits+1 and len(t.flow.calls) == t.initial_calls
     assert chain(t)['last_icv'] == '27' and chain(t)['renewal_hold'] == t.pending.record_id
 
 
-@pytest.mark.parametrize('denial', ['manager', 'owner-read', 'owner-write', 'company-read', 'chain-read', 'renewal-read', 'rollout'])
+@pytest.mark.parametrize('denial', ['manager', 'owner-read', 'owner-write', 'company-read', 'chain-read', 'renewal-read', 'unit-read', 'rollout'])
 def test_current_permissions_precede_pending_material_decryption(paused, monkeypatch, denial):
     t = paused; header, _ = t.reserve(); t.retain(header, t.response()); commits = t.database.commits
     if denial == 'manager': t.runtime.get_roles = lambda actor: []
@@ -179,7 +180,8 @@ def test_current_permissions_precede_pending_material_decryption(paused, monkeyp
             denial.startswith('owner-') and dt == t.selected.doctype and doc.name == t.selected.name and op == denial.removeprefix('owner-')
             or denial == 'company-read' and dt == 'Company' and op == 'read'
             or denial == 'chain-read' and dt == 'ZATCA Issuing Chain'
-            or denial == 'renewal-read' and dt == 'ZATCA CSID Renewal')
+            or denial == 'renewal-read' and dt == 'ZATCA CSID Renewal'
+            or denial == 'unit-read' and dt == 'ZATCA EGS Unit')
     from unittest.mock import Mock
     decrypt = Mock(side_effect=AssertionError('Private pending custody must remain closed'))
     monkeypatch.setattr(RenewalExchangeStore, '_context', decrypt)
@@ -188,16 +190,19 @@ def test_current_permissions_precede_pending_material_decryption(paused, monkeyp
     assert t.database.commits == commits and t.renewals()[0]['state'] == 'RENEWAL_RESPONSE'
 
 
-def test_saved_review_lost_commit_ack_recovers_the_same_candidate_without_another_request(paused, monkeypatch):
-    t = paused; header, _ = t.reserve(); t.retain(header, t.response()); commit = t.database.commit
+@pytest.mark.parametrize('status',[200,428])
+def test_saved_review_lost_commit_ack_recovers_the_same_candidate_without_another_request(paused, monkeypatch,status):
+    t = paused; header, _ = t.reserve(); t.retain(header, t.response(status)); commit = t.database.commit
     def lost(): commit(); raise RuntimeError('PRIVATE LOST ACK')
     monkeypatch.setattr(t.database, 'commit', lost)
     with pytest.raises(NativeRenewalError) as caught:
         review_retained_renewal(t.pending.record_id, runtime=t.runtime, translate=str)
     assert caught.value.commit_uncertain and caught.value.__context__ is None
     monkeypatch.setattr(t.database, 'commit', commit); commits = t.database.commits
+    candidate=t.renewals()[0]['candidate_epoch_id']
     assert review_retained_renewal(t.pending.record_id, runtime=t.runtime, translate=str)['reused']
     assert t.database.commits == commits and t.renewals()[0]['renewal_attempt'] == header['record_id']
+    assert t.renewals()[0]['candidate_epoch_id']==candidate and (candidate is not None) is (status==200)
 
 
 @pytest.mark.parametrize('table', ['tabZATCA Issuing Chain', 'tabZATCA CSID Renewal', 'tabZATCA Onboarding Attempt'])
