@@ -84,6 +84,56 @@ def test_fixed_command_prepares_one_linked_original_after_commit_and_never_sends
     assert {key:value for key,value in after.items() if key not in outputs}=={key:value for key,value in before.items() if key not in outputs}
 
 
+@pytest.mark.parametrize('case', [(0, 'company', 'Live', True), (1, 'device', 'Live', True),
+    (0, 'linked', 'Live', False)], indirect=True)
+def test_canonical_corrected_worker_and_retained_dispatch_feed_the_delivery_disposition(handoff):
+    from types import SimpleNamespace
+    from requests.structures import CaseInsensitiveDict
+    from zatca_erpgulf.zatca_erpgulf.delivery_disposition import inspect_delivery_family
+    from zatca_erpgulf.zatca_erpgulf.worker_transaction import owned_worker_transaction
+    c = handoff
+    previous = rejected(c)
+    command = register(c, previous)
+    c.database.commit()
+    assert execute(c, command['request_id'])['status'] == 'COMPLETE'
+    current = dispatch.read_retained_invoice(c.source.doctype, c.source.name, runtime=c.runtime)
+    assert current.state == 'PREPARED' and not current.accepted
+    with owned_worker_transaction(c.runtime) as owner:
+        expected = correction._repository(owner).open_issuance(current.issuance_id)[1]
+    def accepted(prepared, **options):
+        # The broader facade fixture's adapter expects first-generation ICV1.
+        # This case observes the actual corrected head and committed exact body.
+        observer = c.connections()
+        try:
+            with observer.cursor() as cursor:
+                cursor.execute('SELECT last_icv FROM `tabZATCA Issuing Chain` WHERE name=%s FOR UPDATE NOWAIT', (current.chain_id,))
+                assert cursor.fetchone() == ('2',)
+        finally:
+            observer.close()
+        assert prepared.body == expected
+        c.sent.append(prepared.body)
+        clearing = prepared.url.endswith('invoices/clearance/single')
+        body = b'Clearance disabled' if clearing else json.dumps(dict(reportingStatus='REPORTED', validationResults=dict(status='PASS',
+            infoMessages=[], warningMessages=[], errorMessages=[]))).encode()
+        return SimpleNamespace(request=prepared, url=prepared.url, history=[], status_code=303 if clearing else 200,
+            headers=CaseInsensitiveDict({'x-request-id': 'SYNTHETIC-CORRECTED'}), close=Mock(),
+            raw=SimpleNamespace(read1=Mock(side_effect=[body, b''])))
+    c.adapter.send.side_effect = accepted
+    rebuild = Mock(side_effect=AssertionError('Dispatch must use the retained corrected bytes'))
+    dispatch.dispatch_saved_invoice(c.source.doctype, c.source.name, runtime=c.runtime, translate=str,
+        build=rebuild, expected_issuance_id=current.issuance_id)
+    assert dispatch.read_retained_invoice(c.source.doctype, c.source.name, runtime=c.runtime).accepted
+    rebuild.assert_not_called()
+    with owned_worker_transaction(c.runtime) as owner:
+        repository = correction._repository(owner)
+        chain = repository.lock_chain_reference(current.chain_id)
+        dispositions = inspect_delivery_family(repository, chain, doctype=c.source.doctype,
+            name=c.source.name, company=c.source.company)
+        assert dispositions[current.issuance_id].accepted
+        assert not dispositions[previous.issuance_id].accepted
+        assert dispositions[previous.issuance_id].corrected_rejection_closed
+
+
 def test_parent_rollback_cancels_only_the_correction_command(handoff):
     c=handoff;view=rejected(c);result=register(c,view);callback=c.database.after_commit._functions[0]
     c.database.rollback();callback()

@@ -10,7 +10,7 @@ from uuid import uuid4
 import pytest
 
 from zatca_erpgulf.zatca_erpgulf import renewal_activation as activation
-from zatca_erpgulf.zatca_erpgulf.renewal_activation_proof import validate_activation, SEED_POLICY, DOMAIN
+from zatca_erpgulf.zatca_erpgulf.renewal_activation_proof import validate_activation, validate_delivery_review, SEED_POLICY, DOMAIN
 from zatca_erpgulf.zatca_erpgulf.dispatch_record_codec import DispatchRecordCipher, DispatchRecordError
 from zatca_erpgulf.zatca_erpgulf.dispatch_store import DispatchStoreError
 from zatca_erpgulf.zatca_erpgulf.invoice_xml_core import INITIAL_PREVIOUS_HASH
@@ -51,6 +51,28 @@ def test_successor_proof_has_a_distinct_authenticated_domain():
     assert cipher.open(candidate['record_id'], DOMAIN, encoded, sealed) == body
     with pytest.raises(DispatchRecordError):
         cipher.open(candidate['record_id'], 'egs-activation', encoded, sealed)
+
+
+@pytest.mark.parametrize('version', [1, 2])
+def test_original_and_corrected_delivery_review_formats_remain_distinct_readable_contracts(version):
+    candidate = proof()
+    review = dict(originals='100', requests='0', inventory_sha256='a' * 64, chain_version=9,
+        scope='LOCKED_NATIVE_CUSTODY_V' + str(version))
+    if version == 2:
+        review.update(corrected_rejections_closed='99', dispositions_sha256='b' * 64)
+    validate_delivery_review(review, candidate)
+
+
+@pytest.mark.parametrize('key,value', [('corrected_rejections_closed', '101'), ('corrected_rejections_closed', 1),
+    ('corrected_rejections_closed', '01'), ('dispositions_sha256', 'INVALID'), ('scope', 'LOCKED_NATIVE_CUSTODY_V1'),
+    ('scope', 'APPROVED_BY_CALLER')])
+def test_corrected_delivery_review_cannot_forge_counts_or_be_relabelled_as_old_custody(key, value):
+    candidate = proof()
+    review = dict(originals='100', requests='0', inventory_sha256='a' * 64, chain_version=9,
+        scope='LOCKED_NATIVE_CUSTODY_V2', corrected_rejections_closed='99', dispositions_sha256='b' * 64)
+    review[key] = value
+    with pytest.raises((DispatchStoreError, DispatchRecordError)):
+        validate_delivery_review(review, candidate)
 
 
 def test_rpc_preserves_uncertainty_with_one_translated_error_and_static_english_log(monkeypatch):

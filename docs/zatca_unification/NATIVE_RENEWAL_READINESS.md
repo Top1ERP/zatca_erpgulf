@@ -1,5 +1,10 @@
 # Current native delivery review before renewal
 
+The subsequent [correction-family disposition](CORRECTED_DELIVERY_DISPOSITION.md)
+adds separate closed-correction/review counts and a custody digest. A verified
+rejection may close through its exact accepted correction; it never becomes an
+accepted original. Unknown attempts and invalid links remain holds.
+
 Workstream2 development,2026-11-29. The paused renewal form now has an explicit
 **Review Native Delivery Readiness** action. Its fixed local POST authenticates
 saved native originals, all their known attempts and queued request headers.
@@ -23,8 +28,9 @@ attempts are inspected through the common bounded history reader, including
 older attempts. Retained responses are decrypted and assessed against the exact
 original and operation; Standard-to-Reporting fallback uses its retained303
 evidence. A matching acceptance does not hide another unanswered attempt.
-Prepared, rejected and technical-failure originals without matching acceptance
-remain visible as work needing review. More than100 attempts or the16MiB
+Prepared, uncorrected rejected and technical-failure originals without matching
+acceptance remain work needing review. Corrected rejections keep their separate
+historical unaccepted count and explicit closed disposition. More than100 attempts or the16MiB
 per-original response budget requires review; no suffix is called complete.
 
 Queued requests have no plain SQL chain column in the existing schema. The
@@ -40,7 +46,7 @@ returned. Insufficient access or corrupt scoped custody stops the report rather
 than silently omitting it. The conservative site-wide outbox/orphan census can
 require review even when the selected issuer's known queue looks empty.
 
-Native NEW_EGS artifact coverage must match the retained generated counter;
+Native NEW_EGS/RENEWED_CSID artifact coverage must match the retained generated counter;
 missing positions cannot look like a fresh empty ledger. A LEGACY_REVIEWED chain
 retains an explicit coverage hold because this native reader does not replace
 the separate complete legacy/history inventory. An active-attempt pointer also

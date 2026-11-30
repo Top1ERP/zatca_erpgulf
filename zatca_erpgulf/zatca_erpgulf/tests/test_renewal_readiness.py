@@ -30,4 +30,4 @@ def test_arabic_aggregate_preserves_all_count_placeholders():
         catalog = {row[0]:row[1] for row in csv.reader(stream) if len(row) >= 2}
     for key in (readiness.REVIEW, readiness.SUMMARY, 'Review Native Delivery Readiness', 'Native Delivery Readiness Review'):
         assert key in catalog and catalog[key] != key
-    assert all(str(value) in catalog[readiness.SUMMARY].format(11,22,33,44,55,66) for value in (11,22,33,44,55,66))
+    assert all(str(value) in catalog[readiness.SUMMARY].format(11,22,33,44,55,66,77) for value in (11,22,33,44,55,66,77))

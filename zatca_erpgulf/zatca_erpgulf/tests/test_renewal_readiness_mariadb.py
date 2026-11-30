@@ -41,9 +41,14 @@ def issuer(prepared):
     return t
 
 
-def original(t, mode='accepted'):
+def original(t, mode='accepted', *, replaces=None, doctype='Sales Invoice'):
+    assert doctype in ('Sales Invoice', 'POS Invoice')
     with owned_worker_transaction(t.runtime) as owner:
         repo = repository(owner); held = repo.lock_active_chain(chain(t)['owner_key']); values = header(held)
+        values['source_doctype'] = doctype
+        if replaces is not None:
+            values.update(source_name=replaces['source_name'], source_version=replaces['source_version'] + 1,
+                replaces_issuance=replaces['record_id'])
         icv = str(int(held['last_icv'])+1); invoice_uuid = str(uuid4())
         digest = base64.b64encode(hashlib.sha256(invoice_uuid.encode()).digest()).decode()
         root = artifact_root(invoice_id=values['source_name'], uuid=invoice_uuid, icv=icv, seller='TEST-VAT')
@@ -55,7 +60,8 @@ def original(t, mode='accepted'):
             icv_key=hashlib.sha256((t.chain_id+'\0'+icv).encode()).hexdigest(), previous_hash=held['previous_hash'],
             certificate_sha256=held['certificate_sha256'], public_key_sha256=held['public_key_sha256'],
             artifact_sha256=hashlib.sha256(body).hexdigest())
-        owner.database.sql('INSERT INTO `tabSales Invoice` (name,company) VALUES (%s,%s)', (values['source_name'], t.b.company.name))
+        if replaces is None:
+            owner.database.sql('INSERT INTO `tab' + doctype + '` (name,company) VALUES (%s,%s)', (values['source_name'], t.b.company.name))
         repo.stage_issuance(held, values, body, actor=owner.actor, occurred_at=owner.utc_now()); owner.commit()
     if mode in ('prepared', 'forged-status'):
         if mode == 'forged-status':

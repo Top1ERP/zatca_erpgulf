@@ -66,6 +66,29 @@ def validate_activation(header):
     return encode_record_header(header)
 
 
+def validate_delivery_review(review, proof):
+    """Keep original V1 custody readable; V2 binds corrected-disposition evidence."""
+    fields = {'originals', 'requests', 'inventory_sha256', 'chain_version', 'scope'}
+    if type(review) is not dict:
+        raise DispatchStoreError('renewal_activation_delivery_binding')
+    if review.get('scope') == 'LOCKED_NATIVE_CUSTODY_V2':
+        fields |= {'corrected_rejections_closed', 'dispositions_sha256'}
+    elif review.get('scope') != 'LOCKED_NATIVE_CUSTODY_V1':
+        raise DispatchStoreError('renewal_activation_delivery_binding')
+    if (
+        set(review) != fields or review['originals'] != proof['old_last_icv']
+        or type(review['chain_version']) is not int or review['chain_version'] + 1 != proof['old_chain_version']
+    ):
+        raise DispatchStoreError('renewal_activation_delivery_binding')
+    count = _counter(review['originals'], zero=True)
+    _counter(review['requests'], zero=True)
+    _fingerprint(review['inventory_sha256'])
+    if review['scope'] == 'LOCKED_NATIVE_CUSTODY_V2':
+        if _counter(review['corrected_rejections_closed'], zero=True) > count:
+            raise DispatchStoreError('renewal_activation_delivery_binding')
+        _fingerprint(review['dispositions_sha256'])
+
+
 def open_activation(store, chain):
     """Open this immutable proof, even after a later successor deactivates it."""
     rows = store._sql(
@@ -104,16 +127,7 @@ def open_activation(store, chain):
     if set(data) != {'reason', 'delivery_review'} or type(data['delivery_review']) is not str:
         raise DispatchStoreError('renewal_activation_body')
     review = decode_record_header(data['delivery_review'].encode())
-    if (
-        set(review) != {'originals', 'requests', 'inventory_sha256', 'chain_version', 'scope'}
-        or review['scope'] != 'LOCKED_NATIVE_CUSTODY_V1'
-        or review['originals'] != proof['old_last_icv']
-        or type(review['chain_version']) is not int
-        or review['chain_version'] + 1 != proof['old_chain_version']
-    ):
-        raise DispatchStoreError('renewal_activation_delivery_binding')
-    _counter(review['requests'], zero=True)
-    _fingerprint(review['inventory_sha256'])
+    validate_delivery_review(dict(review), proof)
     if (
         sha256(reason_bytes(data['reason'])) != proof['reason_sha256']
         or sha256(encode_record_header(dict(review))) != proof['delivery_review_sha256']

@@ -1,5 +1,9 @@
 # Local renewal activation and successive CSID epochs
 
+The later [correction-family disposition](CORRECTED_DELIVERY_DISPOSITION.md)
+allows verified rejections to close through accepted linked corrections. New
+review bodies use V2 disposition evidence; outer proof/V1 compatibility remains.
+
 Workstream 2 development, 2026-11-30. A saved positive renewal Final can now be
 activated through one owned local transition. The source Renewal form adopts a
 fixed identifier/reason POST. No authority request, installed site/schema/service,
@@ -42,7 +46,8 @@ be valid currently. No caller-supplied completed/drained/reset flag exists.
 Under the same owner and old-chain locks, a current native delivery census opens
 exact originals and every attempt, plus all authenticated queued headers. Range
 isolation and transactional engines are checked. Every native original must have
-matching acceptance, every known attempt a retained response, and all relevant
+matching acceptance or an explicitly closed verified correction disposition;
+every known attempt needs a retained response, and all relevant
 queued work must be terminal. Missing ledger coverage, orphan/unattributed work,
 legacy counters, another material-backed identity declaration or current source
 permission loss holds. A mutable invoice success label cannot fill missing
@@ -132,8 +137,9 @@ inside fixture SQL; required native primary columns remain. This is not an
 installed schema migration or proof that every raw legacy schema meets the
 existing native enrollment prerequisites.
 
-The current local transition deliberately holds rejected originals even after a
-later correction; reviewed corrected-history disposition still needs adoption.
+Uncorrected, unknown or inconsistent rejection/correction families remain held.
+The subsequently adopted disposition is linked above; it changes no original's
+own acceptance/status and does not relax the other activation gates.
 Full legacy/archived continuity, shared linked-owner inventory, stopped external
 issuer fleet, Root PATCH coordinator, all publication/old-print consumers and
 the complete Sales/POS/Debug/runtime matrix remain open. No synthetic test proves

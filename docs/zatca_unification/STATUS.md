@@ -2,6 +2,41 @@
 
 ## Current: workstream2 in progress
 
+Accepted linked corrections now close native rejection delivery separately from
+original acceptance. Current saved readiness and renewal activation consume the
+same bounded family/receipt reader. Parent versions stay unaccepted and byte-for-
+byte retained. Exact rejection history, sole consecutive correction links, new
+UUID/hash/increasing ICV and matching final acceptance are required. Unknown,
+technical, unlinked/forked or incomplete custody holds. Activation review bodies
+use V2 disposition evidence while retaining V1 compatibility:
+[CORRECTED_DELIVERY_DISPOSITION.md](CORRECTED_DELIVERY_DISPOSITION.md).
+
+Qualification:464 local cases across17 suites in2.11s;851 private SQL cases across
+29 suites in141.73s;124 English/Arabic Desk VM cases. Logs: `/tmp/zatca-axis2-corrected-delivery-local-release.log`,
+`/tmp/zatca-axis2-corrected-delivery-private-release.log`,
+`/tmp/zatca-axis2-corrected-delivery-ui.log`. New8 local/27 private
+cases cover review-body version/count/fingerprint gates, Company/device Sales/POS
+corrections, interleaving, multiple versions, page boundaries, mutable-label
+contradictions, earlier unknown plus latest400, missing/forked/corrupt evidence,
+resource limits, real local activation/replay and a sealed V1 fixture. The actual
+corrected-command worker and retained dispatcher feed the reader for Sales/POS
+and linked-owner Standard303/reporting fallback; its separate physical connection
+sees committed head2 and exact saved request bytes before intercepted transport.
+Earlier focused39 local/111 private and2 canonical selections overlap.
+
+Initial focused failures came from fixture isolation (a deliberately deleted
+parent left its own orphan attempt) and a broader fixture adapter hardcoded to
+first-generation ICV1. The test cleanup/adapter were corrected without relaxing
+runtime admission; the complete final29-suite selection passed. Manifest267
+local/104 private, not run in full; fixed81 not rerun. No new schema, invoice/hash/
+signature algorithm or financial/golden reference. Original24091/117/32 stays
+unchanged. Metadata XML, CA/API/framework inputs and HTTP are synthetic. Source
+tests are not SDK, authority or installed ERPNext15/16 acceptance. No working
+site/service/credential or authority API was touched. Root PATCH coordination,
+full legacy/linked-owner/fleet continuity, expired/unknown old delivery policy,
+publication and whole-runtime closure remain open. Installed/dummy rehearsals
+and authority sending retain their separate gates. Workstream2 stays active.
+
 Local renewed-CSID activation now atomically deactivates the old slot, activates
 the already admitted successor, switches the logical unit/current owner material
 and closes the pending renewal. A separate encrypted proof retains the old head,

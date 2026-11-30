@@ -232,6 +232,7 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    "corrected_delivery_mariadb",
     "renewal_activation_followup_mariadb",
     "renewal_activation_mariadb",
     "renewal_operations_mariadb",

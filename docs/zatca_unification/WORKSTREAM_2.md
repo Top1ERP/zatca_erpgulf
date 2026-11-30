@@ -43,9 +43,15 @@ Local successor activation now atomically switches the unit/owner to the exact
 admitted new CSID after current locked native delivery review. Each successor
 starts a distinct ICV1 series with an explicit derived first-document PIH policy;
 the old head and history remain intact. Native proof/replay and repeated renewal
-are adopted, while Root PATCH coordination, corrected-history disposition and
-legacy/fleet/whole-runtime acceptance remain open:
+are adopted, while Root PATCH coordination and legacy/fleet/whole-runtime
+acceptance remain open:
 [NATIVE_RENEWAL_ACTIVATION.md](NATIVE_RENEWAL_ACTIVATION.md).
+
+Native readiness and activation now distinguish an original's own acceptance
+from closure of a verified rejection through its exact accepted correction
+family. No original/status/counter is rewritten. Unknown attempts and broken
+links still hold; V1 activation custody remains readable while V2 binds the
+disposition evidence: [CORRECTED_DELIVERY_DISPOSITION.md](CORRECTED_DELIVERY_DISPOSITION.md).
 
 The current renewal/counter decision supersedes the earlier assumption of a
 single never-reset counter across all certificates. A new admitted CSID has its

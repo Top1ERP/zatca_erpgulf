@@ -6,6 +6,7 @@ Existing signed originals remain on their recorded certificate epoch forever.
 """
 
 import base64
+import hashlib
 from datetime import timezone
 import re
 
@@ -81,8 +82,8 @@ def _load_replay(renewal_id, *, runtime, owner):
 def _native_delivery_closure(owner, runtime, target, store, chain, preparation):
     """One locked native census; no mutable ready flag or caller approval.
 
-    Negative/technical/unknown or unsent originals hold this transition. Broader
-    legacy adoption and corrected-history disposition retain separate review.
+    Technical/unknown/unsent originals hold. Verified rejections may close only
+    through their exact accepted correction family. Legacy adoption is separate.
     The lock lifetime includes every page and the subsequent local CAS.
     """
     require_range_isolation(owner)
@@ -100,24 +101,29 @@ def _native_delivery_closure(owner, runtime, target, store, chain, preparation):
             ','.join('%s' for _ in aliases) + ') LIMIT 1 LOCK IN SHARE MODE NOWAIT', aliases)
     ):
         raise NativeRenewalError('renewal_activation_legacy_history')
-    totals = dict(checked=0, unaccepted=0, unknown=0, scanned=0, requests=0, open_requests=0, unattributed=0)
+    totals = dict(checked=0, unaccepted=0, unknown=0, scanned=0, requests=0, open_requests=0, unattributed=0, corrected=0)
+    dispositions = hashlib.sha256(b'zatca-native-delivery-census/v2\0')
     for phase in ('originals', 'requests', 'final'):
         cursor = ''
         while True:
             chunk, cursor = _inspect_page(store, chain, phase, cursor, runtime=runtime, owner=owner)
             for key in totals:
                 totals[key] += chunk[key]
+            if phase == 'originals':
+                dispositions.update(bytes.fromhex(chunk['dispositions_sha256']))
             if cursor is None:
                 break
     if (
         totals['checked'] != chunk['total'] or totals['scanned'] != chunk['request_total']
         or chunk['total'] != int(chain['last_icv'])
-        or totals['unaccepted'] or totals['unknown'] or totals['open_requests']
+        or totals['corrected'] > totals['unaccepted']
+        or totals['unaccepted'] - totals['corrected'] or totals['unknown'] or totals['open_requests']
         or totals['unattributed'] or chunk['orphans'] or chunk['active_attempt']
     ):
         raise NativeRenewalError('renewal_activation_native_delivery_open')
     return dict(originals=str(totals['checked']), requests=str(totals['requests']),
-        inventory_sha256=inventory.sha256, chain_version=chain['state_version'], scope='LOCKED_NATIVE_CUSTODY_V1')
+        corrected_rejections_closed=str(totals['corrected']), dispositions_sha256=dispositions.hexdigest(),
+        inventory_sha256=inventory.sha256, chain_version=chain['state_version'], scope='LOCKED_NATIVE_CUSTODY_V2')
 
 
 def _material_writes(target, material, issued, compliance, candidate_id, *, runtime):

@@ -1054,3 +1054,4 @@ Activate the renewed certificate as a separate local epoch after checking saved 
 Reason,السبب
 Renewal CSID Epoch,سلسلة شهادة التجديد
 ACTIVATED_LOCAL,تم التفعيل محليًا
+Native delivery review: {0} originals checked; {1} originals without matching acceptance ({6} closed by an accepted linked correction); {2} attempts without a retained response; {3} nonterminal queued requests; {4} unattributed records needing review; {5} active-attempt or ledger-coverage holds. This does not prove that all workers stopped or authorize certificate renewal.,مراجعة عمليات الإرسال في المسار الجديد: تم فحص {0} مستندًا أصليًا؛ {1} بلا قبول مطابق (أُغلق رفض {6} منها بقبول تصحيح مرتبط)؛ {2} محاولة بلا رد محفوظ؛ {3} طلبًا في قائمة الانتظار لم يُغلق؛ {4} سجلًا غير منسوب يحتاج إلى مراجعة؛ {5} مانعًا متعلقًا بالمحاولة النشطة أو اكتمال السجل. لا يثبت هذا توقف جميع مهام الإرسال ولا يسمح بتجديد الشهادة.

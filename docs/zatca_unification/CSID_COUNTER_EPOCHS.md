@@ -125,7 +125,7 @@ credential replacement or counter change. Authenticated local renewal request/
 response custody is also implemented in
 [NATIVE_RENEWAL_EXCHANGE.md](NATIVE_RENEWAL_EXCHANGE.md), and the initial stable
 logical-EGS mapping and activation are described above. Next development must
-complete remote renewal coordinator adoption, corrected-history disposition,
+complete remote renewal coordinator adoption, expired/unknown prior-delivery policy,
 legacy/fleet closure and full runtime/activation recovery semantics. Qualify
 renewal using the same private SQL/offline
 runtime matrix; actual installed15/16, authentic SDK and dummy-company rehearsal

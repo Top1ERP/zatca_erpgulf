@@ -1,5 +1,12 @@
 # Native dispatch integration design — workstream2, active
 
+Corrected delivery2026-11-30: readiness and local activation now share exact
+correction-family disposition. A rejected original stays unaccepted while a
+verified sole linked accepted descendant may close its delivery requirement.
+All earlier attempts and global child links remain checked. V2 census evidence
+is sealed without rewriting old V1 proof bodies or originals:
+[CORRECTED_DELIVERY_DISPOSITION.md](CORRECTED_DELIVERY_DISPOSITION.md).
+
 Successive activation2026-11-30: a fixed owned local POST/form now switches to
 the verified renewed CSID after locked native delivery review. A separate sealed
 activation binds both epochs and the explicit per-CSID genesis policy; old heads

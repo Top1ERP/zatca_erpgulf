@@ -17,7 +17,7 @@ from .native_identity_inventory import require_range_engines, require_range_isol
 from .native_onboarding import native_mode_enabled
 from .native_registration import _saved
 from .native_renewal import _load_current, NativeRenewalError
-from .native_response import assess_native_receipt
+from .delivery_disposition import inspect_delivery_family
 from .operation_messages import mute_operation_messages
 from .renewal_exchange import RenewalExchangeStore
 from .submission_intent import open_intent
@@ -25,9 +25,8 @@ from .worker_transaction import owned_worker_transaction, WorkerTransactionError
 
 
 PAGE_SIZE = 32
-ACCEPTED = frozenset(('REPORTING_MATCHED', 'REPORTING_DUPLICATE_MATCHED', 'CLEARANCE_MATCHED', 'CLEARANCE_DUPLICATE_MATCHED'))
 REVIEW = 'The native delivery review could not be completed. Review saved originals, attempts and queued requests before continuing. No request was sent and no invoice counter was changed.'
-SUMMARY = 'Native delivery review: {0} originals checked; {1} originals without matching acceptance; {2} attempts without a retained response; {3} nonterminal queued requests; {4} unattributed records needing review; {5} active-attempt or ledger-coverage holds. This does not prove that all workers stopped or authorize certificate renewal.'
+SUMMARY = 'Native delivery review: {0} originals checked; {1} originals without matching acceptance ({6} closed by an accepted linked correction); {2} attempts without a retained response; {3} nonterminal queued requests; {4} unattributed records needing review; {5} active-attempt or ledger-coverage holds. This does not prove that all workers stopped or authorize certificate renewal.'
 
 
 def _count(store, statement, values=()):
@@ -62,40 +61,9 @@ def _source(runtime, owner, row):
     return source
 
 
-def _original(store, chain, row, *, runtime, owner):
-    source = _source(runtime, owner, row)
-    issuance = store.lock_issuance(chain, row['record_id'])
-    header, original = store.open_issuance(row['record_id'])
-    if (header['chain'] != chain['record_id'] or source.company != header['company']
-            or (header['source_doctype'], header['source_name']) != (source.doctype, source.name)
-            or int(header['icv']) > int(chain['last_icv'])
-            or header['icv_key'] != hashlib.sha256((chain['record_id']+'\0'+header['icv']).encode()).hexdigest()):
-        raise DispatchStoreError('renewal_readiness_original_binding')
-    # Zero-attempt PREPARED originals still need delivery. A mutable REPORTED
-    # label cannot hide this condition or create an accepted receipt.
-    attempts = store._sql('SELECT name FROM `tabZATCA Dispatch Attempt` WHERE issuance=%s LIMIT 1 '
-        'LOCK IN SHARE MODE NOWAIT', (header['record_id'],))
-    if not attempts:
-        return False, 0
-    history = store.lock_attempt_history(chain, issuance)
-    accepted = False; unknown = 0; budget = 16 * 1024 * 1024
-    for attempt in history:
-        if attempt['state'] != 'RESPONSE_RETAINED':
-            unknown += 1
-            continue
-        receipt, body = store.open_receipt(attempt['record_id'])
-        budget -= len(body)
-        if budget < 0:
-            raise DispatchStoreError('renewal_readiness_response_budget')
-        fallback = store.open_clearance_fallback(issuance) if receipt['endpoint'] != header['endpoint'] else None
-        assessment = assess_native_receipt(header, original, receipt, body, fallback_receipt=fallback)
-        accepted = accepted or assessment.outcome in ACCEPTED
-    return accepted, unknown
-
-
 def _inspect_page(store, chain, phase, after, *, runtime, owner):
     """One bounded read transaction; late receipts can proceed between pages."""
-    result = dict(checked=0, unaccepted=0, unknown=0, scanned=0, requests=0, open_requests=0, unattributed=0)
+    result = dict(checked=0, unaccepted=0, unknown=0, scanned=0, requests=0, open_requests=0, unattributed=0, corrected=0)
     if phase == 'final':
         result.update(total=_count(store, 'SELECT COUNT(*) AS total FROM `tabZATCA Issuance` WHERE chain=%s '
             'LOCK IN SHARE MODE NOWAIT', (chain['record_id'],)),
@@ -106,10 +74,23 @@ def _inspect_page(store, chain, phase, after, *, runtime, owner):
         return result, None
     table = '`tabZATCA Issuance`' if phase == 'originals' else '`tabZATCA Submission Intent`'
     rows = _page_rows(store, table, after, chain['record_id'])
+    families = {}
+    dispositions = hashlib.sha256(b'zatca-native-delivery-page/v2\0')
     for candidate in rows:
         if phase == 'originals':
-            accepted, missing = _original(store, chain, candidate, runtime=runtime, owner=owner)
-            result['checked'] += 1; result['unaccepted'] += not accepted; result['unknown'] += missing
+            key = candidate['source_doctype'], candidate['source_name']
+            if key not in families:
+                source = _source(runtime, owner, candidate)
+                families[key] = inspect_delivery_family(store, chain,
+                    doctype=source.doctype, name=source.name, company=source.company)
+            if candidate['record_id'] not in families[key]:
+                raise DispatchStoreError('renewal_readiness_family_binding')
+            disposition = families[key][candidate['record_id']]
+            result['checked'] += 1
+            result['unaccepted'] += not disposition.accepted
+            result['unknown'] += disposition.attempts_without_response
+            result['corrected'] += disposition.corrected_rejection_closed
+            dispositions.update(candidate['record_id'].encode() + bytes.fromhex(disposition.evidence_sha256))
             continue
         # Intent chain identity exists in authenticated headers, not a SQL chain
         # column. Scan all headers; an unassigned stage cannot mean an empty queue.
@@ -129,6 +110,7 @@ def _inspect_page(store, chain, phase, after, *, runtime, owner):
         if header['company'] != source.company:
             raise DispatchStoreError('renewal_readiness_request_binding')
         result['requests'] += 1; result['open_requests'] += request['state'] not in ('COMPLETE', 'RETIRED')
+    result['dispositions_sha256'] = dispositions.hexdigest() if phase == 'originals' else None
     return result, rows[-1]['name'] if rows else None
 
 
@@ -175,7 +157,8 @@ def review_native_readiness(renewal_id, *, runtime, translate):
         if not native_mode_enabled(runtime):
             raise NativeRenewalError('renewal_readiness_disabled')
         anchor = None
-        totals = dict(checked=0, unaccepted=0, unknown=0, scanned=0, requests=0, open_requests=0, unattributed=0)
+        totals = dict(checked=0, unaccepted=0, unknown=0, scanned=0, requests=0, open_requests=0, unattributed=0, corrected=0)
+        dispositions = hashlib.sha256(b'zatca-native-delivery-census/v2\0')
         for phase in ('originals', 'requests', 'final'):
             cursor = ''
             while True:
@@ -184,21 +167,27 @@ def review_native_readiness(renewal_id, *, runtime, translate):
                     raise NativeRenewalError('renewal_readiness_changed_between_pages')
                 anchor = current
                 for key in totals: totals[key] += chunk[key]
+                if phase == 'originals':
+                    dispositions.update(bytes.fromhex(chunk['dispositions_sha256']))
                 if cursor is None: break
-        if totals['checked'] != chunk['total'] or totals['scanned'] != chunk['request_total']:
+        if (totals['checked'] != chunk['total'] or totals['scanned'] != chunk['request_total']
+                or totals['corrected'] > totals['unaccepted']):
             raise NativeRenewalError('renewal_readiness_census_changed')
         unattributed = totals['unattributed']+chunk['orphans']
         coverage = anchor[3] not in ('NEW_EGS', 'RENEWED_CSID') or chunk['total'] != int(anchor[2])
         result = dict(renewal_id=renewal_id, old_chain=anchor[0], chain_version=anchor[1],
             originals_checked=str(totals['checked']), originals_without_acceptance=str(totals['unaccepted']),
+            corrected_rejections_closed=str(totals['corrected']),
+            originals_requiring_review=str(totals['unaccepted'] - totals['corrected']),
+            dispositions_sha256=dispositions.hexdigest(),
             attempts_without_response=str(totals['unknown']), requests_checked=str(totals['requests']),
             nonterminal_requests=str(totals['open_requests']), unattributed_records=str(unattributed),
             active_attempt_present=chunk['active_attempt'], ledger_coverage_unverified=coverage,
             additional_holds=str(int(chunk['active_attempt'])+int(coverage)),
-            native_delivery_closed=not (totals['unaccepted'] or totals['unknown'] or totals['open_requests']
+            native_delivery_closed=not (totals['unaccepted'] - totals['corrected'] or totals['unknown'] or totals['open_requests']
                 or unattributed or chunk['active_attempt'] or coverage), drain_verified=False)
         result['message'] = translate(SUMMARY).format(*(result[key] for key in ('originals_checked',
-            'originals_without_acceptance', 'attempts_without_response', 'nonterminal_requests', 'unattributed_records', 'additional_holds')))
+            'originals_without_acceptance', 'attempts_without_response', 'nonterminal_requests', 'unattributed_records', 'additional_holds', 'corrected_rejections_closed')))
         return result
     except Exception as error:
         code = error.code if isinstance(error, (NativeRenewalError, DispatchStoreError, DispatchRecordError,
