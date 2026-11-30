@@ -39,7 +39,7 @@ from zatca_erpgulf.zatca_erpgulf.invoice_party_xml import (
     PartyXmlTools, populate_invoice_parties,
 )
 from zatca_erpgulf.zatca_erpgulf.signed_xml_pipeline import (
-    SigningTools, sign_invoice_xml, encode_qr_payload,
+    SigningTools, SignedInvoiceXml, sign_invoice_xml, encode_qr_payload,
 )
 from zatca_erpgulf.zatca_erpgulf.compliance_dispatch import (
     dispatch_generator_compliance, normalize_generator_compliance_type,
@@ -2079,14 +2079,14 @@ def _onboarding_party_tax_scheme(parent, vat_number=None):
     _onboarding_element(scheme, "cbc", "ID", "VAT")
 
 
-def _build_onboarding_invoice_xml(company_doc, validation_type, *, issue_instant=None):
+def _build_onboarding_invoice_xml(company_doc, validation_type, *, issue_instant=None, address=None):
     """Build one signed-input UBL document without creating ERPNext documents."""
     if isinstance(company_doc, (dict, str)):
         company_doc = read_issuing_doc(frappe, "Company", company_doc.get("name") if isinstance(company_doc, dict) else company_doc)
     spec = compliance_document_type(resolve_compliance_type(validation_type))
     type_name, document_code = spec.type_name, spec.document_code
     simplified, is_note = spec.simplified, spec.is_note
-    address = _onboarding_address(company_doc.name)
+    address = _onboarding_address(company_doc.name) if address is None else address
     # Explicit aware UTC: never let QR interpret a naive UTC clock as site time.
     # The optional instant is an internal deterministic preview/test input only.
     now = datetime.now(timezone.utc) if issue_instant is None else issue_instant
@@ -2258,26 +2258,49 @@ def _onboarding_signed_properties_hash(
     )
 
 
-def _prepare_signed_onboarding_document(company_doc, validation_type):
-    with issuing_attempt(company_doc.abbr, company_doc, purpose='compliance',
-                         runtime=frappe, translate=_) as issuing_context:
-        uuid1, file_content = _build_onboarding_invoice_xml(company_doc, validation_type)
-        source_doc = company_doc
-        hash1, encoded_hash = _onboarding_invoice_hash(file_content)
-        encoded_signature = digital_signature(hash1, company_doc.abbr, source_doc)
-        issuer_name, serial_number = extract_certificate_details(company_doc.abbr, source_doc)
-        encoded_certificate_hash = certificate_hash(company_doc.abbr, source_doc)
-        modified_xml_string, namespaces, signing_time = signxml_modify(
-            company_doc.abbr, file_content, source_doc
-        )
-        signed_properties_base64 = _onboarding_signed_properties_hash(
-            modified_xml_string,
-            signing_time,
-            issuer_name,
-            serial_number,
-            encoded_certificate_hash,
-        )
-        final_xml_string = populate_the_ubl_extensions_output(
+def _sign_onboarding_xml(file_content, company_doc, *, tools=None):
+    """Share automatic-test hash stabilization, signing, QR and formatting.
+
+    Explicit tools may bind separately retained pending material. The caller
+    owns source/credential access and lifecycle; this function performs no file,
+    database or authority operation.
+    """
+    if tools is None:
+        tools = SigningTools.from_namespace(globals())
+    source_doc = company_doc
+    hash1, encoded_hash = _onboarding_invoice_hash(file_content)
+    encoded_signature = tools.digital_signature(hash1, company_doc.abbr, source_doc)
+    issuer_name, serial_number = tools.extract_certificate_details(company_doc.abbr, source_doc)
+    encoded_certificate_hash = tools.certificate_hash(company_doc.abbr, source_doc)
+    modified_xml_string, namespaces, signing_time = tools.signxml_modify(
+        company_doc.abbr, file_content, source_doc
+    )
+    signed_properties_base64 = _onboarding_signed_properties_hash(
+        modified_xml_string,
+        signing_time,
+        issuer_name,
+        serial_number,
+        encoded_certificate_hash,
+    )
+    final_xml_string = tools.populate_the_ubl_extensions_output(
+        modified_xml_string,
+        encoded_signature,
+        namespaces,
+        signed_properties_base64,
+        encoded_hash,
+        company_doc.abbr,
+        source_doc,
+    )
+
+    # The hash must be calculated from the same final XML that is submitted.
+    # Namespace declarations can change when the signature extension is
+    # populated, so recalculate once and regenerate the invoice signature if
+    # needed before creating the QR payload.
+    final_hash1, final_encoded_hash = _onboarding_invoice_hash(final_xml_string)
+    if final_encoded_hash != encoded_hash:
+        encoded_hash = final_encoded_hash
+        encoded_signature = tools.digital_signature(final_hash1, company_doc.abbr, source_doc)
+        final_xml_string = tools.populate_the_ubl_extensions_output(
             modified_xml_string,
             encoded_signature,
             namespaces,
@@ -2286,35 +2309,25 @@ def _prepare_signed_onboarding_document(company_doc, validation_type):
             company_doc.abbr,
             source_doc,
         )
+        verified_hash1, verified_encoded_hash = _onboarding_invoice_hash(final_xml_string)
+        if verified_encoded_hash != encoded_hash:
+            frappe.throw(_("Unable to stabilize the ZATCA invoice hash for the onboarding document."))
+    tlv_data = tools.generate_tlv_xml(final_xml_string, company_doc.abbr, source_doc)
+    qr_payload = encode_qr_payload(tlv_data, tools.get_tlv_for_value)
+    final_xml_string = tools.update_qr_toxml(final_xml_string, qr_payload, company_doc.abbr)
+    # Keep the onboarding output identical to the formatting used by the
+    # production submission path; SignedProperties hashing includes it.
+    final_xml_string = format_zatca_signed_xml(final_xml_string)
+    return SignedInvoiceXml(encoded_hash, qr_payload, final_xml_string)
 
-        # The hash must be calculated from the same final XML that is submitted.
-        # Namespace declarations can change when the signature extension is
-        # populated, so recalculate once and regenerate the invoice signature if
-        # needed before creating the QR payload.
-        final_hash1, final_encoded_hash = _onboarding_invoice_hash(final_xml_string)
-        if final_encoded_hash != encoded_hash:
-            encoded_hash = final_encoded_hash
-            encoded_signature = digital_signature(final_hash1, company_doc.abbr, source_doc)
-            final_xml_string = populate_the_ubl_extensions_output(
-                modified_xml_string,
-                encoded_signature,
-                namespaces,
-                signed_properties_base64,
-                encoded_hash,
-                company_doc.abbr,
-                source_doc,
-            )
-            verified_hash1, verified_encoded_hash = _onboarding_invoice_hash(final_xml_string)
-            if verified_encoded_hash != encoded_hash:
-                frappe.throw(_("Unable to stabilize the ZATCA invoice hash for the onboarding document."))
-        tlv_data = generate_tlv_xml(final_xml_string, company_doc.abbr, source_doc)
-        qr_payload = encode_qr_payload(tlv_data, get_tlv_for_value)
-        final_xml_string = update_qr_toxml(final_xml_string, qr_payload, company_doc.abbr)
-        # Keep the onboarding output identical to the formatting used by the
-        # production submission path; SignedProperties hashing includes it.
-        final_xml_string = format_zatca_signed_xml(final_xml_string)
+
+def _prepare_signed_onboarding_document(company_doc, validation_type):
+    with issuing_attempt(company_doc.abbr, company_doc, purpose='compliance',
+                         runtime=frappe, translate=_) as issuing_context:
+        uuid1, file_content = _build_onboarding_invoice_xml(company_doc, validation_type)
+        signed = _sign_onboarding_xml(file_content, company_doc)
         issuing_context.confirm_current()
-        return uuid1, encoded_hash, final_xml_string
+        return uuid1, signed.encoded_hash, signed.xml
 
 
 def _submit_onboarding_document(company_doc, validation_type):

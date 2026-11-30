@@ -1,6 +1,43 @@
-# Implementation status — 2026-11-29
+# Implementation status — 2026-11-30
 
 ## Current: workstream2 in progress
+
+The retained428 branch now adopts real local pending-key sample signing and an
+owned Compliance/Final POST coordinator, with source Renewal-form actions. The
+canonical automatic UBL/hash/QR sequence is shared without changing its default
+credential or monetary policies. Request reservation commits before preflight
+and HTTP; raw receipt commits before interpretation. Saved current permissions,
+pending certificate, route, body and fence are rechecked. Unknown requests are
+never resigned or resent. Final admission still retains an inactive, unseeded
+successor; current credentials, selector, ICV/PIH and originals are preserved:
+[NATIVE_RENEWAL_OPERATIONS.md](NATIVE_RENEWAL_OPERATIONS.md).
+
+Qualification:303 local cases across13 suites in1.93s;372 private SQL cases
+across14 suites in66.94s; fixed81 contract suites20,751 cases in118.26s;98 Desk
+VM cases in English/Arabic. Logs:
+`/tmp/zatca-axis2-pending-operations-local-release.log`,
+`/tmp/zatca-axis2-pending-operations-private-release.log`,
+`/tmp/zatca-axis2-pending-operations-contract81.log`,
+`/tmp/zatca-axis2-pending-operations-ui.log`.
+The new19 local/10 private cases cover POST capability isolation, actual local
+signature/hash/embedded certificate/QR bindings, Company/device three/six-step
+flows, replay, unknown delivery, current preflight ACL and saved Address denial.
+Earlier focused417 local/51 local/10 private selections overlap these results.
+The first private focused run exposed a selected-row list/dict mismatch at
+Final preparation; it was fixed before the complete private selection passed.
+Three new modules were subsequently spaced for readability with identical ASTs.
+The first local release invocation contained two non-manifest suite names and
+stopped before test collection; the corrected explicit13-suite run is reported.
+
+Manifest266 local/101 private, not run in full. No new DocType/schema or installed
+migration. Financial/golden references and original24091/117/32 are unchanged.
+The private sender is intercepted; CA/API/framework data are synthetic. Local
+cryptographic observations do not prove SDK, CA trust or remote acceptance.
+No working site/source/service/credential or authority API was touched. Root
+PATCH sending/drain adoption, repeated epochs/activation/renewal PIH policy,
+legacy/fleet/publication and whole-runtime closure remain open. Installed15/16
+and actual dummy-company rehearsals retain their separate gates. We remain in
+workstream2; the following entries describe earlier bundles and their limits.
 
 The428 renewal branch now has protected per-step and Final POST custody with
 the exact pending CSR/certificate, three/six required steps, raw timed receipts,

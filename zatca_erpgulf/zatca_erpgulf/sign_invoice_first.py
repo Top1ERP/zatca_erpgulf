@@ -745,10 +745,19 @@ def getinvoicehash(canonicalized_xml):
         ) from e
 
 
-def digital_signature(hash1, company_abbr, source_doc):
+def _explicit_signing_snapshot(snapshot):
+    """Validate explicit local material; the caller owns provenance and access."""
+    from .credential_snapshot import CredentialSnapshot
+    if type(snapshot) is not CredentialSnapshot:
+        raise TypeError('invalid_explicit_signing_snapshot')
+    return snapshot
+
+
+def digital_signature(hash1, company_abbr, source_doc, *, _snapshot=None):
     """find digital signature of xml"""
     try:
-        private_key = get_signing_key(company_abbr, source_doc)
+        private_key = (get_signing_key(company_abbr, source_doc) if _snapshot is None
+            else _explicit_signing_snapshot(_snapshot).private_key)
         hash_bytes = bytes.fromhex(hash1)
         signature = private_key.sign(hash_bytes, ec.ECDSA(hashes.SHA256()))
         encoded_signature = base64.b64encode(signature).decode()
@@ -764,10 +773,11 @@ def digital_signature(hash1, company_abbr, source_doc):
 _CANONICAL_DIGITAL_SIGNATURE = digital_signature
 
 
-def extract_certificate_details(company_abbr, source_doc):
+def extract_certificate_details(company_abbr, source_doc, *, _snapshot=None):
     """extracting the certificate details from the certificate data"""
     try:
-        certificate_content = get_signing_certificate(company_abbr, source_doc)
+        certificate_content = (get_signing_certificate(company_abbr, source_doc) if _snapshot is None
+            else _explicit_signing_snapshot(_snapshot).certificate_text)
         # Format the certificate string to PEM format if not already in correct PEM format
         formatted_certificate = "-----BEGIN CERTIFICATE-----\n"
         formatted_certificate += "\n".join(
@@ -788,10 +798,11 @@ def extract_certificate_details(company_abbr, source_doc):
         return None
 
 
-def certificate_hash(company_abbr, source_doc):
+def certificate_hash(company_abbr, source_doc, *, _snapshot=None):
     """Find the certificate hash and returning the value"""
     try:
-        certificate_data = get_signing_certificate(company_abbr, source_doc)
+        certificate_data = (get_signing_certificate(company_abbr, source_doc) if _snapshot is None
+            else _explicit_signing_snapshot(_snapshot).certificate_text)
 
         # ZATCA's implementation guide specifies hashing the certificate
         # value as stored (the base64 certificate content), then encoding the
@@ -823,13 +834,15 @@ def xml_base64_decode(signed_xmlfile_name):
         return None
 
 
-def signxml_modify(company_abbr,finalzatcaxml,source_doc):
+def signxml_modify(company_abbr,finalzatcaxml,source_doc,*,_snapshot=None):
     """modify the signed xml by adding the values like signing time,serial number etc"""
     try:
-        encoded_certificate_hash = certificate_hash(company_abbr, source_doc)
-        issuer_name, serial_number = extract_certificate_details(
-            company_abbr, source_doc
-        )
+        if _snapshot is None:
+            encoded_certificate_hash = certificate_hash(company_abbr, source_doc)
+            issuer_name, serial_number = extract_certificate_details(company_abbr, source_doc)
+        else:
+            encoded_certificate_hash = certificate_hash(company_abbr, source_doc, _snapshot=_snapshot)
+            issuer_name, serial_number = extract_certificate_details(company_abbr, source_doc, _snapshot=_snapshot)
         
         # original_invoice_xml = etree.parse(
         #     f"{frappe.local.site}/private/files/finalzatcaxml_{invoice_number}.xml"
@@ -996,6 +1009,7 @@ def populate_the_ubl_extensions_output(
     encoded_hash,
     company_abbr,
     source_doc,
+    *, _snapshot=None,
 ):
     """populate the ubl extension output by giving the signature values and digest values"""
     try:
@@ -1005,7 +1019,8 @@ def populate_the_ubl_extensions_output(
         # root3 = updated_invoice_xml.getroot()
         root3 = etree.fromstring(modified_xml_string.encode("utf-8"))
         updated_invoice_xml = etree.ElementTree(root3)
-        content = get_signing_certificate(company_abbr, source_doc)
+        content = (get_signing_certificate(company_abbr, source_doc) if _snapshot is None
+            else _explicit_signing_snapshot(_snapshot).certificate_text)
 
         xpath_signvalue = "ext:UBLExtensions/ext:UBLExtension/ext:ExtensionContent/sig:UBLDocumentSignatures/sac:SignatureInformation/ds:Signature/ds:SignatureValue"
         xpath_x509certi = "ext:UBLExtensions/ext:UBLExtension/ext:ExtensionContent/sig:UBLDocumentSignatures/sac:SignatureInformation/ds:Signature/ds:KeyInfo/ds:X509Data/ds:X509Certificate"
@@ -1141,7 +1156,7 @@ def tag9_signature_ecdsa(company_abbr, source_doc):
         return None
 
 
-def generate_tlv_xml(final_xml_string,company_abbr,source_doc):
+def generate_tlv_xml(final_xml_string,company_abbr,source_doc,*,_snapshot=None):
     """generate xml by adding the tlv data"""
     try:
 
@@ -1224,7 +1239,8 @@ def generate_tlv_xml(final_xml_string,company_abbr,source_doc):
                 result_dict[tag] = xpath
         result_dict[3] = issue_date_time
         result_dict[4], result_dict[5] = amounts.invoice_total, amounts.vat_total
-        result_dict[8] = tag8_publickey(company_abbr, source_doc)
+        result_dict[8] = (tag8_publickey(company_abbr, source_doc) if _snapshot is None
+            else _explicit_signing_snapshot(_snapshot).public_key_der)
         # Tag 9 is defined only for Simplified Tax Invoices and their notes.
         invoice_typecode = root.xpath(
             "/ubl:Invoice/cbc:InvoiceTypeCode", namespaces=namespaces
@@ -1236,7 +1252,8 @@ def generate_tlv_xml(final_xml_string,company_abbr,source_doc):
         )
         is_simplified_xml = invoice_type_name.startswith("02")
         if is_simplified_xml or _is_simplified_document(source_doc):
-            result_dict[9] = tag9_signature_ecdsa(company_abbr, source_doc)
+            result_dict[9] = (tag9_signature_ecdsa(company_abbr, source_doc) if _snapshot is None
+                else _explicit_signing_snapshot(_snapshot).certificate.signature)
         else:
             result_dict.pop(9, None)
         result_dict[1] = result_dict[1].encode(

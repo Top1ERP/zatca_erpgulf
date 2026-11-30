@@ -7,6 +7,7 @@ frappe.ui.form.on("ZATCA CSID Renewal", {
         frm.__renewal_pause_token = token;
         add_saved_renewal_response_review(frm, token);
         add_native_delivery_readiness_review(frm, token);
+        add_renewal_followup_operations(frm, token);
         if (frm.is_new() || !(frappe.user_roles || []).includes("System Manager") ||
             !frm.doc.pending_owner_key || !["CSR_READY", "PAUSED_LOCAL"].includes(frm.doc.state)) return;
         const renewal_id = frm.doc.name;
@@ -68,6 +69,51 @@ function add_saved_renewal_response_review(frm, token) {
                 frm.reload_doc();
             }, always() { busy = false; }});
     });
+}
+
+function add_renewal_followup_operations(frm, token) {
+    const labels = ["Run Renewal Compliance Checks", "Request Final Renewal CSID"];
+    labels.forEach(label => frm.remove_custom_button(__(label)));
+    if (frm.is_new() || !(frappe.user_roles || []).includes("System Manager") ||
+        !frm.doc.pending_owner_key || frm.doc.state !== "RENEWAL_CCSID_READY" || frm.doc.final_attempt) return;
+    const renewal_id = frm.doc.name, old_chain = frm.doc.old_chain;
+    const current = () => saved_renewal_form_is_current(frm, token, renewal_id, old_chain, "RENEWAL_CCSID_READY");
+    let busy = false;
+    const run = operation => {
+        if (!current() || busy) return;
+        busy = true;
+        frappe.call({method: "zatca_erpgulf.zatca_erpgulf.renewal_operations.run_saved_renewal_operation",
+            type: "POST", args: {renewal_id, operation}, freeze: true,
+            callback(r) {
+                if (!current() || !r.message || r.message.renewal_id !== renewal_id ||
+                    r.message.operation !== operation || r.message.candidate_active !== false) return;
+                const result = r.message;
+                let message = result.message;
+                if (operation === "checks") {
+                    if (!Array.isArray(result.results) || ![3, 6].includes(result.results.length) ||
+                        !Number.isInteger(result.passed) || !Number.isInteger(result.failed) ||
+                        result.passed < 0 || result.failed < 0 || result.passed + result.failed !== result.results.length ||
+                        result.results.some(row => !["PASS", "REVIEW"].includes(row.status) ||
+                            typeof row.type !== "string" || typeof row.message !== "string")) return;
+                    const esc = value => frappe.utils.escape_html(String(value));
+                    message = esc(message) + "<table class='table table-bordered'><thead><tr><th>" +
+                        esc(__("Validation Type")) + "</th><th>" + esc(__("Status")) + "</th><th>" +
+                        esc(__("Message")) + "</th></tr></thead><tbody>" + result.results.map(row =>
+                            "<tr><td>" + esc(__(row.type)) + "</td><td>" + esc(__(row.status)) +
+                            "</td><td>" + esc(row.message) + "</td></tr>").join("") + "</tbody></table>";
+                } else if (result.state !== "RENEWAL_FINAL_READY" || typeof result.candidate_epoch_id !== "string" ||
+                    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(result.candidate_epoch_id)) return;
+                frappe.msgprint({title: __(operation === "checks" ? labels[0] : labels[1]), message,
+                    indicator: operation === "checks" && result.failed ? "orange" : "blue"});
+                frm.reload_doc();
+            }, always() { busy = false; }});
+    };
+    [["checks", labels[0], "Send the required onboarding test documents using the saved pending Compliance certificate? No Sales Invoice will be created and current credentials will stay unchanged."],
+     ["final", labels[1], "Request the final renewal certificate after the server verifies all required check receipts? Current credentials and invoice counters will stay unchanged until a separate activation."]]
+        .forEach(([operation, label, question]) => frm.add_custom_button(__(label), () => {
+            if (!current() || busy) return;
+            frappe.confirm(__(question), () => run(operation));
+        }));
 }
 
 function add_native_delivery_readiness_review(frm, token) {

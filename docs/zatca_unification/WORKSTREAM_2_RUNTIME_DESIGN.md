@@ -1,5 +1,12 @@
 # Native dispatch integration design — workstream2, active
 
+Pending signing and POST operations2026-11-30: the retained428 branch now uses
+the pending new key/certificate in the shared automatic UBL/hash/QR sequence.
+Owned preparation/preflight and receipt lifetimes surround one transient POST;
+source form actions aggregate translated results. Current credentials/head and
+the inactive candidate remain unchanged. Root PATCH coordination and full drain/
+activation still require closure: [NATIVE_RENEWAL_OPERATIONS.md](NATIVE_RENEWAL_OPERATIONS.md).
+
 Renewal follow-up2026-11-29: the428 branch now retains exact per-step and Final
 POST requests/timed receipts, derives required steps from the new CSR, and feeds
 the actual saved-Final action into inactive epoch registration. The pending-key

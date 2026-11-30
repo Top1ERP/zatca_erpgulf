@@ -1,5 +1,10 @@
 # Retained428 Compliance checks and Final certificate admission
 
+The later [pending signing/owned operations bundle](NATIVE_RENEWAL_OPERATIONS.md)
+adopts this custody in an actual pending-material signer, POST coordinator and
+source form actions. The original bundle's narrower limits below are historical;
+Root PATCH coordination, full drain and epoch activation remain open.
+
 Workstream2 development,2026-11-29. A retained renewal428 now has separate
 Compliance/Final request and timed-response custody. The actual saved-response
 review adopts a retained Final POST and registers its inactive successor through

@@ -33,9 +33,11 @@ selection passes. Development remains offline in the isolated worktree.
 
 Retained renewal428 now has protected per-step and Final POST custody, including
 exact pending CSR/certificate binding, three/six required steps, timed raw
-responses, check-set digest and actual saved-Final review into an inactive epoch.
-Pending-material signing and committed sender/button adoption remain open:
-[NATIVE_RENEWAL_FOLLOWUP.md](NATIVE_RENEWAL_FOLLOWUP.md).
+responses, check-set digest and actual saved-Final review into an inactive epoch:
+[NATIVE_RENEWAL_FOLLOWUP.md](NATIVE_RENEWAL_FOLLOWUP.md). Pending-material signing,
+committed POST coordination and source form actions now adopt that custody:
+[NATIVE_RENEWAL_OPERATIONS.md](NATIVE_RENEWAL_OPERATIONS.md). Root PATCH sending/
+full-drain and repeated epoch activation remain open.
 
 The current renewal/counter decision supersedes the earlier assumption of a
 single never-reset counter across all certificates. A new admitted CSID has its
