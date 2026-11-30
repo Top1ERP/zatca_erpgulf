@@ -115,7 +115,14 @@ def _writes(target, issued, endpoint):
         return {certificate: issued.certificate_text, 'custom_basic_auth_from_csid': issued.authorization,
                 'custom_compliance_request_id_': issued.request_id}
     authorization = 'custom_basic_auth_from_production' if target.doctype == 'Company' else 'custom_final_auth_csid'
-    return {'custom_certificate': issued.certificate_text, authorization: issued.authorization}
+    values = {'custom_certificate': issued.certificate_text, authorization: issued.authorization}
+    if target.doctype == 'ZATCA Multiple Setting':
+        # Both names are aliases of the generic signing certificate. Keeping
+        # a different Compliance leaf in the misspelled alias blocks the
+        # existing strict reader after Final. Its token and exact encrypted
+        # receipt remain separate purpose evidence.
+        values['custom_certficate'] = issued.certificate_text
+    return values
 
 
 def _matches_owner(target, writes, *, allow_compliance=False):
@@ -135,10 +142,11 @@ def _compliance(repo, status, *, target, intent, csr, chain, observed_at, final_
         raise NativeOnboardingError('native_onboarding_compliance_required')
     _, issued = _issued(repo, record_id, intent=intent, csr=csr, chain=chain, endpoint='compliance', observed_at=observed_at)
     writes = _writes(target, issued, 'compliance')
-    if final_saved and target.doctype == 'Company':
-        # The existing Company schema has one certificate field; Final projection
-        # replaces it. The immutable encrypted Compliance receipt remains intact.
-        writes.pop('custom_certificate')
+    if final_saved:
+        # Final owns the generic certificate projection for both owner types.
+        # Revalidate historical Compliance from its exact response/token, not a
+        # generic field which legitimately now contains the Production leaf.
+        writes.pop('custom_certificate' if target.doctype == 'Company' else 'custom_certficate')
     if any(target.get(key) != value for key, value in writes.items()):
         raise NativeOnboardingError('native_onboarding_saved_response_review')
     if not final_saved:

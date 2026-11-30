@@ -1,5 +1,13 @@
 # Native dispatch integration design — workstream2, active
 
+Successive activation2026-11-30: a fixed owned local POST/form now switches to
+the verified renewed CSID after locked native delivery review. A separate sealed
+activation binds both epochs and the explicit per-CSID genesis policy; old heads
+and originals remain unchanged. Native issuing and repeated-renewal preparation
+adopt that proof; current closed replay cannot rewind an advanced head. Broader
+legacy/fleet/Root PATCH/corrected-history/runtime closure remains open:
+[NATIVE_RENEWAL_ACTIVATION.md](NATIVE_RENEWAL_ACTIVATION.md).
+
 Pending signing and POST operations2026-11-30: the retained428 branch now uses
 the pending new key/certificate in the shared automatic UBL/hash/QR sequence.
 Owned preparation/preflight and receipt lifetimes surround one transient POST;

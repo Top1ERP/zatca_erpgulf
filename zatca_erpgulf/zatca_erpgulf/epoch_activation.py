@@ -1,7 +1,8 @@
-"""Authenticated first-epoch activation, checked at native issuing admission.
+"""Authenticated certificate-epoch activation at native issuing admission.
 
 Historical original/receipt reads remain independent of current activation.
-This proof is not CA trust, fleet attestation or a renewal activation contract.
+Initial envelopes retain their format; renewed epochs use a separate proof.
+Neither proof is CA trust or an external fleet attestation.
 """
 
 from datetime import datetime
@@ -61,25 +62,34 @@ def active_epoch_proof(store, chain):
     row = rows[0]
     if row['unit_id'] is None:
         raise DispatchStoreError('epoch_activation_unit_missing')
-    if (row['unit_name'] != row['unit_id'] or row['unit_id'] != chain['record_id']
+    renewed = chain['registration_kind'] == 'RENEWED_CSID'
+    if (row['unit_name'] != row['unit_id']
             or row['native_unit_id'] != row['unit_id'] or row['active_epoch_id'] != chain['record_id']
-            or row['unit_version'] != 1 or row['epoch_number'] != 1 or row['previous_epoch_chain'] is not None
+            or type(row['unit_version']) is not int or not 1 <= row['unit_version'] < 2**31
+            or row['unit_version'] != row['epoch_number']
+            or not renewed and (row['unit_id'] != chain['record_id'] or row['unit_version'] != 1
+                or row['previous_epoch_chain'] is not None)
             or chain['active'] != 1 or chain['active_owner_key'] != chain['owner_key']):
         raise DispatchStoreError('epoch_activation_selector')
     if any(type(row[key]) is not str or not 0 < len(row[key]) <= 8192 for key in
-            ('unit_header','unit_ciphertext','activation_header','activation_ciphertext')):
+            (('unit_header','unit_ciphertext') if renewed else
+             ('unit_header','unit_ciphertext','activation_header','activation_ciphertext'))):
         raise DispatchStoreError('epoch_activation_envelope')
     unit = dict(decode_record_header(row['unit_header'].encode())); validate_unit_header(unit)
     if (any(unit[key] != chain[key] for key in ('owner_key','owner_doctype','owner_name','environment','seller_tax_id'))
-            or unit['record_id'] != row['unit_id'] or unit['initial_chain'] != chain['record_id']
+            or unit['record_id'] != row['unit_id']
             or unit['identity_key'] != row['unit_identity_key'] or unit['initial_chain'] != row['initial_chain']
             or unit['initial_epoch_key'] != row['initial_epoch_key']
-            or unit['initial_epoch_key'] != row['epoch_certificate_key']
-            or unit['initial_certificate_sha256'] != chain['certificate_sha256']
-            or unit['initial_public_key_sha256'] != chain['public_key_sha256']
-            or unit['initial_intent_sha256'] != chain['registration_evidence_sha256']
+            or not renewed and (unit['initial_chain'] != chain['record_id']
+                or unit['initial_epoch_key'] != row['epoch_certificate_key']
+                or unit['initial_certificate_sha256'] != chain['certificate_sha256']
+                or unit['initial_public_key_sha256'] != chain['public_key_sha256']
+                or unit['initial_intent_sha256'] != chain['registration_evidence_sha256'])
             or store._cipher.open(row['unit_id'],'egs-unit',row['unit_header'].encode(),row['unit_ciphertext']) != UNIT_BODY):
         raise DispatchStoreError('epoch_activation_unit_binding')
+    if renewed:
+        from .renewal_activation_proof import verify_current
+        return verify_current(store, chain, row, unit)
     proof = dict(decode_record_header(row['activation_header'].encode())); validate_activation(proof)
     expected = dict(record_id=chain['record_id'],unit_id=row['unit_id'],owner_key=chain['owner_key'],
         unit_header_sha256=hashlib.sha256(row['unit_header'].encode()).hexdigest(),

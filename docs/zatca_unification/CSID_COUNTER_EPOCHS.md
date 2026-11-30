@@ -10,7 +10,8 @@ section3.2.2 describes replacement of the old CSID, without an explicit counter
 restart sentence. Keep those two evidence levels distinct. Reinstalling software
 or reimporting the same CSID does not establish a new certificate epoch and is
 not a reason to reset its existing sequence. This recheck changes no counter or
-activation code; the renewal-specific initial PIH question remains open below.
+activation code. The renewal-specific initial PIH question was left open at
+that review; the subsequent explicit development-policy inference is below.
 
 ## Primary developer evidence
 
@@ -37,6 +38,29 @@ active EGS. Read that together with the explicit later per-new-CSID clarificatio
 rather than using it to deny the renewal case. Community clarifications are not
 proof of remote issuance, current certificate validity or SDK acceptance.
 
+## Renewal PIH development policy — 2026-11-30
+
+`NEW_CSID_FIRST_DOCUMENT_V1` uses the published first-document PIH for the first
+document of an admitted renewed Production CSID. This is an implementation
+inference, not a verbatim renewal-PIH requirement in a numbered PDF clause:
+
+- The official guideline sections3.2.2/3.3.5 describe revocation and a new CSID.
+- The explicit2024-11-06 reply above establishes ICV1 for that new CSID.
+- [The2025-08-17 developer clarification](https://zatca1.discourse.group/t/pih-chain-broken/8029)
+  scopes generated-document PIH continuity to each CSID, independently of
+  document type and acceptance status. The2025-05-11 reply above agrees.
+- [XML Implementation Standard v1.2, BR-KSA-26, printed page54](https://www.zatca.gov.sa/ar/E-Invoicing/SystemsDevelopers/Documents/20230519_ZATCA_Electronic_Invoice_XML_Implementation_Standard_%20vF.pdf)
+  specifies the first-document constant. Reuse the literal constant already in
+  `invoice_xml_core.INITIAL_PREVIOUS_HASH`; do not change its hash encoding.
+
+Together these premises support separate new-CSID genesis instead of carrying
+the old CSID's last hash into its first document. The old generated ledger is
+retained unchanged. No remote acceptance or directly quoted renewal-reset sentence
+is claimed. Local source activation now records this explicit policy in an
+authenticated transition: [NATIVE_RENEWAL_ACTIVATION.md](NATIVE_RENEWAL_ACTIVATION.md).
+Genuinely new EGS, renewal of a new CSID and reimport of an unchanged certificate
+remain distinct. No editable Company reset/first-counter field is added.
+
 ## Implementation contract
 
 The following is the application's design derived from that evidence:
@@ -61,29 +85,33 @@ The following is the application's design derived from that evidence:
 6. Make the epoch selection/activation and initial head durable and atomic.
    A replay or unknown commit acknowledgment must recover the same epoch, never
    open another sequence. No caller `reset=True`/`approved=True` is sufficient.
-7. A genuinely new EGS uses the established default initial PIH. Renewal-specific
-   first-PIH rules must be pinned to appropriate evidence before implementing
-   renewal activation; the ICV instruction alone is not proof of PIH behavior.
+7. A genuinely new EGS uses the established default initial PIH. An admitted
+   renewed Production CSID uses the explicit per-CSID first-document policy
+   derived above. The ICV instruction alone is not the PIH evidence, and the old
+   series is never reset or silently overwritten.
 
 ## Current source and remaining development
 
 `DispatchStore` already scopes native issuance uniqueness and ICV to an opaque
 chain record, with historical readers resolving the original recorded chain.
 Its `owner_key` identifies the selected owner/environment; certificate/public-key
-fingerprints are separately bound. The implementation does not yet have the
-complete stable-EGS versus successive-CSID-epoch mapping or renewal activation.
-Do not assume existing chain records automatically implement this full contract.
+fingerprints are separately bound. Native initial and successive renewal epochs
+now have retained logical-unit relationships and distinct activation proofs.
+Existing flat chain records do not automatically implement this contract;
+reviewed legacy continuity and installed/fleet acceptance remain separate.
 The first concrete logical-unit/epoch mapping is now retained atomically by
 initial Final admission, still inactive: [NATIVE_EGS_UNIT.md](NATIVE_EGS_UNIT.md).
-Successive epochs and their activation remain separate work; this is not a counter reset.
+This initial registration is not an existing-counter reset.
 The subsequent first-epoch activation is now implemented and privately qualified:
 [INITIAL_EPOCH_ACTIVATION.md](INITIAL_EPOCH_ACTIVATION.md). Its stored allocator
-case uses ICV1 and replay preserves advancement. Subsequent renewal epochs and
-their first-PIH rule remain separate; no old ledger is reset by this service.
+case uses ICV1 and replay preserves advancement. No old ledger is reset by this
+initial service.
 The first inactive renewed-certificate successor is now atomically retained by
 [NATIVE_RENEWAL_EPOCH.md](NATIVE_RENEWAL_EPOCH.md). It has a distinct chain under
-the same unit, with no active slot and no PIH seed. This is registration only;
-repeated renewals and activation/first-PIH policy are not complete.
+the same unit, with no active slot and no PIH seed. Registration remains separate
+from the later explicit local activation. Successive native activations and
+their seed policy are described in NATIVE_RENEWAL_ACTIVATION.md; complete
+legacy/fleet/runtime adoption remains open.
 
 Initial `native_onboarding`/`native_enrollment` deliberately reject populated
 material/history and remain inactive at FINAL_READY. They must not be loosened
@@ -97,8 +125,9 @@ credential replacement or counter change. Authenticated local renewal request/
 response custody is also implemented in
 [NATIVE_RENEWAL_EXCHANGE.md](NATIVE_RENEWAL_EXCHANGE.md), and the initial stable
 logical-EGS mapping and activation are described above. Next development must
-complete remote renewal coordinator adoption, successive immutable ledger epochs,
-their explicit activation and drain/recovery semantics. Qualify renewal using the same private SQL/offline
+complete remote renewal coordinator adoption, corrected-history disposition,
+legacy/fleet closure and full runtime/activation recovery semantics. Qualify
+renewal using the same private SQL/offline
 runtime matrix; actual installed15/16, authentic SDK and dummy-company rehearsal
 remain separately gated. No working-site counter, credential or API was touched
 for this decision. Workstream2 stays open.

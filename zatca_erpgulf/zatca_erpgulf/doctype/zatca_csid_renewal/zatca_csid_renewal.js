@@ -8,6 +8,7 @@ frappe.ui.form.on("ZATCA CSID Renewal", {
         add_saved_renewal_response_review(frm, token);
         add_native_delivery_readiness_review(frm, token);
         add_renewal_followup_operations(frm, token);
+        add_renewal_epoch_activation(frm, token);
         if (frm.is_new() || !(frappe.user_roles || []).includes("System Manager") ||
             !frm.doc.pending_owner_key || !["CSR_READY", "PAUSED_LOCAL"].includes(frm.doc.state)) return;
         const renewal_id = frm.doc.name;
@@ -42,6 +43,37 @@ frappe.ui.form.on("ZATCA CSID Renewal", {
         }
     }
 });
+
+function add_renewal_epoch_activation(frm, token) {
+    const label = __("Activate Renewed CSID Epoch");
+    frm.remove_custom_button(label);
+    if (frm.is_new() || !(frappe.user_roles || []).includes("System Manager") ||
+        frm.doc.state !== "RENEWAL_FINAL_READY" || !frm.doc.pending_owner_key || !frm.doc.candidate_epoch_id) return;
+    const renewal_id = frm.doc.name, old_chain = frm.doc.old_chain, candidate = frm.doc.candidate_epoch_id;
+    const current = () => saved_renewal_form_is_current(frm, token, renewal_id, old_chain, "RENEWAL_FINAL_READY") &&
+        frm.doc.candidate_epoch_id === candidate;
+    let busy = false;
+    frm.add_custom_button(label, () => {
+        if (!current() || busy) return;
+        frappe.prompt({fieldname: "reason", label: __("Reason"), fieldtype: "Small Text", reqd: 1}, values => {
+            if (!current() || busy || typeof values.reason !== "string" || !values.reason.trim()) return;
+            frappe.confirm(__("Activate the renewed certificate as a separate local epoch after checking saved native deliveries? The previous ledger will be preserved. No invoice will be sent."), () => {
+                if (!current() || busy) return;
+                busy = true;
+                frappe.call({method: "zatca_erpgulf.zatca_erpgulf.renewal_activation.activate_saved_renewal_epoch",
+                    type: "POST", args: {renewal_id, reason: values.reason}, freeze: true,
+                    callback(r) {
+                        const result = r.message;
+                        if (!current() || !result || result.renewal_id !== renewal_id || result.chain_id !== candidate ||
+                            result.active !== true || typeof result.unit_id !== "string" ||
+                            !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(result.unit_id)) return;
+                        frappe.msgprint({title: label, message: result.message, indicator: "blue"});
+                        frm.reload_doc();
+                    }, always() { busy = false; }});
+            });
+        }, label, label);
+    });
+}
 
 function add_saved_renewal_response_review(frm, token) {
     const label = __("Review Saved Renewal Response");

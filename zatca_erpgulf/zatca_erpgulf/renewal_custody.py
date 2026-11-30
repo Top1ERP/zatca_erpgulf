@@ -231,7 +231,7 @@ class RenewalStore(DispatchStore):
         historic private-key payloads. This authenticates the recorded closure,
         not perpetual integrity of every cancelled payload byte.
         """
-        rows = self._sql('SELECT name,record_id,owner_key,old_chain,pending_owner_key,state,'
+        rows = self._sql('SELECT name,record_id,owner_key,old_chain,pending_owner_key,state,candidate_epoch_id,'
             'SUBSTRING(preparation_header,1,32769) AS preparation_header,'
             'SUBSTRING(pause_header,1,8193) AS pause_header,SUBSTRING(pause_ciphertext,1,513) AS pause_ciphertext,'
             'SUBSTRING(cancel_header,1,8193) AS cancel_header,SUBSTRING(cancel_ciphertext,1,513) AS cancel_ciphertext '
@@ -239,13 +239,24 @@ class RenewalStore(DispatchStore):
         if len(rows) > 64:
             raise RenewalCustodyError('renewal_closed_history_limit')
         for row in rows:
-            if (row['state'] != 'CANCELLED_LOCAL' or row['pending_owner_key'] is not None or row['name'] != row['record_id']):
+            if (row['state'] not in ('CANCELLED_LOCAL', 'ACTIVATED_LOCAL')
+                    or row['pending_owner_key'] is not None or row['name'] != row['record_id']):
                 raise RenewalCustodyError('renewal_unclosed_history')
             header = dict(decode_record_header(row['preparation_header'].encode()))
             validate_header(header)
             if any(header[field] != row[field] for field in ('record_id', 'old_chain', 'owner_key')):
                 raise RenewalCustodyError('renewal_closed_history_binding')
             pause = self.open_transition(row, header, 'pause')
+            if row['state'] == 'ACTIVATED_LOCAL':
+                from .renewal_activation_proof import open_activation
+                candidate = self.lock_recorded_chain(_identifier(row['candidate_epoch_id']), owner_key)
+                proof = open_activation(self, candidate)
+                if (proof['renewal_id'] != row['record_id'] or proof['previous_chain'] != row['old_chain']
+                        or proof['preparation_sha256'] != sha256(encode_record_header(header))
+                        or any(proof['old_' + key] != pause[key] for key in ('last_icv', 'previous_hash', 'tail_issuance'))
+                        or any(row[key] not in (None, '') for key in ('cancel_header', 'cancel_ciphertext'))):
+                    raise RenewalCustodyError('renewal_activated_history_binding')
+                continue
             cancelled = self.open_transition(row, header, 'cancel')
             if (cancelled['pause_sha256'] != sha256(encode_record_header(pause))
                     or cancelled['chain_version'] <= pause['chain_version']):

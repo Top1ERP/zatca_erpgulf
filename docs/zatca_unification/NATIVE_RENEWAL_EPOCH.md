@@ -1,5 +1,9 @@
 # Inactive successor epoch from a retained renewal certificate
 
+The subsequent [local activation bundle](NATIVE_RENEWAL_ACTIVATION.md) now adopts
+an explicit native successor transition. Registration below still leaves the
+candidate inactive; no activation is inferred merely from Final admission.
+
 Workstream2 development,2026-11-29. The actual saved-renewal response review now
 registers a verified200 Production candidate as a separate inactive CSID epoch
 of the same logical EGS. The lower-level candidate admission uses the same

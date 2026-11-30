@@ -151,6 +151,8 @@ def _review_page(renewal_id, phase, after, *, runtime):
         if row['state'] != 'PAUSED_LOCAL' or row['renewal_attempt'] is not None:
             raise DispatchStoreError('renewal_readiness_pre_request_required')
         chain = store.lock_recorded_chain(preparation['old_chain'], preparation['owner_key'])
+        from .epoch_activation import active_epoch_proof
+        active_epoch_proof(store, chain)
         require_range_isolation(owner)
         tables = ('tabZATCA Issuance', 'tabZATCA Dispatch Attempt', 'tabZATCA Submission Intent')
         for table in tables: store._sql('SELECT name FROM `'+table+'` LIMIT 0')
@@ -186,7 +188,7 @@ def review_native_readiness(renewal_id, *, runtime, translate):
         if totals['checked'] != chunk['total'] or totals['scanned'] != chunk['request_total']:
             raise NativeRenewalError('renewal_readiness_census_changed')
         unattributed = totals['unattributed']+chunk['orphans']
-        coverage = anchor[3] != 'NEW_EGS' or chunk['total'] != int(anchor[2])
+        coverage = anchor[3] not in ('NEW_EGS', 'RENEWED_CSID') or chunk['total'] != int(anchor[2])
         result = dict(renewal_id=renewal_id, old_chain=anchor[0], chain_version=anchor[1],
             originals_checked=str(totals['checked']), originals_without_acceptance=str(totals['unaccepted']),
             attempts_without_response=str(totals['unknown']), requests_checked=str(totals['requests']),

@@ -1,5 +1,9 @@
 # Pending renewal signing and owned follow-up operations
 
+The subsequent [local activation bundle](NATIVE_RENEWAL_ACTIVATION.md) adds a
+separate explicit successor transition. Final request/admission below still
+leaves its candidate inactive until that reviewed local action is performed.
+
 Workstream 2 development, 2026-11-30. This bundle adopts pending-key signing,
 Compliance collection and Final POST coordination for the retained renewal 428
 branch. Source form actions invoke fixed POST services with identifiers only.

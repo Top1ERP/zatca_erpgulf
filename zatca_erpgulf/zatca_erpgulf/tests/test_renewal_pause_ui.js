@@ -19,6 +19,7 @@ function setup(lang, state = "CSR_READY") {
     c.frappe = {user_roles: ["System Manager"], get_route: () => c.route,
         ui: {form: {on(dt, handlers) {assert.equal(dt, "ZATCA CSID Renewal"); c.refresh = () => handlers.refresh(c.frm);}}},
         confirm(message, yes) {c.confirmation = message; c.confirm = yes;},
+        prompt(options, accept) {assert.equal(options.fieldname, "reason"); c.prompt = accept;},
         call(options) {c.calls.push(options);}, msgprint(options) {c.messages.push(options);},
         utils: {escape_html(value) {return String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}}};
     vm.runInNewContext(source, {frappe: c.frappe, __: t});
@@ -29,6 +30,40 @@ function setup(lang, state = "CSR_READY") {
 }
 
 for (const lang of ["en", "ar"]) {
+    for (const fault of ["none", "dirty", "route", "refresh", "candidate", "state", "id", "active", "unit"]) {
+        const candidate = "30000000-0000-4000-8000-000000000007";
+        const c = setup(lang, "RENEWAL_FINAL_READY"); c.frm.doc.candidate_epoch_id = candidate; c.refresh();
+        assert.equal(c.calls.length, 0); c.click("Activate Renewed CSID Epoch");
+        assert.equal(c.calls.length, 0); c.prompt({reason: "SYNTHETIC REVIEW"});
+        assert.equal(c.calls.length, 0); c.confirm(); c.confirm(); assert.equal(c.calls.length, 1);
+        const call = c.calls[0];
+        assert.equal(call.method, "zatca_erpgulf.zatca_erpgulf.renewal_activation.activate_saved_renewal_epoch");
+        assert.equal(call.type, "POST");
+        assert.deepEqual(JSON.parse(JSON.stringify(call.args)), {renewal_id: "RENEWAL", reason: "SYNTHETIC REVIEW"});
+        const reply = {renewal_id: "RENEWAL", chain_id: candidate, unit_id: "30000000-0000-4000-8000-000000000001",
+            active: true, reused: false, last_icv: "0", message: "TRANSLATED SUMMARY"};
+        if (fault === "dirty") c.dirty = true;
+        if (fault === "route") c.route = ["List", "Company"];
+        if (fault === "refresh") c.refresh();
+        if (fault === "candidate") c.frm.doc.candidate_epoch_id = "OTHER";
+        if (fault === "state") c.frm.doc.state = "ACTIVATED_LOCAL";
+        if (fault === "id") reply.renewal_id = "OTHER";
+        if (fault === "active") reply.active = false;
+        if (fault === "unit") reply.unit_id = "INVALID";
+        call.callback({message: reply}); call.always();
+        assert.equal(c.messages.length, fault === "none" ? 1 : 0);
+        assert.equal(c.reloads, fault === "none" ? 1 : 0); count++;
+    }
+    for (const fault of ["dirty", "candidate", "refresh", "reason"]) {
+        const c = setup(lang, "RENEWAL_FINAL_READY");
+        c.frm.doc.candidate_epoch_id = "30000000-0000-4000-8000-000000000007"; c.refresh();
+        c.click("Activate Renewed CSID Epoch");
+        if (fault === "dirty") c.dirty = true;
+        if (fault === "candidate") c.frm.doc.candidate_epoch_id = "OTHER";
+        if (fault === "refresh") c.refresh();
+        c.prompt({reason: fault === "reason" ? " " : "SYNTHETIC REVIEW"});
+        assert.equal(c.confirm, undefined); assert.equal(c.calls.length, 0); count++;
+    }
     for (const operation of ["checks", "final"]) {
         const c = setup(lang, "RENEWAL_CCSID_READY"); c.refresh();
         const label = operation === "checks" ? "Run Renewal Compliance Checks" : "Request Final Renewal CSID";

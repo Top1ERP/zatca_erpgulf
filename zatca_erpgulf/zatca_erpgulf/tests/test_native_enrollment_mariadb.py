@@ -79,6 +79,28 @@ def test_initial_compliance_then_final_are_fenced_bound_and_inactive(flow):
     t.b.request.assert_not_called()
 
 
+@pytest.mark.parametrize('target', ['company', 'device'], indirect=True)
+def test_final_generic_certificate_is_selectable_without_conflicting_purpose_aliases(flow):
+    from datetime import datetime, timezone
+    from zatca_erpgulf.zatca_erpgulf.api_routing import resolve_api_route
+    from zatca_erpgulf.zatca_erpgulf.credential_material import CredentialOwner, NATIVE_CREDENTIAL_FIELDS
+    from zatca_erpgulf.zatca_erpgulf.credential_settings import _certificate_for_owner
+    from zatca_erpgulf.zatca_erpgulf.credential_snapshot import CredentialSnapshot
+    f = flow
+    f.request()
+    f.request('production/csids')
+    t = f.t
+    saved = t.runtime.get_doc(t.selected.doctype, t.selected.name)
+    owner = CredentialOwner(t.b.company.name, saved.doctype, saved.name,
+        'company' if saved.doctype == 'Company' else 'multiple_setting',
+        {key: saved.get(key) for key in NATIVE_CREDENTIAL_FIELDS})
+    certificate = _certificate_for_owner(owner)
+    snapshot = CredentialSnapshot(owner, resolve_api_route(vars(t.b.company), 'invoices/reporting/single'),
+        certificate, datetime.now(timezone.utc))
+    assert snapshot.certificate_text == saved.custom_certificate
+    assert f.request('production/csids').reused and len(f.calls) == 2
+
+
 def test_a_completed_compliance_button_recovers_without_reissuing_a_certificate(flow):
     f=flow;first=f.request();second=f.request()
     assert second.reused and first.record_id==second.record_id and f.sender.call_count==1

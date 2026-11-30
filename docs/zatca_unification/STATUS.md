@@ -2,6 +2,53 @@
 
 ## Current: workstream2 in progress
 
+Local renewed-CSID activation now atomically deactivates the old slot, activates
+the already admitted successor, switches the logical unit/current owner material
+and closes the pending renewal. A separate encrypted proof retains the old head,
+candidate/previous activation and native delivery census. Each new CSID uses ICV1
+and the explicitly derived per-CSID first-document PIH policy; the old ledger is
+never reset. Common native issuing/readiness and repeated preparation adopt the
+proof. Replay preserves a generated head; missing/corrupt lineage holds:
+[NATIVE_RENEWAL_ACTIVATION.md](NATIVE_RENEWAL_ACTIVATION.md).
+
+Qualification:358 local cases across15 suites in1.99s;808 private SQL cases
+across27 suites in120.76s;124 English/Arabic Desk VM cases. Logs:
+`/tmp/zatca-axis2-renewal-activation-local-release.log`,
+`/tmp/zatca-axis2-renewal-activation-private-release.log`,
+`/tmp/zatca-axis2-renewal-activation-ui.log`.
+New16 local/42 private cases cover direct200 and three/six-step428 Company/device
+activation, a second renewal under the same unit, old originals/first ICV/replay,
+five CAS rollback positions, lost acknowledgment, separate-connection contention,
+old unknown/unsent/rejected/technical work, current ACL and lineage/flow corruption.
+Earlier focused86 local/35 private selections overlap. The initial private run
+exposed an unregistered new cipher domain; it was explicitly registered before
+successful qualification. Earlier801/804/806-case broader runs preceded the final
+closed-flow/schema/material selection checks; the808-case run supersedes them. Source schema
+review found Company lacks the optional device-only aliases. Clearing now uses
+the owner's actual metadata, while required native primary fields remain checked.
+Two private cases physically drop/restore foreign optional columns; both passed
+in a focused2-case run and the complete final private selection.
+Generic device certificate aliases now consistently contain the Production leaf
+after both initial Final admission and renewal activation. Previously retaining
+different Compliance/Production leaves in the two spelling aliases could block
+the strict signing/Debug reader. Separate Compliance authentication and encrypted
+receipt custody remain. Two initial and all six renewal owner/functionality cases
+exercise the existing certificate reader plus actual CredentialSnapshot material
+binding; a focused6-case renewal selection passed in4.33s. This changes native
+certificate projection, not financial values, hash algorithms or legacy writers.
+
+The source state Select adds ACTIVATED_LOCAL; existing activation columns and
+initial envelopes are reused. No new DocType/table or installed migration. The
+manifest now has267 local/103 private suites, not run in full. Fixed81 was not
+rerun in this bundle; the prior20,751-case result belongs to6bcec4c. No financial/
+golden expectation or original24091/117/32 changed. These are synthetic CA/API/
+framework/metadata-XML inputs on private TCP-off Unix SQL, not SDK or authority
+acceptance. Source activation was never invoked on a working site. Broader
+legacy/linked-owner/fleet continuity, Root PATCH coordination, corrected rejected
+history, publication and whole-runtime closure remain open. Installed15/16,
+actual dummy-company rehearsals and authority sending retain their separate gates.
+We remain in workstream2; later entries are earlier bundles and their limits.
+
 The retained428 branch now adopts real local pending-key sample signing and an
 owned Compliance/Final POST coordinator, with source Renewal-form actions. The
 canonical automatic UBL/hash/QR sequence is shared without changing its default

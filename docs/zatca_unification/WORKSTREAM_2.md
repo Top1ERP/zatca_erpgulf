@@ -37,12 +37,20 @@ responses, check-set digest and actual saved-Final review into an inactive epoch
 [NATIVE_RENEWAL_FOLLOWUP.md](NATIVE_RENEWAL_FOLLOWUP.md). Pending-material signing,
 committed POST coordination and source form actions now adopt that custody:
 [NATIVE_RENEWAL_OPERATIONS.md](NATIVE_RENEWAL_OPERATIONS.md). Root PATCH sending/
-full-drain and repeated epoch activation remain open.
+full-drain remain open; subsequent local activation is described below.
+
+Local successor activation now atomically switches the unit/owner to the exact
+admitted new CSID after current locked native delivery review. Each successor
+starts a distinct ICV1 series with an explicit derived first-document PIH policy;
+the old head and history remain intact. Native proof/replay and repeated renewal
+are adopted, while Root PATCH coordination, corrected-history disposition and
+legacy/fleet/whole-runtime acceptance remain open:
+[NATIVE_RENEWAL_ACTIVATION.md](NATIVE_RENEWAL_ACTIVATION.md).
 
 The current renewal/counter decision supersedes the earlier assumption of a
 single never-reset counter across all certificates. A new admitted CSID has its
 own ICV series starting1; stable logical EGS identity and all prior ledger custody
-must survive. Evidence, scope and unresolved renewal PIH/adoption requirements:
+must survive. Evidence, derived PIH policy and remaining adoption requirements:
 [CSID_COUNTER_EPOCHS.md](CSID_COUNTER_EPOCHS.md).
 
 Initial Final admission now retains the first stable logical EGS Unit/CSID epoch
