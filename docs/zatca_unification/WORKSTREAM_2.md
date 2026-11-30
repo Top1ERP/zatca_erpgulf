@@ -36,8 +36,11 @@ exact pending CSR/certificate binding, three/six required steps, timed raw
 responses, check-set digest and actual saved-Final review into an inactive epoch:
 [NATIVE_RENEWAL_FOLLOWUP.md](NATIVE_RENEWAL_FOLLOWUP.md). Pending-material signing,
 committed POST coordination and source form actions now adopt that custody:
-[NATIVE_RENEWAL_OPERATIONS.md](NATIVE_RENEWAL_OPERATIONS.md). Root PATCH sending/
-full-drain remain open; subsequent local activation is described below.
+[NATIVE_RENEWAL_OPERATIONS.md](NATIVE_RENEWAL_OPERATIONS.md). The root PATCH now
+has an internal committed coordinator with a repeated owned native census, response-first custody and no public sender adoption:
+[NATIVE_RENEWAL_REQUEST.md](NATIVE_RENEWAL_REQUEST.md). Complete fleet/legacy
+fencing and exposed root sending remain open; subsequent local activation is
+described below.
 
 Local successor activation now atomically switches the unit/owner to the exact
 admitted new CSID after current locked native delivery review. Each successor

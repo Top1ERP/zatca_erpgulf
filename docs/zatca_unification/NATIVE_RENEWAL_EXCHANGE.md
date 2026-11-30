@@ -6,6 +6,11 @@ adapter is internal and has no RPC, worker or Company-button sender. Complete
 drain qualification and the sending coordinator are still required before it
 can be adopted. No authority API, installed schema, site setting, service or
 working invoice was touched. Workstream2 remains open.
+The later [native root request coordinator](NATIVE_RENEWAL_REQUEST.md) now
+implements committed invocation and repeated owned native delivery admission.
+It remains internal, without a public sender; full legacy/fleet fencing and
+installed adoption are still open. The qualification below is the original
+request/receipt bundle, not the later coordinator release.
 The subsequent local native delivery review is described in
 [NATIVE_RENEWAL_READINESS.md](NATIVE_RENEWAL_READINESS.md). Its result is not a
 whole-fleet drain grant or adoption of this internal sending adapter.

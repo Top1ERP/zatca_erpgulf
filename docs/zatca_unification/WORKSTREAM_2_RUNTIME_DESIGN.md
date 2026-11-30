@@ -1254,3 +1254,17 @@ an unmarked form requires an invoice refresh, with no model mutation or old/new
 field mixing. Company/device token guards and strict contradictory-status handling
 protect late reads. No polling/worker/transport is introduced:
 [NATIVE_PREVIEW_ADMISSION.md](NATIVE_PREVIEW_ADMISSION.md).
+
+
+## Internal root renewal coordination with current native custody
+
+`renewal_request.request_native_renewal` now adopts saved access, native epoch
+proof, repeated locked delivery admission, committed one-root PATCH, actual old
+certificate fingerprint/OTP wire binding, response retention and existing review.
+`renewal_delivery.require_native_delivery_closure` is shared with activation; no
+caller report/approval bit grants access. Unknown requests remain spent, late
+responses are retained before current ACL/head admission, and replay needs no OTP.
+The source service is internal: no RPC, button, hook or scheduler calls it. Full
+legacy/external worker fencing, installed runtime adoption and the separately
+gated rehearsals remain open. Details/qualification:
+[NATIVE_RENEWAL_REQUEST.md](NATIVE_RENEWAL_REQUEST.md).

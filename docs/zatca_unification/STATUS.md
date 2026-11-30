@@ -2,6 +2,40 @@
 
 ## Current: workstream2 in progress
 
+The root renewal exchange now has an internal committed coordinator. It requires
+current saved access/paused head and two owned native delivery censuses, commits
+one PATCH reservation before transport, authenticates with the exact old
+Production certificate plus saved OTP, retains the raw response before candidate
+review, and never retransmits an unknown request. Shared delivery admission was
+extracted from activation without changing V2 evidence/decisions:
+[NATIVE_RENEWAL_REQUEST.md](NATIVE_RENEWAL_REQUEST.md).
+
+Qualification:466 local cases across17 explicit suites in3.23s and884 private
+SQL cases across30 suites in142.15s. Logs:
+`/tmp/zatca-axis2-root-request-local-release.log`,
+`/tmp/zatca-axis2-root-request-private-release.log`.
+New2 local cases cover the root owned-transaction and old-certificate wire
+fingerprint guards;33 private cases cover current delivery/source rechecks,
+Company/device200/428, one committed reservation/no HTTP locks, unknown/negative
+responses, late ACL/head drift, OTP and commit-ack recovery, competing requests,
+accepted corrections and the actual local first-postrenewal ICV1 transition.
+The preceding focused53 local/84 private selections overlap. Two initial
+fixture-only failures (quiet ACL signature and regenerated random certificate
+comparison) were corrected without relaxing runtime guards. Manifest267
+local/105 private; the full manifest and fixed81 were not run. UI source/catalog
+are unchanged, so the preceding124 Desk VM results were not rerun for this bundle.
+
+No new schema or persisted envelope, financial/signature algorithm or golden
+reference. Original24091/117/32 stays unchanged. Fixture-owned Unix-only SQL,
+synthetic ERP/CA/metadata XML/receipts and completely intercepted HTTP are source
+qualification only. The root coordinator has no whitelist/RPC/button/hook/worker
+adoption: full legacy/external fleet fencing remains necessary before exposing
+it. This is not permission to call the authority or change a working site. No
+live source/site/service/credential or authority API was changed. Whole-runtime,
+legacy/linked-owner/fleet/publication and expired/unknown-delivery recovery remain
+open. Installed ERP15/16/SDK and separately authorized dummy-company/pilot gates
+are unexecuted. Workstream2 remains active; workstream3 has not started.
+
 Accepted linked corrections now close native rejection delivery separately from
 original acceptance. Current saved readiness and renewal activation consume the
 same bounded family/receipt reader. Parent versions stay unaccepted and byte-for-

@@ -24,6 +24,7 @@ class RenewalInvocation:
     owner_key: str
     preparation_sha256: str
     pause_sha256: str
+    old_certificate_sha256: str
     site: str
     actor: str
     route: ApiRoute = field(repr=False)
@@ -39,15 +40,18 @@ class RenewalInvocation:
 def invoke_renewal_request(invocation, *, runtime):
     """Use the old Production credential plus OTP, and the new CSR body once."""
     from .deferred_submission import reject_submit_hook_transport
+    from .worker_transaction import OWNED_WORKER
+    from .credential_snapshot import authentication_certificate_der
     reject_submit_hook_transport(runtime, lambda message: message)
     failed = False
     try:
         value = invocation
-        if type(value) is not RenewalInvocation or type(value.route) is not ApiRoute:
+        if OWNED_WORKER.get() is not None or type(value) is not RenewalInvocation or type(value.route) is not ApiRoute:
             raise ValueError
         for identifier in (value.record_id, value.renewal_id, value.old_chain_id, value.fence_token):
             _identifier(identifier)
-        for digest in (value.owner_key, value.preparation_sha256, value.pause_sha256, value.request_sha256):
+        for digest in (value.owner_key, value.preparation_sha256, value.pause_sha256,
+                       value.old_certificate_sha256, value.request_sha256):
             if type(digest) is not str or not re.fullmatch(r'[0-9a-f]{64}', digest):
                 raise ValueError
         route = value.route
@@ -64,7 +68,8 @@ def invoke_renewal_request(invocation, *, runtime):
                 or type(value.otp) is not str or not re.fullmatch(r'[0-9]{6}', value.otp)
                 or type(value.authorization) is not str or not value.authorization.startswith('Basic ')
                 or not 6 < len(value.authorization) <= 512 * 1024 + 6
-                or any(ord(c) < 33 or ord(c) > 126 for c in value.authorization.removeprefix('Basic '))):
+                or any(ord(c) < 33 or ord(c) > 126 for c in value.authorization.removeprefix('Basic '))
+                or hashlib.sha256(authentication_certificate_der(value.authorization)).hexdigest() != value.old_certificate_sha256):
             raise ValueError
         headers = {'accept': 'application/json', 'accept-language': 'en', 'Accept-Version': 'V2',
             'Content-Type': 'application/json', 'Accept-Encoding': 'identity',

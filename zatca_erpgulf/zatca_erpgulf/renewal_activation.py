@@ -6,7 +6,6 @@ Existing signed originals remain on their recorded certificate epoch forever.
 """
 
 import base64
-import hashlib
 from datetime import timezone
 import re
 
@@ -19,7 +18,6 @@ from .credential_material import NATIVE_CREDENTIAL_FIELDS, NATIVE_OWNER_MARKER, 
 from .dispatch_record_codec import _identifier, encode_record_header
 from .epoch_activation import active_epoch_proof
 from .invoice_xml_core import INITIAL_PREVIOUS_HASH
-from .native_identity_inventory import require_distinct_new_declaration, require_range_engines, require_range_isolation
 from .native_enrollment import _writes
 from .native_onboarding import native_mode_enabled, _columns
 from .native_registration import _saved
@@ -30,7 +28,7 @@ from .renewal_activation_proof import DOMAIN, SEED_POLICY, validate_activation
 from .renewal_custody import OLD_FIELDS, old_material, sha256
 from .renewal_epoch import RenewalEpochStore
 from .renewal_followup import RenewalFollowupStore, utc
-from .renewal_readiness import _inspect_page
+from .renewal_delivery import require_native_delivery_closure
 from .worker_transaction import owned_worker_transaction
 
 
@@ -77,53 +75,6 @@ def _load_replay(renewal_id, *, runtime, owner):
     if sha256(old_material({key: saved.get(key) for key in OLD_FIELDS})) != proof['post_material_sha256']:
         raise NativeRenewalError('renewal_activation_replay_material')
     return current, proof
-
-
-def _native_delivery_closure(owner, runtime, target, store, chain, preparation):
-    """One locked native census; no mutable ready flag or caller approval.
-
-    Technical/unknown/unsent originals hold. Verified rejections may close only
-    through their exact accepted correction family. Legacy adoption is separate.
-    The lock lifetime includes every page and the subsequent local CAS.
-    """
-    require_range_isolation(owner)
-    inventory = require_distinct_new_declaration(runtime, owner, target, preparation['egs_identity_key'])
-    related = tuple(row for row in inventory.owners if (row.doctype, row.name) == (target.doctype, target.name)
-        or target.doctype == 'Company' and row.delegates_to_company and row.linked_company == target.name)
-    aliases = tuple(sorted({row.legacy_unit for row in related}))
-    tables = ('tabZATCA Issuance', 'tabZATCA Dispatch Attempt', 'tabZATCA Submission Intent', 'tabZATCA ICV Counter')
-    for table in tables:
-        store._sql('SELECT name FROM `' + table + '` LIMIT 0')
-    require_range_engines(owner, tables)
-    if (
-        target.get('custom_zatca_icv_counter') or any(row.counter_reference for row in related)
-        or store._sql('SELECT name FROM `tabZATCA ICV Counter` WHERE issuing_unit IN (' +
-            ','.join('%s' for _ in aliases) + ') LIMIT 1 LOCK IN SHARE MODE NOWAIT', aliases)
-    ):
-        raise NativeRenewalError('renewal_activation_legacy_history')
-    totals = dict(checked=0, unaccepted=0, unknown=0, scanned=0, requests=0, open_requests=0, unattributed=0, corrected=0)
-    dispositions = hashlib.sha256(b'zatca-native-delivery-census/v2\0')
-    for phase in ('originals', 'requests', 'final'):
-        cursor = ''
-        while True:
-            chunk, cursor = _inspect_page(store, chain, phase, cursor, runtime=runtime, owner=owner)
-            for key in totals:
-                totals[key] += chunk[key]
-            if phase == 'originals':
-                dispositions.update(bytes.fromhex(chunk['dispositions_sha256']))
-            if cursor is None:
-                break
-    if (
-        totals['checked'] != chunk['total'] or totals['scanned'] != chunk['request_total']
-        or chunk['total'] != int(chain['last_icv'])
-        or totals['corrected'] > totals['unaccepted']
-        or totals['unaccepted'] - totals['corrected'] or totals['unknown'] or totals['open_requests']
-        or totals['unattributed'] or chunk['orphans'] or chunk['active_attempt']
-    ):
-        raise NativeRenewalError('renewal_activation_native_delivery_open')
-    return dict(originals=str(totals['checked']), requests=str(totals['requests']),
-        corrected_rejections_closed=str(totals['corrected']), dispositions_sha256=dispositions.hexdigest(),
-        inventory_sha256=inventory.sha256, chain_version=chain['state_version'], scope='LOCKED_NATIVE_CUSTODY_V2')
 
 
 def _material_writes(target, material, issued, compliance, candidate_id, *, runtime):
@@ -194,7 +145,7 @@ def _activate(renewal_id, reason, *, runtime, translate):
         expected = {key: value for key, value in registration.items() if key not in
             ('record_id', 'registered_by', 'registered_at_utc', 'old_chain_version')}
         store._verify(candidate_id, expected, old)
-        review = _native_delivery_closure(owner, runtime, target, store, old, preparation)
+        review = require_native_delivery_closure(owner, runtime, target, store, old, preparation)
         units = store._sql('SELECT active_epoch_id,state_version FROM `tabZATCA EGS Unit` WHERE record_id=%s FOR UPDATE NOWAIT',
             (registration['unit_id'],))
         if (len(units) != 1 or units[0]['active_epoch_id'] != old['record_id']

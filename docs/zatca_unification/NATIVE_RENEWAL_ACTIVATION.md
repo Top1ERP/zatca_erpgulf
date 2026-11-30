@@ -146,3 +146,8 @@ the complete Sales/POS/Debug/runtime matrix remain open. No synthetic test prove
 SDK, CA-trust, installed ERPNext15/16 or authority acceptance. Installed/dummy
 rehearsals and actual authority sending remain separately gated; this bundle
 does not authorize any of them. Original financial/golden references are unchanged.
+
+The shared owned delivery admission now lives in `renewal_delivery.py` and is
+also required by the internal [root renewal coordinator](NATIVE_RENEWAL_REQUEST.md)
+before reservation and immediately before transport. Its V2 decisions/evidence
+are unchanged. This does not close installed/legacy fleet or public-sender gates.
