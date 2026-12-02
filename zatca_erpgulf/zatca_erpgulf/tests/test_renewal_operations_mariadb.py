@@ -20,6 +20,7 @@ from zatca_erpgulf.zatca_erpgulf import renewal_operations as operations,sign_in
 from zatca_erpgulf.zatca_erpgulf.credential_snapshot import authentication_certificate_der
 from zatca_erpgulf.zatca_erpgulf.native_renewal import NativeRenewalError
 from zatca_erpgulf.zatca_erpgulf.native_transport import NativeResponse,NativeTransportError
+from zatca_erpgulf.zatca_erpgulf.local_integrity_evidence import inspect_local_integrity, REHASHED
 from zatca_erpgulf.zatca_erpgulf.tests.test_credential_selection import Document
 from zatca_erpgulf.zatca_erpgulf.tests.test_renewal_followup_mariadb import followup,paused,prepared,chain,active,flow,target,functionality,ccsid_after,boundary,materials,connections,isolated_server,tables,check_response
 
@@ -71,6 +72,8 @@ def coordinated(followup,monkeypatch):
         signature=base64.b64decode(root.find('.//ds:SignatureValue',ns).text)
         cert.public_key().verify(signature,base64.b64decode(payload['invoiceHash']),ec.ECDSA(hashes.SHA256()))
         assert sign_invoice._onboarding_invoice_hash(xml.decode())[1]==payload['invoiceHash']
+        observed=inspect_local_integrity(xml)
+        assert observed.invoice_digest_matches and observed.signature_profile==REHASHED
         # No current credential getter may supply this separately bound sample.
         assert cert.fingerprint(hashes.SHA256()).hex()==value.compliance_certificate_sha256
         encoded=root.xpath("./cac:AdditionalDocumentReference[cbc:ID='QR']/cac:Attachment/cbc:EmbeddedDocumentBinaryObject",namespaces=ns)[0].text

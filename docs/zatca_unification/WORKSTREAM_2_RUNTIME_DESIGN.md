@@ -1,5 +1,13 @@
 # Native dispatch integration design — workstream2, active
 
+Local history integrity2026-12-02: captured audit V2 now retains source-counted
+computed application-hash and ECDSA profile observations, checking all retained
+XML candidates and excluding duplicate page boundaries. V1 reports remain readable
+without retroactive crypto claims; explicit restart performs the added checks.
+The exact old hash stylesheet is shared with the writer, without changing output
+or signing. This is mathematical evidence, not XAdES/SDK/CA/cutover acceptance:
+[LOCAL_HISTORY_INTEGRITY.md](LOCAL_HISTORY_INTEGRITY.md).
+
 Historical native material2026-12-02: the key/identity registry now recognizes
 inactive renewed candidates and superseded renewed epochs through either native
 lineage locator. Unmarked material copies cannot obtain legacy admission merely

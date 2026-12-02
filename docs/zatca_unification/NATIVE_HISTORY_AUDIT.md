@@ -105,3 +105,12 @@ Full physical/archived/unattributed/rotated-owner census, stable credential rene
 legacy worker drain, safe activation and whole canonical runtime qualification
 remain workstream2 tasks. This service does not close that workstream or qualify
 installation, actual QR/signing/SDK, real ERP15/16 or live/dummy-company rollout.
+
+## Local integrity observations,2026-12-02
+
+New checkpoints additionally retain the computed application-digest and ECDSA
+observations described in [LOCAL_HISTORY_INTEGRITY.md](LOCAL_HISTORY_INTEGRITY.md).
+The original declaration/link result meanings and all current ACL/capture bounds
+remain. V1 checkpoints replay/resume without these claims; explicit restart begins
+a V2 report. This does not establish full XMLDSig/XAdES/SDK/CA trust or authorize
+legacy activation, counter changes or an authority call.

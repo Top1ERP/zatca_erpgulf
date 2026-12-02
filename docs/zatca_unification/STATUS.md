@@ -2,6 +2,55 @@
 
 ## Current: workstream2 in progress
 
+Retained legacy audits now add computed application-hash and local ECDSA
+observations. Every fresh source/all retained XML candidates are checked once;
+matching declared PIH links do not conceal changed-body or signature problems.
+New authenticated V2 checkpoints retain these counters. V1 reports replay/resume
+without retroactive checks; only explicit restart creates V2. The existing hash
+stylesheet was extracted verbatim into a shared light module, without changing
+hash/signature/financial output. Saved display aggregates the observations in
+Arabic/English and grants no acceptance, trust, activation or cutover:
+[LOCAL_HISTORY_INTEGRITY.md](LOCAL_HISTORY_INTEGRITY.md).
+
+Final qualification:400 focused local cases across14 suites in1.57s;1163 private
+SQL cases across39 suites in197.69s;fixed81 issuer-binding profile20,751 cases in
+119.89s;36 saved-history Desk VM cases. Logs:
+`/tmp/zatca-axis2-integrity-audit-local-release.log`,
+`/tmp/zatca-axis2-integrity-audit-private-release.log`,
+`/tmp/zatca-axis2-integrity-audit-contract81.log`,
+`/tmp/zatca-axis2-integrity-audit-ui.log`.
+The selections overlap; counts are not additive unique-case totals. Exact parent/
+current stylesheet byte equality is recorded in
+`/tmp/zatca-axis2-integrity-audit-stylesheet-parity.log`.
+
+New29 local cases cover mathematical profiles, changed body versus declared-hash
+signature, excluded nodes/unsafe input, versioned checkpoint continuation/all-copy
+coverage, V1 replay/restart, invalid V2 counts/profile and actual Arabic summary
+rendering. One new private case retains a genuine sealed V1 report and proves
+read-only replay/explicit restart. Existing private tampered-history cases expose
+integrity problems despite matched declared links; the pending-Compliance signer
+cases feed their actual signed documents into the new observer. Focused48 local/
+47 private runs overlap the final selections. The final400 local run additionally
+uses the actual Arabic catalog for the aggregate.
+
+The first39-suite private run had1162 passes/one failure: an existing renewal
+preflight test selected `renewals()[0]` without ordering after cancelling a prior
+flow. It now selects the exact pending renewal ID throughout that test module;
+no application guard was relaxed. The entire39-suite selection then passed.
+An early local parser test also led to static exception-context isolation in the
+new observer. The new suite was added to the explicit allowlist before running;
+the compulsory guard correctly refused its initial unlisted invocation.
+
+Manifest268 local/107 private suites, not run in full. No new schema, DocType,
+encryption domain or golden reference. V2 is an authenticated header extension;
+old header/payload custody stays readable. Original financial24091/117/32 remains
+unchanged. This is not a full XMLDSig/XAdES/QR/CA/revocation/SDK validator, remote
+acceptance or an installed ERP15/16/GL/File/PDF/dummy-company rehearsal. Tests use
+synthetic CA/framework/XML/receipt inputs and fixture-owned Unix-only SQL, with
+all HTTP intercepted/denied. No live source/site/service/configuration/credential
+or authority API was changed. Complete legacy continuity/activation, fleet,
+publication and whole-runtime adoption remain open. Workstream2 stays active.
+
 Historical renewed material now stays registered before activation and after
 supersession. The former active/initial-header-only lookup missed those keys;
 the corrected negative guard recognizes either retained native lineage locator.

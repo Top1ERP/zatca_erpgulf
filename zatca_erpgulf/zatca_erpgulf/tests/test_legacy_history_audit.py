@@ -2,6 +2,7 @@
 
 from types import SimpleNamespace
 from datetime import datetime
+import json
 
 import pytest
 
@@ -117,3 +118,62 @@ def test_changed_head_requires_explicit_restart_of_the_checkpoint(ledger, monkey
     with pytest.raises(ChainRegistrationError, match='audit_head_changed'): audit.audit_capture(c.store)
     fresh = audit.audit_capture(c.store, restart=True)
     assert fresh.audit_id != old.audit_id and fresh.checked_sources == '1'
+
+
+def reseal(c, state):
+    encoded = encode_record_header(state)
+    c.stored.update(header=encoded.decode(), ciphertext=c.store.owner.cipher.seal(
+        c.store.review_id, 'legacy-history-audit', encoded, audit.PAYLOAD))
+
+
+def test_crypto_counters_resume_without_recounting_the_boundary_or_trusting_a_first_copy(ledger, monkeypatch):
+    c = ledger
+    monkeypatch.setattr(audit, 'MAX_AUDIT_PAGES', 1)
+    for record in c.pages[ONE][1].records:
+        if record['source']['icv'] == '2':
+            record['files'].append(dict(file_id='SECOND-COPY', xml=b'TAMPERED'))
+    observed = []
+    def inspect(content):
+        observed.append(content)
+        return SimpleNamespace(invoice_digest_matches=content != b'TAMPERED',
+            signature_profile=audit.REHASHED if content == b'3' else audit.UNVERIFIED if content == b'TAMPERED' else 'ECDSA_PREHASHED_SHA256')
+    monkeypatch.setattr(audit, 'inspect_local_integrity', inspect)
+    first = audit.audit_capture(c.store)
+    assert first.crypto_checked_sources == '1' and first.crypto_rehashed_signatures == '1'
+    result = audit.audit_capture(c.store)
+    assert result.crypto_checked_sources == '3' and result.crypto_hash_mismatches == '1'
+    assert result.crypto_unverified_signatures == '1' and result.crypto_unavailable_sources == '0'
+    assert observed == [b'3', b'1', b'2', b'TAMPERED']
+
+
+@pytest.mark.parametrize('partial', [False, True])
+def test_old_v1_checkpoint_remains_declaration_only_until_explicit_restart(ledger, monkeypatch, partial):
+    c = ledger
+    if partial:
+        monkeypatch.setattr(audit, 'MAX_AUDIT_PAGES', 1)
+    old = audit.audit_capture(c.store)
+    state = json.loads(c.stored['header'])
+    reseal(c, {key: value for key, value in state.items() if key in audit.FIELDS})
+    prior = audit.audit_capture(c.store)
+    assert prior.audit_id == old.audit_id and prior.crypto_profile is None and prior.crypto_checked_sources is None
+    assert set(json.loads(c.stored['header'])) == audit.FIELDS
+    restarted = audit.audit_capture(c.store, restart=True)
+    assert restarted.audit_id != old.audit_id and restarted.crypto_profile == audit.PROFILE
+    assert restarted.crypto_checked_sources == restarted.checked_sources
+
+
+@pytest.mark.parametrize('fault', ['profile', 'count', 'overcount', 'partial'])
+@pytest.mark.parametrize('restart', [False, True])
+def test_authenticated_partial_or_contradictory_crypto_checkpoint_cannot_be_replayed_or_reset(ledger, fault, restart):
+    c = ledger
+    audit.audit_capture(c.store)
+    state = json.loads(c.stored['header'])
+    if fault == 'profile': state['crypto_profile'] = 'OTHER'
+    elif fault == 'count': state['crypto_checked_sources'] = '2'
+    elif fault == 'overcount': state['crypto_unavailable_sources'] = '4'
+    else: del state['crypto_unavailable_sources']
+    reseal(c, state)
+    writes = len(c.writes)
+    with pytest.raises(ChainRegistrationError):
+        audit.audit_capture(c.store, restart=restart)
+    assert len(c.writes) == writes

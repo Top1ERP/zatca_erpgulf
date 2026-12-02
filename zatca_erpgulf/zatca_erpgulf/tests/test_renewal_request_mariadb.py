@@ -70,6 +70,14 @@ def before_pause_original(t, *args, **options):
     return values
 
 
+def current_renewal(t):
+    # Cancellation followed by another preparation leaves immutable history.
+    # SQL row order does not identify which flow this operation is inspecting.
+    rows = [row for row in t.renewals() if row['record_id'] == t.pending.record_id]
+    assert len(rows) == 1
+    return rows[0]
+
+
 @pytest.mark.parametrize('target', ['company', 'device'], indirect=True)
 @pytest.mark.parametrize('status,state', [(200, 'RENEWAL_FINAL_READY'), (428, 'RENEWAL_CCSID_READY')])
 def test_native_request_commits_before_one_patch_and_preserves_all_active_material(coordinated, status, state):
@@ -104,7 +112,7 @@ def test_open_old_delivery_refuses_root_reservation_and_http(coordinated, mode):
     with pytest.raises(NativeRenewalError):
         t.run()
     assert t.database.commits == commits and not t.sent
-    assert t.renewals()[0]['renewal_attempt'] is None
+    assert current_renewal(t)['renewal_attempt'] is None
 
 
 def test_accepted_linked_correction_closes_old_rejection_before_request(coordinated):
@@ -142,7 +150,7 @@ def test_preflight_changes_preserve_one_unknown_request_without_http(coordinated
     with pytest.raises(NativeRenewalError):
         t.run()
     assert not t.sent and t.exchange.call_count == 0
-    assert t.renewals()[0]['state'] == 'RENEWAL_PENDING'
+    assert current_renewal(t)['state'] == 'RENEWAL_PENDING'
 
 
 def test_timeout_never_grants_another_request_even_with_new_otp(coordinated):
@@ -164,12 +172,12 @@ def test_negative_receipt_is_retained_before_admission_and_cannot_be_sent_again(
     with pytest.raises(NativeRenewalError):
         t.run()
     t.exchange.assert_called_once()
-    assert t.renewals()[0]['state'] == 'RENEWAL_RESPONSE'
+    assert current_renewal(t)['state'] == 'RENEWAL_RESPONSE'
     with pytest.raises(NativeRenewalError):
         t.run()
     t.exchange.assert_called_once()
     with owned_worker_transaction(t.runtime) as owner:
-        value = RenewalExchangeStore(owner).open_attempt(t.renewals()[0]['renewal_attempt'])
+        value = RenewalExchangeStore(owner).open_attempt(current_renewal(t)['renewal_attempt'])
         assert value[2]['http_status'] == status and value[3] == b'{"errors":[]}'
 
 
@@ -183,7 +191,7 @@ def test_late_permission_revocation_does_not_discard_exact_response(coordinated)
     t.exchange.side_effect = revoke
     with pytest.raises(NativeRenewalError):
         t.run()
-    assert len(t.sent) == 1 and t.renewals()[0]['state'] == 'RENEWAL_RESPONSE'
+    assert len(t.sent) == 1 and current_renewal(t)['state'] == 'RENEWAL_RESPONSE'
     t.runtime.has_permission = lambda dt, operation, *, doc, user, raise_exception=True: True
     try:
         result = t.run()
@@ -236,7 +244,7 @@ def test_invalid_saved_otp_never_reserves_a_request(coordinated, otp):
     with pytest.raises(NativeRenewalError) as caught:
         t.run()
     assert caught.value.code == 'renewal_request_otp_required'
-    assert not t.sent and t.renewals()[0]['renewal_attempt'] is None
+    assert not t.sent and current_renewal(t)['renewal_attempt'] is None
 
 
 def test_second_operator_during_http_observes_unknown_reservation_and_cannot_send(coordinated):
@@ -267,10 +275,10 @@ def test_late_head_drift_keeps_response_but_refuses_candidate_admission(coordina
     t.exchange.side_effect = changed
     with pytest.raises(NativeRenewalError):
         t.run()
-    assert len(t.sent) == 1 and t.renewals()[0]['state'] == 'RENEWAL_RESPONSE'
-    assert t.renewals()[0]['candidate_epoch_id'] is None
+    assert len(t.sent) == 1 and current_renewal(t)['state'] == 'RENEWAL_RESPONSE'
+    assert current_renewal(t)['candidate_epoch_id'] is None
     with owned_worker_transaction(t.runtime) as owner:
-        _header, _body, receipt, raw = RenewalExchangeStore(owner).open_attempt(t.renewals()[0]['renewal_attempt'])
+        _header, _body, receipt, raw = RenewalExchangeStore(owner).open_attempt(current_renewal(t)['renewal_attempt'])
         assert receipt['http_status'] == 428 and raw == captured[0]
 
 
@@ -304,4 +312,4 @@ def test_preflight_reopens_delivery_evidence_instead_of_reusing_previous_report(
     monkeypatch.setattr(request, '_preflight', changed)
     with pytest.raises(NativeRenewalError):
         t.run()
-    assert t.renewals()[0]['state'] == 'RENEWAL_PENDING' and not t.sent
+    assert current_renewal(t)['state'] == 'RENEWAL_PENDING' and not t.sent

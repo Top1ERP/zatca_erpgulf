@@ -8,12 +8,13 @@ authenticated checkpoint in the caller's owned transaction.
 from dataclasses import dataclass
 from datetime import datetime
 
-from .artifact_evidence import inspect_invoice_artifact
+from .artifact_evidence import inspect_invoice_artifact, ArtifactEvidenceError
 from .certificate_evidence import inspect_embedded_certificate
 from .dispatch_record_codec import encode_record_header, decode_record_header, _identifier, MAX_PAYLOAD_BYTES
 from .dispatch_store import _counter, _fingerprint
 from .invoice_xml_core import INITIAL_PREVIOUS_HASH
 from .legacy_history_capture import _sha
+from .local_integrity_evidence import inspect_local_integrity, PROFILE, REHASHED, UNVERIFIED
 
 
 MAX_AUDIT_PAGES = 8
@@ -24,6 +25,9 @@ FIELDS = {'audit_id', 'review_id', 'review_sha256', 'capture_head_sha256', 'next
     'unresolved_sources', 'broken_links', 'rotated_sources', 'genesis_match', 'boundary_source', 'boundary_observed',
     'boundary_xml_1', 'boundary_xml_2', 'boundary_xml_3', 'boundary_xml_4', 'traversal_complete', 'revision',
     'last_checked_by', 'checked_at_utc'}
+CRYPTO_COUNTS = ('crypto_checked_sources', 'crypto_hash_mismatches', 'crypto_unverified_signatures',
+    'crypto_rehashed_signatures', 'crypto_unavailable_sources')
+V2_FIELDS = FIELDS | {'crypto_profile', *CRYPTO_COUNTS}
 
 
 @dataclass(frozen=True, repr=False)
@@ -41,6 +45,12 @@ class HistoryAuditResult:
     rotated_sources: str
     genesis_match: bool | None
     checked_at_utc: str
+    crypto_profile: str | None = None
+    crypto_checked_sources: str | None = None
+    crypto_hash_mismatches: str | None = None
+    crypto_unverified_signatures: str | None = None
+    crypto_rehashed_signatures: str | None = None
+    crypto_unavailable_sources: str | None = None
 
 
 def _source_sha(source):
@@ -60,8 +70,9 @@ def _hints_match(expected, record):
 
 
 def _validate(state, store):
-    if set(state) != FIELDS:
+    if set(state) not in (FIELDS, V2_FIELDS):
         store.fail('audit_header')
+    _validate_crypto(state, store)
     _identifier(state['audit_id'])
     from .legacy_history_capture_codec import _name
     _name(state['last_checked_by'])
@@ -105,6 +116,19 @@ def _validate(state, store):
         store.fail('audit_coverage')
 
 
+def _validate_crypto(state, store):
+    if set(state) == FIELDS:
+        return  # Authenticated old checkpoints remain declaration-only reports.
+    if set(state) != V2_FIELDS or state['crypto_profile'] != PROFILE:
+        store.fail('audit_crypto_profile')
+    _counter(state['checked_sources'], zero=True)
+    for field in CRYPTO_COUNTS:
+        _counter(state[field], zero=True)
+    if (state['crypto_checked_sources'] != state['checked_sources']
+            or any(int(state[key]) > int(state['crypto_checked_sources']) for key in CRYPTO_COUNTS[1:])):
+        store.fail('audit_crypto_counts')
+
+
 def _initial(store):
     from uuid import uuid4
     state = dict(audit_id=str(uuid4()), review_id=store.review_id, review_sha256=store.review_sha,
@@ -116,7 +140,30 @@ def _initial(store):
         boundary_source=None, boundary_observed=None, boundary_xml_1=None, boundary_xml_2=None,
         boundary_xml_3=None, boundary_xml_4=None, traversal_complete=False, revision=0,
         last_checked_by=store.owner.actor, checked_at_utc=None)
+    state.update(crypto_profile=PROFILE, **{key: '0' for key in CRYPTO_COUNTS})
     return state
+
+
+def _observe_crypto(state, fresh):
+    if set(state) == FIELDS:
+        return
+    for record in fresh:
+        state['crypto_checked_sources'] = str(int(state['crypto_checked_sources']) + 1)
+        evidence, unavailable = [], not record['observed'] or not record['files']
+        # Check every retained candidate, not an arbitrary first copy. One
+        # source can have more than one problem; these counters may overlap.
+        if record['observed']:
+            for file in record['files']:
+                try:
+                    evidence.append(inspect_local_integrity(file['xml']))
+                except ArtifactEvidenceError:
+                    unavailable = True
+        flags = dict(crypto_hash_mismatches=any(not item.invoice_digest_matches for item in evidence),
+            crypto_unverified_signatures=any(item.signature_profile == UNVERIFIED for item in evidence),
+            crypto_rehashed_signatures=any(item.signature_profile == REHASHED for item in evidence),
+            crypto_unavailable_sources=unavailable)
+        for key, present in flags.items():
+            state[key] = str(int(state[key]) + int(present))
 
 
 def _check_page(store, state, header, contents):
@@ -190,6 +237,7 @@ def _check_page(store, state, header, contents):
         unresolved_sources=str(int(state['unresolved_sources'])+unresolved),
         broken_links=str(int(state['broken_links'])+broken), rotated_sources=str(int(state['rotated_sources'])+rotated),
         traversal_complete=header['page_number'] == 1)
+    _observe_crypto(state, fresh)
     hint = (None, None, []) if not boundary else _hint(boundary[0])
     state['boundary_source'], state['boundary_observed'] = hint[:2]
     for index in range(1, 5):
@@ -203,7 +251,8 @@ def _result(store, state, reused):
     return HistoryAuditResult(state['audit_id'], state['traversal_complete'], reused, state['checked_pages'],
         state['checked_sources'], state['next_number'], exhausted,
         str(int(store.review['icv'])-int(store.head['known_positions'])), state['unresolved_sources'],
-        state['broken_links'], state['rotated_sources'], state['genesis_match'], state['checked_at_utc'])
+        state['broken_links'], state['rotated_sources'], state['genesis_match'], state['checked_at_utc'],
+        **{key: state.get(key) for key in ('crypto_profile', *CRYPTO_COUNTS)})
 
 
 def audit_capture(store, *, restart=False):
@@ -243,8 +292,9 @@ def audit_capture(store, *, restart=False):
         # capture head is allowed only for that explicit fresh-audit operation.
         if restart:
             prior = state.copy(); prior['capture_head_sha256'] = _sha(encode_record_header(store.head))
-            if prior['review_id'] != store.review_id or prior['review_sha256'] != store.review_sha or set(prior) != FIELDS:
+            if prior['review_id'] != store.review_id or prior['review_sha256'] != store.review_sha or set(prior) not in (FIELDS, V2_FIELDS):
                 store.fail('audit_review')
+            _validate_crypto(prior, store)
             state = _initial(store)
         else:
             _validate(state, store)

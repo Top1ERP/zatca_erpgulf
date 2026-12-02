@@ -72,8 +72,28 @@ def test_all_operator_texts_have_arabic_entries():
     with (root / 'translations/ar.csv').open(newline='', encoding='utf-8') as file:
         catalog = {row[0]: row[1] for row in csv.reader(file) if len(row) > 1}
     values = [actions.REVIEW, actions.CAPTURED, actions.EXHAUSTED, actions.AUDITED, actions.COMPLETE,
-        actions.CONTINUE, actions.SAVED, actions.GENESIS, 'Unknown', 'Yes', 'No', 'Saved History Review',
+        actions.CONTINUE, actions.SAVED, actions.GENESIS, actions.INTEGRITY, 'Unknown', 'Yes', 'No', 'Saved History Review',
         'Capture Next History Page', 'Audit Captured History', 'Restart Captured History Audit',
         'Restart the local audit from the current captured head? The saved checkpoint will be replaced; captured pages remain retained. Nothing will be sent to ZATCA.']
     for text in values:
         assert text in catalog and any('\u0600' <= letter <= '\u06ff' for letter in catalog[text])
+
+
+@pytest.mark.parametrize('translated', [False, True])
+def test_new_integrity_counts_are_aggregated_without_turning_into_an_activation_grant(monkeypatch, translated):
+    from zatca_erpgulf.zatca_erpgulf.local_integrity_evidence import PROFILE
+    monkeypatch.setattr(actions, '_saved_arguments', lambda *args, **kwargs: ({}, False))
+    audit = HistoryAuditResult('AUDIT', True, False, '2', '4', 0, True, '0', '0', '0', '0', True,
+        '2026-12-02T12:00:00.000000', crypto_profile=PROFILE, crypto_checked_sources='4',
+        crypto_hash_mismatches='1', crypto_unverified_signatures='2', crypto_rehashed_signatures='3', crypto_unavailable_sources='1')
+    monkeypatch.setattr(actions, 'review_legacy_registration', Mock(return_value=LegacyRegistrationReview('REVIEW', '4', True, audit=audit)))
+    root = Path(__file__).resolve().parents[2]
+    with (root / 'translations/ar.csv').open(newline='', encoding='utf-8') as file:
+        catalog = {row[0]: row[1] for row in csv.reader(file) if len(row) > 1}
+    translate = (lambda text: catalog.get(text, text)) if translated else str
+    result = actions.run_saved_history_action('REVIEW', 'audit', runtime=object(), translate=translate)
+    if translated:
+        assert any('\u0600' <= character <= '\u06ff' for character in result['message'])
+        assert '{0}' not in result['message']
+    assert translate(actions.INTEGRITY).format('4', '1', '2', '3', '1') in result['message']
+    assert result['status'] == 'AUDITED' and 'accepted' not in result and 'active' not in result

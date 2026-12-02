@@ -1,6 +1,7 @@
 """Full captured-ledger checkpoint/coverage on fixture-owned private SQL only."""
 
 import os
+import json
 from unittest.mock import Mock
 from uuid import uuid4
 
@@ -10,6 +11,8 @@ import pytest
 from zatca_erpgulf.zatca_erpgulf import legacy_history_audit as audit
 from zatca_erpgulf.zatca_erpgulf import native_registration as registration
 from zatca_erpgulf.zatca_erpgulf.artifact_evidence import NS
+from zatca_erpgulf.zatca_erpgulf.dispatch_record_codec import encode_record_header
+from zatca_erpgulf.zatca_erpgulf.worker_transaction import owned_worker_transaction
 from zatca_erpgulf.zatca_erpgulf.tests.test_legacy_history_capture_mariadb import capturing
 from zatca_erpgulf.zatca_erpgulf.tests.test_native_registration_mariadb import (
     legacy, boundary, materials, isolated_server, connections, tables,
@@ -37,12 +40,42 @@ def test_full_walk_authenticates_all_pages_and_does_not_grant_activation(capturi
     assert result.traversal_complete and result.capture_exhausted and result.checked_pages == '2' and result.checked_sources == '3'
     assert result.missing_positions == result.unresolved_sources == result.broken_links == result.rotated_sources == '0'
     assert result.genesis_match is True and not hasattr(result, 'accepted')
+    # These deliberately modified declaration fixtures are not valid signed
+    # bodies. Link equality alone must not erase the new integrity observations.
+    assert result.crypto_profile == audit.PROFILE and result.crypto_checked_sources == '3'
+    assert int(result.crypto_hash_mismatches) > 0 and int(result.crypto_unverified_signatures) > 0
     assert t.database.commits == before+1
     replay = run_audit(t)
     assert replay.reused and replay.audit_id == result.audit_id and t.database.commits == before+1
     assert replay.checked_at_utc == result.checked_at_utc and result.checked_at_utc
     assert t.runtime.get_doc(t.counter.doctype, t.counter.name).last_issued_icv == '3'
     t.b.request.assert_not_called()
+
+
+def test_real_saved_v1_report_replays_without_crypto_claims_and_upgrades_only_on_restart(capturing):
+    t = capturing
+    finish_capture(t)
+    current = run_audit(t)
+    pages = t.pages()
+    with owned_worker_transaction(t.runtime) as owner:
+        row = owner.database.sql('SELECT legacy_audit_header,legacy_audit_ciphertext FROM `tabZATCA Issuing Chain` '
+            'WHERE name=%s FOR UPDATE NOWAIT', (t.review_id,), as_dict=True)[0]
+        encoded = row['legacy_audit_header'].encode()
+        assert owner.cipher.open(t.review_id, 'legacy-history-audit', encoded, row['legacy_audit_ciphertext']) == audit.PAYLOAD
+        header = {key: value for key, value in json.loads(encoded).items() if key in audit.FIELDS}
+        encoded = encode_record_header(header)
+        ciphertext = owner.cipher.seal(t.review_id, 'legacy-history-audit', encoded, audit.PAYLOAD)
+        owner.database.sql('UPDATE `tabZATCA Issuing Chain` SET legacy_audit_header=%s,legacy_audit_ciphertext=%s '
+            'WHERE name=%s', (encoded.decode(), ciphertext, t.review_id))
+        owner.commit()
+    before = t.database.commits
+    previous = run_audit(t)
+    assert previous.reused and previous.audit_id == current.audit_id and previous.crypto_profile is None
+    assert previous.crypto_checked_sources is None and t.database.commits == before
+    fresh = run_audit(t, history_audit_restart=True)
+    assert fresh.audit_id != current.audit_id and fresh.crypto_profile == audit.PROFILE
+    assert fresh.crypto_checked_sources == '3' and t.pages() == pages
+    assert t.runtime.get_doc(t.counter.doctype, t.counter.name).last_issued_icv == '27'
 
 
 def test_segments_resume_after_a_process_stop_without_recounting_the_boundary(capturing, monkeypatch):

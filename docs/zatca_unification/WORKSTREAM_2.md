@@ -31,6 +31,13 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Captured history audits now add computed application-digest and local ECDSA
+observations. Matching declared PIH links no longer imply unperformed integrity
+checks. V2 checkpoints retain these counters, while authenticated V1 reports
+remain declaration-only until explicit restart. No signature algorithm, financial
+output, activation grant or authority call changes:
+[LOCAL_HISTORY_INTEGRITY.md](LOCAL_HISTORY_INTEGRITY.md).
+
 Historical renewed material now stays registered even before activation or
 after a later renewal supersedes it. Existing form/legacy production guards
 refuse an unmarked copy; inactive flat legacy proposals keep their classification.

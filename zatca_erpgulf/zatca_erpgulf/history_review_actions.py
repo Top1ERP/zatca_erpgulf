@@ -27,6 +27,7 @@ COMPLETE = 'The captured-ledger traversal is complete. This is a local evidence 
 CONTINUE = 'The audit checkpoint was saved. Continue explicitly to check the remaining pages.'
 SAVED = 'This is the saved report from {0} UTC. Restart the audit explicitly for a fresh check.'
 GENESIS = 'Initial PIH match: {0}.'
+INTEGRITY = 'Local integrity observations: {0} sources checked; {1} invoice-hash mismatches; {2} unverified signatures; {3} signatures using the legacy rehash profile; {4} sources without complete integrity evidence. These observations do not establish ZATCA compliance or certificate trust.'
 
 
 class HistoryReviewActionError(RuntimeError):
@@ -112,6 +113,9 @@ def run_saved_history_action(review_id, operation, *, runtime, translate):
         audit.unresolved_sources, audit.broken_links, audit.rotated_sources)]
     value = 'Unknown' if audit.genesis_match is None else 'Yes' if audit.genesis_match else 'No'
     parts.append(translate(GENESIS).format(translate(value)))
+    if getattr(audit, 'crypto_profile', None) is not None:
+        parts.append(translate(INTEGRITY).format(audit.crypto_checked_sources, audit.crypto_hash_mismatches,
+            audit.crypto_unverified_signatures, audit.crypto_rehashed_signatures, audit.crypto_unavailable_sources))
     parts.append(translate(COMPLETE if audit.traversal_complete else CONTINUE))
     if audit.reused:
         parts.append(translate(SAVED).format(audit.checked_at_utc))

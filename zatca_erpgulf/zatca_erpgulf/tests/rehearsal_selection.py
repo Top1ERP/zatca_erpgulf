@@ -1,6 +1,7 @@
 """Explicit reviewed test selection; no runtime/site discovery or broad pytest."""
 
 LOCAL_SUITES = (
+    "local_integrity_evidence",
     "renewal_activation",
     "renewal_operations",
     "renewal_followup",
