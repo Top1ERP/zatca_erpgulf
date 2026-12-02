@@ -136,3 +136,34 @@ def test_an_inactive_flat_legacy_proposal_does_not_claim_native_material(ready):
         with t.connection.cursor() as cursor:
             cursor.execute('DELETE FROM `tabZATCA Issuing Chain` WHERE name=%s', (identifier,))
         t.connection.commit()
+
+
+@pytest.mark.parametrize('copy_owner', [False, True])
+@pytest.mark.parametrize('rollout', [0, 1])
+def test_native_current_or_copied_historical_owner_cannot_enter_legacy_seeding(registry_epoch, monkeypatch, copy_owner, rollout):
+    from zatca_erpgulf.zatca_erpgulf import icv
+    t = registry_epoch
+    name = 'SYNTHETIC-COPIED-SEED-' + str(uuid4()) if copy_owner else t.b.company.name
+    if copy_owner:
+        with t.connection.cursor() as cursor:
+            cursor.execute('INSERT INTO `tabCompany` (name,custom_private_key) VALUES (%s,%s)',
+                (name, t.copied_values['custom_private_key']))
+        t.connection.commit()
+    t.runtime.conf['zatca_native_dispatch'] = rollout
+    monkeypatch.setattr(icv, 'frappe', t.runtime)
+    monkeypatch.setattr(icv, '_', str)
+    def fail(message, *, exc):
+        raise exc
+    t.runtime.throw = fail
+    before = t.database.sql('SELECT COUNT(*) AS n FROM `tabZATCA ICV Counter`', as_dict=True)[0]['n']
+    try:
+        with pytest.raises(icv.LegacyCounterError) as caught:
+            icv.seed_company_counter(name, 200)
+        assert caught.value.code == 'legacy_icv_native_seed'
+        assert t.database.sql('SELECT COUNT(*) AS n FROM `tabZATCA ICV Counter`', as_dict=True)[0]['n'] == before
+        t.b.request.assert_not_called()
+    finally:
+        if copy_owner:
+            with t.connection.cursor() as cursor:
+                cursor.execute('DELETE FROM `tabCompany` WHERE name=%s', (name,))
+            t.connection.commit()

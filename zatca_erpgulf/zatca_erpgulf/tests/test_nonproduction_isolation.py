@@ -86,7 +86,7 @@ def isolated(monkeypatch, tmp_path):
         db=SimpleNamespace(
             exists=Mock(return_value=True), get_value=Mock(return_value=company.name),
             set_value=Mock(), commit=Mock(),
-            sql=Mock(return_value=[SimpleNamespace(last_issued_icv=2)]),
+            sql=Mock(return_value=[SimpleNamespace(last_issued_icv=2, active=1)]),
         ),
         get_meta=Mock(return_value=SimpleNamespace(has_field=lambda *args, **kwargs: True)),
         get_installed_apps=Mock(return_value=[]), get_all=Mock(return_value=[]),

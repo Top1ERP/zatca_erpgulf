@@ -7,6 +7,64 @@ import frappe
 from .issuing_reads import read_issuing_doc
 from frappe import _
 from frappe.utils import now_datetime, cint
+from .issuing_attempt import IssuingAttemptError
+
+
+COUNTER_REVIEW = 'The selected ZATCA ICV counter is inactive or could not be verified. No new ICV was allocated and no counter was seeded. Review the issuing unit before continuing.'
+NATIVE_SEED_REVIEW = 'These saved ZATCA credentials or their owner are registered in native issuance custody. Legacy counter seeding is not allowed. Existing counters and issuance history were preserved.'
+
+
+class LegacyCounterError(IssuingAttemptError):
+	def __init__(self, code, message=COUNTER_REVIEW):
+		super().__init__(code)
+		self.template = message
+		self.args = (message,)
+
+
+def _counter_review(code, message=COUNTER_REVIEW):
+	# Static English diagnostics; translate only the one operator message.
+	error = LegacyCounterError(code, message)
+	try:
+		frappe.log_error(title='ZATCA legacy ICV counter review', message=code)
+		error.diagnostic_logged = True
+	except Exception:
+		pass
+	frappe.throw(_(message), exc=error)
+	raise error
+
+
+def _locked_counter(name):
+	"""Read active state and value under the same allocation/seeding lock.
+
+	The caller owns its existing transaction. No commit, rollback, row creation
+	or reactivation happens here. A missing active value is not an active row.
+	"""
+	failed = False
+	try:
+		rows = frappe.db.sql('select last_issued_icv, active from `tabZATCA ICV Counter` '
+			'where name=%s for update', (name,), as_dict=True)
+	except Exception:
+		failed = True
+	if failed:
+		_counter_review('legacy_icv_counter_storage')
+	if len(rows) != 1:
+		_counter_review('legacy_icv_counter_missing')
+	row = rows[0]
+	getter = row.get if callable(getattr(row, 'get', None)) else lambda field: getattr(row, field, None)
+	active = getter('active')
+	if type(active) not in (int, str, bool) or active not in (1, '1', True):
+		_counter_review('legacy_icv_counter_inactive')
+	from .dispatch_store import _counter, DispatchStoreError
+	value = getter('last_issued_icv')
+	invalid = type(value) not in (int, str)
+	if not invalid:
+		try:
+			value = _counter(str(value), zero=True)
+		except DispatchStoreError:
+			invalid = True
+	if invalid:
+		_counter_review('legacy_icv_counter_value')
+	return value
 
 
 def _setting_for(doc):
@@ -84,6 +142,8 @@ def get_icv(doc, environment="Production", debug=False):
 
 	issuing_unit = _issuing_unit(doc, environment)
 	name = _get_or_create_counter(doc.company, issuing_unit, environment)
+	# Refuse an inactive/missing row before owner-pointer or source writes.
+	current = _locked_counter(name)
 	if environment == "Production":
 		setting = _setting_for(doc)
 		if setting and frappe.get_meta("ZATCA Multiple Setting").has_field("custom_zatca_icv_counter"):
@@ -91,12 +151,7 @@ def get_icv(doc, environment="Production", debug=False):
 		elif frappe.get_meta("Company").has_field("custom_zatca_icv_counter"):
 			frappe.db.set_value("Company", doc.company, "custom_zatca_icv_counter", name, update_modified=False)
 
-	# Lock the row so concurrent workers cannot receive the same ICV.
-	row = frappe.db.sql(
-		"select last_issued_icv from `tabZATCA ICV Counter` where name=%s for update",
-		(name,), as_dict=True,
-	)[0]
-	next_icv = cint(row.last_issued_icv) + 1
+	next_icv = cint(current) + 1
 	frappe.db.set_value("ZATCA ICV Counter", name, {
 		"last_issued_icv": next_icv,
 		"last_invoice": doc.name,
@@ -113,6 +168,21 @@ def get_icv(doc, environment="Production", debug=False):
 def seed_company_counter(company, last_icv):
 	"""One-time migration helper; never lowers an existing production counter."""
 	company_doc = frappe.get_doc("Company", company)
+	from .credential_material import NATIVE_OWNER_MARKER, CredentialConfigurationError
+	from .native_owner_registry import has_registered_native_material
+	# Native ownership survives rollout-off and credential copies. Refuse before
+	# even creating a parallel legacy counter or publishing its owner pointer.
+	native = company_doc.get(NATIVE_OWNER_MARKER) not in (None, '')
+	failed = False
+	if not native:
+		try:
+			native = has_registered_native_material(frappe, company_doc, environment=company_doc.get('custom_select'))
+		except CredentialConfigurationError:
+			failed = True
+	if failed:
+		_counter_review('legacy_icv_native_registry_review')
+	if native:
+		_counter_review('legacy_icv_native_seed', NATIVE_SEED_REVIEW)
 	class _Doc:
 		pass
 	doc = _Doc()
@@ -120,7 +190,9 @@ def seed_company_counter(company, last_icv):
 	doc.custom_zatca_pos_name = None
 	issuing_unit = _issuing_unit(doc, "Production")
 	name = _get_or_create_counter(company, issuing_unit, "Production")
-	current = cint(frappe.db.get_value("ZATCA ICV Counter", name, "last_issued_icv") or 0)
+	# A concurrent allocator cannot advance between this comparison and write.
+	# Seeding must never overwrite that already generated increase.
+	current = cint(_locked_counter(name))
 	if cint(last_icv) > current:
 		frappe.db.set_value("ZATCA ICV Counter", name, "last_issued_icv", cint(last_icv), update_modified=False)
 	if frappe.get_meta("Company").has_field("custom_zatca_icv_counter"):

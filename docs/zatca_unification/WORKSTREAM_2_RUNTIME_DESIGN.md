@@ -1,5 +1,13 @@
 # Native dispatch integration design — workstream2, active
 
+Legacy counter write admission2026-12-02: the actual allocator and seed helper
+now lock/check active state and exact position together, before their publication
+writes. Seeding cannot rewind a concurrent increase or create a parallel legacy
+counter for native/copy material. Two-connection stale-snapshot and seed/allocation
+cases qualify the declared InnoDB path; existing legacy commits/raw identity and
+whole-fleet/cutover acceptance remain separate:
+[LEGACY_COUNTER_WRITE_ADMISSION.md](LEGACY_COUNTER_WRITE_ADMISSION.md).
+
 Local history integrity2026-12-02: captured audit V2 now retains source-counted
 computed application-hash and ECDSA profile observations, checking all retained
 XML candidates and excluding duplicate page boundaries. V1 reports remain readable

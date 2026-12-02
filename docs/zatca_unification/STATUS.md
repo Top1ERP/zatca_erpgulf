@@ -2,6 +2,49 @@
 
 ## Current: workstream2 in progress
 
+Legacy counter allocation and seeding now share current active-state/value
+admission under their write lock, before owner/source publication. Inactive,
+missing/unknown or invalid-position rows hold instead of allocating/inferencing
+zero. Seeding no longer uses a stale unlocked read that could overwrite a newer
+increase. It also refuses native markers/registered material before creating a
+parallel legacy counter, including copied historical keys with rollout off:
+[LEGACY_COUNTER_WRITE_ADMISSION.md](LEGACY_COUNTER_WRITE_ADMISSION.md).
+
+Final qualification:566 local cases across22 explicit suites in2.71s;1182
+private SQL cases across40 suites in201.08s;fixed81 issuer-binding profile20,751
+cases in116.13s. Logs:
+`/tmp/zatca-axis2-counter-fence-local-release-final.log`,
+`/tmp/zatca-axis2-counter-fence-private-release-final.log`,
+`/tmp/zatca-axis2-counter-fence-contract81-final.log`.
+New45 local/19 private cases cover state/value refusal, exact large integers,
+Debug/recorded reads, stale snapshots, current native/historical-copy seeding and
+seed101 serialized with subsequent Sales/POS102/103. A final45-case catalog
+selection also passed in0.49s after adding the second Arabic key assertion:
+`/tmp/zatca-axis2-counter-fence-local-catalog-final.log`.
+
+Earlier518 focused local/15 private,44 local/56 private and562 local/1178 private/
+fixed81 selections overlap and precede the added native-owner seed guard. The
+first focused run's three failures were the new fixture's unpinned framework
+clock, corrected to an explicit synthetic clock. Two earlier valid counter mocks
+now explicitly declare active1, without changing financial/golden expectations.
+The final fixed81 selection was rerun after the complete source change.
+
+Manifest269 local/108 private suites, not run in full. No new schema, DocType,
+encryption format, signature algorithm, amount/XML arithmetic or golden reference.
+Original financial24091/117/32 remains unchanged. Current active ordinary inputs
+retain their values. New typed review messages translate in Arabic/English while
+static diagnostics remain English. There is no new UI asset or sleep/poll delay.
+
+SQL is fixture-owned Unix-only InnoDB; ERP masters/source/commit behavior and
+credential/XML/receipt inputs are synthetic, with all HTTP intercepted/denied.
+No working site/source/service/configuration/credential, real counter or invoice
+was operated and no authority API was called. This is not a trusted retirement,
+whole-fleet stop, legacy activation, installed ERP15/16/GL/File/PDF/SDK or actual
+dummy-company acceptance. Existing legacy raw-token identity/new-row policy and
+its earlier UUID/commit behavior remain separate; this guard does not authorize
+sending or repair them. Native ticket-based custody remains unchanged. Full
+legacy/fleet/publication/runtime closure is open. Workstream2 remains active.
+
 Retained legacy audits now add computed application-hash and local ECDSA
 observations. Every fresh source/all retained XML candidates are checked once;
 matching declared PIH links do not conceal changed-body or signature problems.

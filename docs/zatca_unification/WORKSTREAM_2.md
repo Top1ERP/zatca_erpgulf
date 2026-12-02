@@ -31,6 +31,14 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Legacy counter allocation/seeding now check current active state and exact
+position under their write lock. Seeding cannot overwrite a newer committed
+position hidden by a stale snapshot and cannot create a parallel counter for
+native ownership or a copied historical key. Debug/recorded reads and ordinary
+active numbers stay compatible. This is a prerequisite writer floor, not a
+retirement/activation/fleet grant:
+[LEGACY_COUNTER_WRITE_ADMISSION.md](LEGACY_COUNTER_WRITE_ADMISSION.md).
+
 Captured history audits now add computed application-digest and local ECDSA
 observations. Matching declared PIH links no longer imply unperformed integrity
 checks. V2 checkpoints retain these counters, while authenticated V1 reports

@@ -338,7 +338,7 @@ def test_first_counter_characterization_without_pih_initialization(isolated, doc
     doc, company, _, runtime, _ = isolated
     doc.doctype, doc.custom_zatca_icv = doctype, None
     company.custom_pih = before = synthetic_hash("configured-start")
-    runtime.db.sql.return_value = [SimpleNamespace(last_issued_icv=0)]
+    runtime.db.sql.return_value = [SimpleNamespace(last_issued_icv=0, active=1)]
     runtime.db.get_value.return_value = None
     assert icv.get_icv(doc, purpose) == "1" and company.custom_pih == before
     company.db_set.assert_not_called()
