@@ -10,7 +10,7 @@ import pytest
 from zatca_erpgulf.zatca_erpgulf import service_owned_record as records
 
 NAMES=('ZATCA Dispatch Control','ZATCA Issuing Chain','ZATCA Issuance','ZATCA Dispatch Attempt','ZATCA Onboarding Attempt',
-    'ZATCA Submission Intent','ZATCA Legacy History Page','ZATCA CSID Renewal','ZATCA EGS Unit')
+    'ZATCA Submission Intent','ZATCA Legacy History Page','ZATCA CSID Renewal','ZATCA EGS Unit','ZATCA Legacy Allocation Hold')
 ROOT=Path(__file__).resolve().parents[1]/'doctype'
 
 
@@ -73,6 +73,11 @@ def test_artifact_and_chain_slots_are_unique_independent_of_human_invoice_number
     observation = chain['legacy_unit_observation_id']
     assert observation['unique'] == 1 and observation['fieldtype'] == 'Data' and observation['read_only'] == 1
     assert observation['hidden'] == 1 and observation['no_copy'] == 1 and not observation.get('reqd')
+    reference = chain['legacy_allocation_hold_id']
+    assert reference['unique'] == 1 and reference['fieldtype'] == 'Data' and reference['no_copy'] == 1
+    held = {f['fieldname']:f for f in metadata('ZATCA Legacy Allocation Hold')['fields']}
+    assert all(held[key]['unique'] == 1 for key in ('record_id','review_id','active_owner_key'))
+    assert not held['active_owner_key'].get('reqd') and held['state_version']['default'] == '0'
     assert chain['epoch_number']['fieldtype'] == 'Int' and chain['epoch_number']['default'] == '0'
     unit = {f['fieldname']:f for f in metadata('ZATCA EGS Unit')['fields']}
     assert all(unit[field]['unique'] == 1 for field in ('record_id','owner_key','identity_key','initial_chain','initial_epoch_key'))

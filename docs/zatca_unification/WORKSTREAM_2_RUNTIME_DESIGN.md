@@ -1,5 +1,12 @@
 # Native dispatch integration design — workstream2, active
 
+Legacy allocator pause2026-12-02: a fixed owned internal operation now records
+pause/resume custody and its root locator atomically with active-state changes.
+It keeps the exact reviewed ICV/PIH, requires current counter-write permission,
+recovers lost acknowledgment and refuses missing evidence. It does not prove
+stopped wire calls/workers or grant native activation:
+[LEGACY_ALLOCATION_HOLD.md](LEGACY_ALLOCATION_HOLD.md).
+
 Legacy identity observation2026-12-02: a distinct inactive Unit origin and
 root-only observation locator retain the existing positive ICV/PIH and actual
 certificate identity through authenticated review supersession. This assigns

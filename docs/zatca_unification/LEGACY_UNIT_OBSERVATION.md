@@ -128,6 +128,12 @@ caller-supplied drained/approved flag as that capability. Repeated certificate
 import must continue the same ledger; a separately evidenced new Production
 CSID starts its own ICV1 epoch without modifying this historical observation.
 
+The next preparatory component now provides an owned reversible allocator pause
+at the unchanged current review, requiring an already saved Unit and retaining
+separate pause/resume proofs plus a root reference. It changes no position and
+is not a transport/fleet grant:
+[LEGACY_ALLOCATION_HOLD.md](LEGACY_ALLOCATION_HOLD.md).
+
 Installed ERPNext15/16, actual dummy-company, GL/File/PDF and pinned official SDK
 acceptance remain separate gates. There was no authority request, live-site
 change, service restart, counter reset, invoice repair or golden rebaseline.

@@ -2,6 +2,54 @@
 
 ## Current: workstream2 in progress
 
+Legacy allocation now has an owned internal pause/resume at an existing
+authenticated Unit/current-review head. Separate sealed pause/resume records
+and a persistent root reference commit atomically with the counter active bit.
+Position, tail, source/credential data and native selectors stay unchanged.
+Replay recovers uncertain acknowledgment; missing/partial custody holds instead
+of reconstructing or reactivating a counter. This controls allocation only and
+supplies no wire/fleet/drain/activation claim:
+[LEGACY_ALLOCATION_HOLD.md](LEGACY_ALLOCATION_HOLD.md).
+
+Final qualification:521 local cases across18 suites in2.33s;677 private SQL
+cases across26 suites in194.35s;fixed81 issuer-binding profile20,751 cases in
+118.46s. Logs:
+`/tmp/zatca-axis2-legacy-allocation-local-release.log`,
+`/tmp/zatca-axis2-legacy-allocation-private-release.log`,
+`/tmp/zatca-axis2-legacy-allocation-contract81.log`.
+New16 local/41 private cases cover format separation, positive exact large
+counters, Company/device/linked Sales/POS pause/resume/replay, lost acknowledgment,
+atomic rollback, missing or tampered reference/custody/state, current permissions,
+orphan inactive counters, competing physical counter locks, a fresh-review pause
+after resume, closed-proof authentication and missing closed-hold detection.
+Existing generic service-owned schema/controller checks now include the new
+DocType. Arabic catalog checks confirm every new metadata label/state key.
+
+Earlier140 local/37 private and142 private three-suite selections overlap.
+The first private run's12 failures came from the fixture's unpinned `icv._`,
+which reached the framework translation loader; the compulsory offline guard
+denied that access. The fixture now pins an explicit translation double. No
+application admission or offline boundary was weakened. Both final selections
+passed with the complete runtime change. The new JSON was then pretty-printed
+without changing its parsed metadata.
+
+Manifest271 local/110 private suites, not run in full. One service-owned DocType,
+one hidden nullable unique root-reference field and two cipher domains are added
+only in development source; no installed migration was performed. No financial,
+XML/signature/QR algorithm, golden reference, public RPC/form/hook/worker action
+or delay changes. Original financial24091/117/32 remains unchanged.
+
+Private qualification uses synthetic framework/CA/XML/master data and fixture-
+owned Unix-only InnoDB with HTTP/site initialization denied. Live HEAD remains
+56e27b97dd5b309205a09bfb2b05268e02632f12; its existing tooltip-only dirty file
+hash and customer-address source hash match the previous baseline. No working
+site/schema/configuration/service/credential/counter/invoice was changed and no
+authority API was called. This is not transport/worker/fleet drain, counter
+retirement, positive-seed legacy activation, installed ERP15/16/GL/File/PDF/SDK
+or actual dummy-company acceptance. Generic counter lifecycle protection,
+legacy delivery/unknown handling, complete legacy/fleet/publication/runtime
+closure remain open. Workstream2 stays active; workstream3 is not announced.
+
 Legacy logical identity can now be reserved from an unchanged saved review
 without inventing initial enrollment/Final-CSID custody. A separate authenticated
 legacy origin retains the first observed positive ICV/PIH, real certificate

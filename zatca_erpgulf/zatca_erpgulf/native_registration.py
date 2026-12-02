@@ -37,6 +37,7 @@ from .worker_transaction import WorkerTransactionError, owned_worker_transaction
 
 if TYPE_CHECKING:
     from .legacy_unit_store import LegacyUnitMapping
+    from .legacy_allocation_hold import AllocationHoldResult
 
 
 @dataclass(frozen=True, repr=False)
@@ -50,6 +51,7 @@ class LegacyRegistrationReview:
     capture: HistoryCaptureResult | None = None
     audit: HistoryAuditResult | None = None
     unit_mapping: 'LegacyUnitMapping | None' = None
+    allocation_hold: 'AllocationHoldResult | None' = None
 
 
 def _name(value):
@@ -100,7 +102,7 @@ def _require_current_issuer_records(runtime, owner, scope):
             raise ChainRegistrationError('registration_issuer_snapshot_changed')
 
 
-def _legacy_anchor(runtime, owner, source, counter_name):
+def _legacy_anchor(runtime, owner, source, counter_name, *, inspect_inactive=False):
     counter = _saved(runtime,'ZATCA ICV Counter',counter_name,owner.actor)
     # Lock order: routing Company/selected owner, counter, source, File, review.
     source = _saved(runtime,source.doctype,source.name,owner.actor)
@@ -110,7 +112,9 @@ def _legacy_anchor(runtime, owner, source, counter_name):
     expected = _counter_key(source.company,unit,'Production')
     if (counter_name != expected or counter.get('counter_key') != expected
             or counter.get('company') != source.company or counter.get('issuing_unit') != unit
-            or counter.get('environment') != 'Production' or counter.get('active') not in (1,'1')
+            or counter.get('environment') != 'Production'
+            or type(counter.get('active')) not in (int,str)
+            or counter.get('active') not in ((0,'0',1,'1') if inspect_inactive else (1,'1'))
             or counter.get('last_invoice_doctype') != source.doctype or counter.get('last_invoice') != source.name):
         raise ChainRegistrationError('registration_counter_binding')
     value = _icv(counter.get('last_issued_icv'))
@@ -133,7 +137,8 @@ def _legacy_anchor(runtime, owner, source, counter_name):
 def review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
                               runtime, translate, reason, expected_xml_sha256, supersedes_review_id=None,
                               history_review_id=None, history_page_after=None, history_capture=False,
-                              history_audit=False, history_audit_restart=False, legacy_unit_mapping=False):
+                              history_audit=False, history_audit_restart=False, legacy_unit_mapping=False,
+                              legacy_allocation_operation=None):
     """Stage one exact reviewed anchor, preserving both existing systems.
 
     Internal service only, no RPC/worker hook or caller-supplied approval flag.
@@ -151,6 +156,8 @@ def review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
     legacy_unit_mapping=True at cursor0 reserves an inactive logical identity
     from the unchanged review. It cannot be combined with history operations,
     supersession or activation. No enrollment/Final receipt is synthesized.
+    legacy_allocation_operation='pause'/'resume' uses an existing observed Unit
+    to control only legacy ICV allocation. It cannot authorize transport/drain.
     """
     uncertain = False
     try:
@@ -159,7 +166,7 @@ def review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
             supersedes_review_id=supersedes_review_id,history_review_id=history_review_id,
             history_page_after=history_page_after,history_capture=history_capture,
             history_audit=history_audit,history_audit_restart=history_audit_restart,
-            legacy_unit_mapping=legacy_unit_mapping)
+            legacy_unit_mapping=legacy_unit_mapping,legacy_allocation_operation=legacy_allocation_operation)
     except (ChainRegistrationError,DispatchRecordError,DispatchStoreError,NativeDispatchError,
             ArtifactEvidenceError,IssuingAttemptError,IdentityInventoryError) as error:
         code = error.code
@@ -177,7 +184,7 @@ def review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
 def _review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
                                runtime, translate, reason, expected_xml_sha256, supersedes_review_id,
                                history_review_id, history_page_after, history_capture,history_audit,history_audit_restart,
-                               legacy_unit_mapping):
+                               legacy_unit_mapping,legacy_allocation_operation):
     if ACTIVE.get() is not None:
         raise ChainRegistrationError('registration_issuing_context_active')
     if doctype not in SOURCE_TABLES:
@@ -188,6 +195,11 @@ def _review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
     if supersedes_review_id is not None:
         _identifier(supersedes_review_id)
     paging = history_page_after is not None or history_review_id is not None
+    allocation = legacy_allocation_operation is not None
+    if (allocation and (type(legacy_allocation_operation) is not str
+            or legacy_allocation_operation not in ('pause','resume') or not paging or history_page_after != '0'
+            or supersedes_review_id is not None or legacy_unit_mapping or history_capture or history_audit or history_audit_restart)):
+        raise ChainRegistrationError('registration_legacy_allocation_operation')
     if (type(legacy_unit_mapping) is not bool or (legacy_unit_mapping and
             (not paging or history_page_after != '0' or supersedes_review_id is not None
                 or history_capture or history_audit or history_audit_restart))):
@@ -216,7 +228,7 @@ def _review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
             selected = _saved(runtime,scope.owner.doctype,scope.owner.name,owner.actor,write=True)
             _require_current_issuer_records(runtime,owner,scope)
             material = scope.signing_material()
-            source, unit, value = _legacy_anchor(runtime,owner,source,counter_name)
+            source, unit, value = _legacy_anchor(runtime,owner,source,counter_name,inspect_inactive=allocation)
             scope.bind_prepared_invoice(source)
             pointer = selected.get('custom_zatca_icv_counter')
             if pointer not in (None,'',counter_name):
@@ -279,7 +291,7 @@ def _review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
                 if (existing['active'] != 0 or existing['state_version'] != 0 or existing['active_owner_key'] is not None
                         or existing['tail_issuance'] is not None or existing['active_attempt'] is not None):
                     raise ChainRegistrationError('registration_existing_chain_review')
-                if legacy_unit_mapping:
+                if legacy_unit_mapping or allocation:
                     _saved(runtime, 'ZATCA Issuing Chain', existing['record_id'], owner.actor)
                 old, old_xml, old_reason = repository.open_reviewed_registration(existing)
                 ignored = {'record_id','reviewed_by','reviewed_at_utc'}
@@ -289,6 +301,17 @@ def _review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
                     and old_xml == xml and old_reason == reason and existing['last_icv'] == value
                     and existing['previous_hash'] == observed.invoice_digest)
                 if unchanged:
+                    if allocation:
+                        from .legacy_unit_store import LegacyUnitStore
+                        from .legacy_allocation_hold import LegacyAllocationStore
+                        units = LegacyUnitStore(runtime, owner, credential_owner_doctype=selected.doctype)
+                        mapped = units.bind_reviewed_unit(existing['record_id'], material, create=False)
+                        holds = LegacyAllocationStore(runtime, owner)
+                        held = holds.operate(legacy_allocation_operation, old, existing, mapped.unit_id)
+                        scope.confirm_current()
+                        if not held.reused:
+                            owner.commit()
+                        return LegacyRegistrationReview(existing['record_id'], value, True, allocation_hold=held)
                     if legacy_unit_mapping:
                         from .legacy_unit_store import LegacyUnitStore
                         units = LegacyUnitStore(runtime, owner, credential_owner_doctype=selected.doctype)

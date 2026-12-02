@@ -145,7 +145,7 @@ class LegacyUnitStore(EGSUnitStore):
             raise DispatchStoreError('legacy_unit_review_continuity')
         return chain, previous, total, observation
 
-    def bind_reviewed_unit(self, review_id, material):
+    def bind_reviewed_unit(self, review_id, material, *, create=True):
         """Reserve/replay an inactive identity after the service's fresh review.
 
         A later same-certificate review must reach the original observation
@@ -172,6 +172,8 @@ class LegacyUnitStore(EGSUnitStore):
                 ' WHERE record_id=%s OR owner_key=%s OR identity_key=%s OR initial_epoch_key=%s '
                 'LIMIT 3 FOR UPDATE NOWAIT', (review_id, selected_key, identity_key, binding['initial_epoch_key']))
             if not rows:
+                if create is not True:
+                    raise DispatchStoreError('legacy_unit_observation_required')
                 if observation is not None:
                     raise DispatchStoreError('legacy_unit_observation_missing')
                 # The root-only observation locator survives review supersession.

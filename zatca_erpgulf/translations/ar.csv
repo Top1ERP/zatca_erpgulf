@@ -1059,3 +1059,16 @@ Local integrity observations: {0} sources checked; {1} invoice-hash mismatches; 
 The selected ZATCA ICV counter is inactive or could not be verified. No new ICV was allocated and no counter was seeded. Review the issuing unit before continuing.,عداد إصدار زاتكا المحدد غير نشط أو تعذر التحقق منه. لم يتم تخصيص قيمة ICV جديدة أو تهيئة العداد. راجع وحدة الإصدار قبل المتابعة.
 These saved ZATCA credentials or their owner are registered in native issuance custody. Legacy counter seeding is not allowed. Existing counters and issuance history were preserved.,بيانات اعتماد زاتكا المحفوظة أو مالكها مسجّلة في سجل الإصدار الموحّد. لا يُسمح بتهيئة عداد المسار القديم لها. تم الحفاظ على العدادات الحالية وسجل الإصدار.
 Inactive Legacy Unit Observation,مرجع وحدة الإصدار القديمة غير المفعّل
+ZATCA Legacy Allocation Hold,إيقاف تخصيص عداد زاتكا القديم
+Allocation Hold ID,معرّف إيقاف تخصيص العداد
+Owner and Environment Key,مفتاح المالك والبيئة
+Paused Owner Slot,مرجع المالك الموقوف
+Allocation Hold State,حالة إيقاف تخصيص العداد
+State Version,إصدار الحالة
+Authenticated Allocation Pause Header,بيانات إيقاف تخصيص العداد الموثّقة
+Allocation Pause Custody,سجل إيقاف تخصيص العداد المحمي
+Authenticated Allocation Resume Header,بيانات استئناف تخصيص العداد الموثّقة
+Allocation Resume Custody,سجل استئناف تخصيص العداد المحمي
+Legacy Allocation Hold Reference,مرجع إيقاف تخصيص العداد القديم
+PAUSED,موقوف
+RESUMED,مستأنف

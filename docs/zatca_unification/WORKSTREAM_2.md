@@ -31,6 +31,13 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Legacy allocation control2026-12-02 adds an owned pause/resume at an existing
+observed head. Separate sealed proofs, a persistent root reference and atomic
+active-flag changes preserve position through replay/uncertain commit, while
+missing evidence holds. This pauses allocation only; it is not transport/fleet
+drain or positive-seed activation:
+[LEGACY_ALLOCATION_HOLD.md](LEGACY_ALLOCATION_HOLD.md).
+
 Legacy identity observation2026-12-02 now reserves a distinct inactive Unit
 origin from a fresh saved legacy review, without inventing initial enrollment/
 Final receipt evidence or assigning native ownership. Root locator plus sealed

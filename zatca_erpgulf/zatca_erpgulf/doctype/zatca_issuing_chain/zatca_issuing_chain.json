@@ -39,6 +39,7 @@
   "legacy_audit_ciphertext",
   "renewal_hold",
   "legacy_unit_observation_id",
+  "legacy_allocation_hold_id",
   "native_unit_id",
   "epoch_number",
   "previous_epoch_chain",
@@ -321,6 +322,16 @@
   {
    "fieldname": "legacy_unit_observation_id",
    "label": "Inactive Legacy Unit Observation",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "print_hide": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "legacy_allocation_hold_id",
+   "label": "Legacy Allocation Hold Reference",
    "fieldtype": "Data",
    "read_only": 1,
    "hidden": 1,
