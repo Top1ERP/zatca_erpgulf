@@ -92,8 +92,13 @@ def has_registered_native_material(runtime, record, *, environment=None):
             if values:
                 clauses.append(column+' IN ('+','.join('%s' for _ in values)+')')
                 parameters.extend(values)
+        # A renewed candidate has no initial onboarding header, and a superseded
+        # renewal epoch is inactive. Both still own native material permanently.
+        # Treat either lineage locator as a hold even if its other locator was
+        # damaged; this negative guard does not authenticate or activate a row.
         rows = runtime.db.sql('SELECT name FROM `tabZATCA Issuing Chain` WHERE ('+' OR '.join(clauses)+
-            ') AND (onboarding_header IS NOT NULL OR active=1) LIMIT 1 LOCK IN SHARE MODE NOWAIT', tuple(parameters), as_dict=True)
+            ') AND (onboarding_header IS NOT NULL OR active=1 OR native_unit_id IS NOT NULL '
+            "OR registration_kind='RENEWED_CSID') LIMIT 1 LOCK IN SHARE MODE NOWAIT", tuple(parameters), as_dict=True)
         matched = bool(rows)
     except Exception:
         failed = True

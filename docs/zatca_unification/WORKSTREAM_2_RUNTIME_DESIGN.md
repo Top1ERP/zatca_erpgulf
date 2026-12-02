@@ -1,5 +1,13 @@
 # Native dispatch integration design — workstream2, active
 
+Historical native material2026-12-02: the key/identity registry now recognizes
+inactive renewed candidates and superseded renewed epochs through either native
+lineage locator. Unmarked material copies cannot obtain legacy admission merely
+because `active=0` and the initial onboarding header is absent. Separate actual
+six-entrypoint hold/prepared/accepted-read and borrowed Sales/POS finalizer cases
+qualify the existing native guard floor, not stopped external workers:
+[HISTORICAL_NATIVE_MATERIAL.md](HISTORICAL_NATIVE_MATERIAL.md).
+
 Corrected delivery2026-11-30: readiness and local activation now share exact
 correction-family disposition. A rejected original stays unaccepted while a
 verified sole linked accepted descendant may close its delivery requirement.

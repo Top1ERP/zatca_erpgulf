@@ -1,6 +1,41 @@
-# Implementation status — 2026-11-30
+# Implementation status — 2026-12-02
 
 ## Current: workstream2 in progress
+
+Historical renewed material now stays registered before activation and after
+supersession. The former active/initial-header-only lookup missed those keys;
+the corrected negative guard recognizes either retained native lineage locator.
+Existing form import/legacy credential/Production preparation guards therefore
+refuse an unmarked copy without activating or rewriting the historical epoch.
+Unregistered legacy material and inactive flat legacy proposals keep their
+classification: [HISTORICAL_NATIVE_MATERIAL.md](HISTORICAL_NATIVE_MATERIAL.md).
+
+Qualification:1381 local cases across28 explicit suites in5.11s and972 private
+SQL cases across32 suites in157.14s. Logs:
+`/tmp/zatca-axis2-renewal-registry-local-release.log`,
+`/tmp/zatca-axis2-renewal-registry-private-release.log`.
+The private expansion contains37 real candidate/two-renewal registry cases,
+48 cases across all six production entries and their supported owners, and3
+additional Sales/POS/delegated borrowed-finalizer cases (4 total). The matrix
+holds new work and prepared manual dispatch while preserving exact accepted
+reads without another build/HTTP/counter. The initial focused36 registry and
+final89 combined cases overlap the release selection. An initial48-case matrix
+failure came solely from its assumed `artifact_header` test column; the test
+now compares actual protected columns/ciphertext. Runtime guards were unchanged.
+
+The manifest has267 local/107 private suites, not run in full. Fixed81 and the
+preceding124 UI VM cases were not rerun: there is no UI/catalog, financial,
+signing, schema, envelope or golden change. Original24091/117/32 remains unchanged.
+Actual SQL/custody/services use synthetic ERP/CA/receipt/metadata XML inputs and
+intercepted transport on fixture-owned Unix-only MariaDB. This is not SDK/CA,
+installed ERP15/16, GL/File/PDF or actual dummy-company acceptance. No working
+source/site/service/configuration/credential or authority API was changed.
+
+This closes the historical lookup defect and qualifies the common native hold
+floor across the selected entrypoints. It does not prove stopped external/legacy
+workers or complete issuer history. Root PATCH public adoption, full legacy/
+linked-owner/fleet/publication/runtime closure remain open. Installed/dummy
+rehearsals stay separately gated. Workstream2 is active; workstream3 is not begun.
 
 The root renewal exchange now has an internal committed coordinator. It requires
 current saved access/paused head and two owned native delivery censuses, commits

@@ -31,6 +31,14 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Historical renewed material now stays registered even before activation or
+after a later renewal supersedes it. Existing form/legacy production guards
+refuse an unmarked copy; inactive flat legacy proposals keep their classification.
+A six-entrypoint private matrix verifies maintenance holds before new work,
+manual prepared dispatch and accepted historical reads, with Sales/POS borrowed
+finalization coverage: [HISTORICAL_NATIVE_MATERIAL.md](HISTORICAL_NATIVE_MATERIAL.md).
+This closes the historical material lookup defect, not whole-fleet attestation.
+
 Retained renewal428 now has protected per-step and Final POST custody, including
 exact pending CSR/certificate binding, three/six required steps, timed raw
 responses, check-set digest and actual saved-Final review into an inactive epoch:

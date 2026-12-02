@@ -181,3 +181,14 @@ admission and the same owned facade. Retained PREPARED classification is frozen
 from authenticated XML through the shared policy recheck, and version expectations
 are fenced through reservation/projection. Details and qualification limits:
 [NATIVE_EXISTING_XML.md](NATIVE_EXISTING_XML.md).
+
+## Renewal hold qualification,2026-12-02
+
+A private48-case matrix now runs all six entries across their supported Company/
+device/delegated owners. New generation and manual dispatch of prepared originals
+hold before build/HTTP/new counters, while exact accepted reads stay available.
+The borrowed parent finalizer also holds for Sales/POS/delegated sources. The
+held locator and activation/ERP/CA inputs are synthetic; this does not prove a
+whole installed issuer fleet stopped. The registry also holds unmarked copies of
+inactive/superseded renewed keys, retaining the existing unregistered legacy
+classification. Details: [HISTORICAL_NATIVE_MATERIAL.md](HISTORICAL_NATIVE_MATERIAL.md).

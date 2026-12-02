@@ -13,6 +13,8 @@ from zatca_erpgulf.zatca_erpgulf.tests.test_native_provider_mariadb import case,
 pytestmark = pytest.mark.skipif(os.environ.get('ZATCA_RUN_ISOLATED_MARIADB') != '1', reason='Fixture-owned Unix SQL only')
 
 
+@pytest.mark.parametrize('case', [(0, 'company', 'Live', True), (1, 'device', 'Live', True),
+    (3, 'linked', 'Background', True), (5, 'linked', 'Background', True)], indirect=True)
 def test_existing_erp_parent_work_is_not_committed_when_renewal_pause_blocks_its_finalization(handoff):
     c = handoff; commits = c.database.commits
     # A separate committed pause existed before this ERP transaction. Malformed/

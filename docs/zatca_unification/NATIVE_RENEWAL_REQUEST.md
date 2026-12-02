@@ -104,3 +104,8 @@ omitted the explicit inspected Frappe quiet keyword, and a raw-response comparis
 regenerated a nondeterministic signed certificate. The tests now use the supported
 permission signature and compare the exact captured response. No runtime ACL,
 response-binding or delivery guard was relaxed.
+
+The later [historical native material protection](HISTORICAL_NATIVE_MATERIAL.md)
+closes an inactive/superseded renewed-key lookup gap and qualifies existing holds
+across six entrypoints, prepared dispatch and accepted reads. This is additional
+negative admission evidence, not the still-required external fleet handoff.
