@@ -70,6 +70,9 @@ def test_artifact_and_chain_slots_are_unique_independent_of_human_invoice_number
     assert renewal['candidate_epoch_id']['unique'] == 1 and renewal['candidate_epoch_id']['no_copy'] == 1
     assert renewal['candidate_epoch_id']['fieldtype'] == 'Data' and not renewal['candidate_epoch_id'].get('reqd')
     assert chain['native_unit_id']['fieldtype'] == 'Data' and not chain['native_unit_id'].get('unique')
+    observation = chain['legacy_unit_observation_id']
+    assert observation['unique'] == 1 and observation['fieldtype'] == 'Data' and observation['read_only'] == 1
+    assert observation['hidden'] == 1 and observation['no_copy'] == 1 and not observation.get('reqd')
     assert chain['epoch_number']['fieldtype'] == 'Int' and chain['epoch_number']['default'] == '0'
     unit = {f['fieldname']:f for f in metadata('ZATCA EGS Unit')['fields']}
     assert all(unit[field]['unique'] == 1 for field in ('record_id','owner_key','identity_key','initial_chain','initial_epoch_key'))

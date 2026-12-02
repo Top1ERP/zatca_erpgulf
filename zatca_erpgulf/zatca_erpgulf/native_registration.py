@@ -9,6 +9,7 @@ Complete history, drained legacy workers and activation remain separate gates.
 from dataclasses import dataclass
 import hashlib
 from uuid import uuid4
+from typing import TYPE_CHECKING
 
 from .artifact_evidence import ArtifactEvidenceError, inspect_invoice_artifact
 from .artifact_inventory import _read_local_attachment
@@ -34,6 +35,9 @@ from .issuing_observation import freeze_native_value
 from .permission_compat import PermissionCompatibilityError, saved_row_has_permission
 from .worker_transaction import WorkerTransactionError, owned_worker_transaction
 
+if TYPE_CHECKING:
+    from .legacy_unit_store import LegacyUnitMapping
+
 
 @dataclass(frozen=True, repr=False)
 class LegacyRegistrationReview:
@@ -45,6 +49,7 @@ class LegacyRegistrationReview:
     history_page: LegacyHistoryPage | None = None
     capture: HistoryCaptureResult | None = None
     audit: HistoryAuditResult | None = None
+    unit_mapping: 'LegacyUnitMapping | None' = None
 
 
 def _name(value):
@@ -128,7 +133,7 @@ def _legacy_anchor(runtime, owner, source, counter_name):
 def review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
                               runtime, translate, reason, expected_xml_sha256, supersedes_review_id=None,
                               history_review_id=None, history_page_after=None, history_capture=False,
-                              history_audit=False, history_audit_restart=False):
+                              history_audit=False, history_audit_restart=False, legacy_unit_mapping=False):
     """Stage one exact reviewed anchor, preserving both existing systems.
 
     Internal service only, no RPC/worker hook or caller-supplied approval flag.
@@ -143,6 +148,9 @@ def review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
     bytes and its protected head atomically. It still grants no activation.
     history_audit=True at cursor0 checks a bounded backward ledger segment,
     committing only its protected checkpoint. Restart explicitly rechecks it.
+    legacy_unit_mapping=True at cursor0 reserves an inactive logical identity
+    from the unchanged review. It cannot be combined with history operations,
+    supersession or activation. No enrollment/Final receipt is synthesized.
     """
     uncertain = False
     try:
@@ -150,7 +158,8 @@ def review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
             translate=translate,reason=reason,expected_xml_sha256=expected_xml_sha256,
             supersedes_review_id=supersedes_review_id,history_review_id=history_review_id,
             history_page_after=history_page_after,history_capture=history_capture,
-            history_audit=history_audit,history_audit_restart=history_audit_restart)
+            history_audit=history_audit,history_audit_restart=history_audit_restart,
+            legacy_unit_mapping=legacy_unit_mapping)
     except (ChainRegistrationError,DispatchRecordError,DispatchStoreError,NativeDispatchError,
             ArtifactEvidenceError,IssuingAttemptError,IdentityInventoryError) as error:
         code = error.code
@@ -167,7 +176,8 @@ def review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
 
 def _review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
                                runtime, translate, reason, expected_xml_sha256, supersedes_review_id,
-                               history_review_id, history_page_after, history_capture,history_audit,history_audit_restart):
+                               history_review_id, history_page_after, history_capture,history_audit,history_audit_restart,
+                               legacy_unit_mapping):
     if ACTIVE.get() is not None:
         raise ChainRegistrationError('registration_issuing_context_active')
     if doctype not in SOURCE_TABLES:
@@ -178,6 +188,10 @@ def _review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
     if supersedes_review_id is not None:
         _identifier(supersedes_review_id)
     paging = history_page_after is not None or history_review_id is not None
+    if (type(legacy_unit_mapping) is not bool or (legacy_unit_mapping and
+            (not paging or history_page_after != '0' or supersedes_review_id is not None
+                or history_capture or history_audit or history_audit_restart))):
+        raise ChainRegistrationError('registration_legacy_unit_operation')
     if type(history_capture) is not bool or (history_capture and not paging):
         raise ChainRegistrationError('registration_history_capture_operation')
     if (type(history_audit) is not bool or type(history_audit_restart) is not bool
@@ -265,6 +279,8 @@ def _review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
                 if (existing['active'] != 0 or existing['state_version'] != 0 or existing['active_owner_key'] is not None
                         or existing['tail_issuance'] is not None or existing['active_attempt'] is not None):
                     raise ChainRegistrationError('registration_existing_chain_review')
+                if legacy_unit_mapping:
+                    _saved(runtime, 'ZATCA Issuing Chain', existing['record_id'], owner.actor)
                 old, old_xml, old_reason = repository.open_reviewed_registration(existing)
                 ignored = {'record_id','reviewed_by','reviewed_at_utc'}
                 if supersedes_review_id is None:
@@ -273,6 +289,14 @@ def _review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
                     and old_xml == xml and old_reason == reason and existing['last_icv'] == value
                     and existing['previous_hash'] == observed.invoice_digest)
                 if unchanged:
+                    if legacy_unit_mapping:
+                        from .legacy_unit_store import LegacyUnitStore
+                        units = LegacyUnitStore(runtime, owner, credential_owner_doctype=selected.doctype)
+                        mapped = units.bind_reviewed_unit(existing['record_id'], material)
+                        scope.confirm_current()
+                        if not mapped.reused:
+                            owner.commit()
+                        return LegacyRegistrationReview(existing['record_id'], value, True, unit_mapping=mapped)
                     if paging:
                         capture_store = HistoryCaptureStore(runtime,owner,old,existing) if history_capture or history_audit else None
                         if history_audit:

@@ -36,10 +36,10 @@ def legacy(boundary,materials,monkeypatch,connections,tables,tmp_path,request):
     b=boundary
     # Each case represents independent units. Reusing module keys across saved
     # owner rows would be an actual alias/counter conflict, not independent data.
-    materials=fresh_materials.__wrapped__()
+    parameters=getattr(request,'param',('company',0))
+    materials=fresh_materials.__wrapped__(egs_serial=(parameters[5]+'-'+str(uuid4())) if len(parameters)>5 else None)
     for doc,material in zip((b.company,b.linked,b.device),materials):
         doc.custom_certificate=material.text;doc.custom_private_key=material.pem
-    parameters=getattr(request,'param',('company',0))
     kind,index=parameters[:2]
     value=parameters[2] if len(parameters)>2 else '27'
     source_kind=parameters[3] if len(parameters)>3 else 'sales'

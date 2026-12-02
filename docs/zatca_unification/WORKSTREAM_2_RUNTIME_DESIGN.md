@@ -1,5 +1,12 @@
 # Native dispatch integration design — workstream2, active
 
+Legacy identity observation2026-12-02: a distinct inactive Unit origin and
+root-only observation locator retain the existing positive ICV/PIH and actual
+certificate identity through authenticated review supersession. This assigns
+no native links, activation, synthetic initial receipt or retirement/fleet
+capability. Source/credential-owner Companies remain distinct for delegation:
+[LEGACY_UNIT_OBSERVATION.md](LEGACY_UNIT_OBSERVATION.md).
+
 Legacy counter write admission2026-12-02: the actual allocator and seed helper
 now lock/check active state and exact position together, before their publication
 writes. Seeding cannot rewind a concurrent increase or create a parallel legacy

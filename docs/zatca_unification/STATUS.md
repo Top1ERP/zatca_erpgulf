@@ -2,6 +2,51 @@
 
 ## Current: workstream2 in progress
 
+Legacy logical identity can now be reserved from an unchanged saved review
+without inventing initial enrollment/Final-CSID custody. A separate authenticated
+legacy origin retains the first observed positive ICV/PIH, real certificate
+identity, source Company and selected owner. Its inactive Unit/root-only locator
+commit atomically; fresh later reviews must authenticate supersession back to
+that observation. Partial/missing state holds instead of reconstructing it.
+Native links, selectors, legacy counters, sources and credentials are unchanged:
+[LEGACY_UNIT_OBSERVATION.md](LEGACY_UNIT_OBSERVATION.md).
+
+Final qualification:498 local cases across17 explicit suites in2.25s;636
+private SQL cases across25 suites in165.85s;fixed81 issuer-binding profile20,751
+cases in118.04s. Logs:
+`/tmp/zatca-axis2-legacy-unit-local-release.log`,
+`/tmp/zatca-axis2-legacy-unit-private-release.log`,
+`/tmp/zatca-axis2-legacy-unit-contract81.log`.
+New17 local/55 private cases include origin separation, Company/device/linked
+Sales/POS, exact large counters, lost acknowledgment/rollback, permissions before
+private decryption, actual newly signed later tails, lower-head refusal, old
+saved File access, missing root/Unit/marker, bounded walks and a second physical
+connection's Unit lock. Staging neither registers native material nor passes
+active-epoch proof, and the active legacy counter remains readable.
+
+Earlier126 local/55 private focused runs overlap. Initial fixture failures came
+from sharing one declared serial across independent fresh owners, the driver's
+empty tuple versus a list assertion, and the counter helper's integer return.
+The fixture now gives independent issuers independent serials; no runtime guard
+was relaxed. Both final selections passed with the complete source change.
+
+Manifest270 local/109 private suites, not run in full. One nullable unique hidden
+Data locator is added only to the development Chain DocType and one new cipher
+domain distinguishes the observed legacy origin. Initial enrollment header
+contracts remain exact; no financial/signature algorithm or golden changes.
+The new metadata label has an Arabic catalog entry. There is no new form/RPC/
+hook/worker action or sleep/poll delay. Original financial24091/117/32 is unchanged.
+
+Private qualification uses synthetic ERP/CA/XML/master/receipt inputs and owned
+Unix-only InnoDB with HTTP/site initialization denied. The installed live HEAD
+remained56e27b97dd5b309205a09bfb2b05268e02632f12; its existing tooltip-only dirty
+file hash and customer-address source hash matched the previous baseline.
+No live schema/site/source/configuration/service/credential/counter was changed
+and no authority API was called. This is not a legacy retirement, authenticated
+fleet stop, legacy activation, installed ERP15/16/GL/File/PDF/SDK or actual dummy-
+company acceptance. Source lifecycle/linked-owner renewal, complete legacy/fleet/
+publication/runtime closure remain open. Workstream2 stays active.
+
 Legacy counter allocation and seeding now share current active-state/value
 admission under their write lock, before owner/source publication. Inactive,
 missing/unknown or invalid-position rows hold instead of allocating/inferencing

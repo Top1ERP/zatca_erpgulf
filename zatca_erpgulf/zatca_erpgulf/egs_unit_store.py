@@ -37,10 +37,19 @@ def certificate_epoch_key(environment, certificate_sha256):
 def validate_unit_header(header):
     if type(header) is not dict or set(header) != set(FIELDS):
         raise DispatchStoreError('egs_unit_header_fields')
-    for key in ('record_id', 'initial_chain', 'initial_final_attempt'):
+    _validate_unit_identity(header)
+    _identifier(header['initial_final_attempt'])
+    for key in ('initial_intent_sha256', 'initial_receipt_sha256'):
+        _fingerprint(header[key])
+    return encode_record_header(header)
+
+
+def _validate_unit_identity(header):
+    """Shared identity syntax; enrollment and legacy origins remain distinct."""
+    for key in ('record_id', 'initial_chain'):
         _identifier(header[key])
     for key in ('owner_key', 'identity_key', 'initial_certificate_sha256', 'initial_public_key_sha256',
-            'initial_epoch_key', 'initial_intent_sha256', 'initial_receipt_sha256'):
+            'initial_epoch_key'):
         _fingerprint(header[key])
     if (header['record_id'] != header['initial_chain'] or header['owner_doctype'] not in ('Company', 'ZATCA Multiple Setting')
             or header['initial_epoch_key'] != certificate_epoch_key(header['environment'], header['initial_certificate_sha256'])):
@@ -57,7 +66,6 @@ def validate_unit_header(header):
     except (TypeError, ValueError): valid = False
     if not valid:
         raise DispatchStoreError('egs_unit_clock')
-    return encode_record_header(header)
 
 
 class EGSUnitStore(OnboardingStore):

@@ -31,6 +31,13 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Legacy identity observation2026-12-02 now reserves a distinct inactive Unit
+origin from a fresh saved legacy review, without inventing initial enrollment/
+Final receipt evidence or assigning native ownership. Root locator plus sealed
+identity prevent reconstruction of a partial observation; authenticated later
+reviews retain the same first observed head. Legacy activation/owned fleet
+handoff remain open: [LEGACY_UNIT_OBSERVATION.md](LEGACY_UNIT_OBSERVATION.md).
+
 Legacy counter allocation/seeding now check current active state and exact
 position under their write lock. Seeding cannot overwrite a newer committed
 position hidden by a stale snapshot and cannot create a parallel counter for
