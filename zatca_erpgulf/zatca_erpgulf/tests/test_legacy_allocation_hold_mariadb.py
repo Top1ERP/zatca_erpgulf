@@ -204,3 +204,17 @@ def test_closed_resume_proof_is_authenticated_before_replay(observed,column):
     t.connection.commit();before=counter(t);commits=t.database.commits
     with pytest.raises(ChainRegistrationError):t.control('resume')
     assert counter(t)==before and t.database.commits==commits
+
+
+def test_native_only_policy_still_permits_owned_legacy_review_and_allocator_control(observed):
+    from zatca_erpgulf.zatca_erpgulf.native_only_policy import CONFIG
+    t=observed;t.runtime.conf[CONFIG]=1
+    reason='Review existing history while legacy production paths are closed.'
+    current=t.review(reason=reason,supersedes_review_id=t.reviewed.record_id)
+    mapped=bind(t,current,reason=reason)
+    assert mapped.unit_mapping.reused
+    t.reviewed=current
+    assert t.control('pause',reason=reason).allocation_hold.state=='PAUSED'
+    assert t.control('resume',reason=reason).allocation_hold.state=='RESUMED'
+    assert counter(t)['active']==1 and counter(t)['last_issued_icv']=='27'
+    t.b.request.assert_not_called()

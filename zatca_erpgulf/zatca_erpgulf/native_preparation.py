@@ -223,10 +223,13 @@ def active_preparation(runtime):
 def capture_before_legacy_side_effects(company_abbr, source_doc, *, runtime):
     """Hand off an owned native request before legacy File/queue/batch writes.
 
-    Outside owned native preparation this is inert. Inside it, reuse the same
+    Outside owned preparation the explicit native-only policy may reject the
+    legacy path; otherwise this is inert. Inside it, reuse the same
     source/material/payload fence as immediate HTTP; do not change Company send
     settings or pretend a scheduled invoice has already been sent.
     """
+    from .native_only_policy import reject_legacy_production
+    reject_legacy_production(runtime)
     if active_preparation(runtime) is None:
         return
     from .issuing_attempt import confirm_issuing_transport
@@ -243,6 +246,8 @@ def reject_legacy_native_preparation(document, runtime):
     """
     if active_preparation(runtime) is not None:
         return
+    from .native_only_policy import reject_legacy_production
+    reject_legacy_production(runtime)
     getter = getattr(document, 'get', None)
     marker = getter('custom_zatca_issuing_unit') if callable(getter) else None
     from .issuing_attempt import ACTIVE, IssuingAttemptError

@@ -1072,3 +1072,4 @@ Allocation Resume Custody,سجل استئناف تخصيص العداد المح
 Legacy Allocation Hold Reference,مرجع إيقاف تخصيص العداد القديم
 PAUSED,موقوف
 RESUMED,مستأنف
+Legacy ZATCA production issuance is disabled by this site policy. Complete the reviewed issuing-unit transition and use retained native issuance. No new legacy request was sent by this operation.,سياسة هذا الموقع تمنع الإصدار الإنتاجي عبر مسار زاتكا القديم. أكمل الانتقال الموثّق لوحدة الإصدار واستخدم سجل الإصدار الموحّد المحفوظ. لم تُرسل هذه العملية طلبًا جديدًا عبر المسار القديم.

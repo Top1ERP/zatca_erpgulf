@@ -1,5 +1,11 @@
 # Native dispatch integration design — workstream2, active
 
+Native-only policy2026-12-05: explicit server configuration can close legacy
+production fallback across fixed generation/attached-XML/capture/HTTP paths.
+This is default off; it activates no issuer or counter and does not attest old
+workers/in-flight calls. Existing owned exact-custody dispatch remains required:
+[NATIVE_ONLY_POLICY.md](NATIVE_ONLY_POLICY.md).
+
 Legacy allocator pause2026-12-02: a fixed owned internal operation now records
 pause/resume custody and its root locator atomically with active-state changes.
 It keeps the exact reviewed ICV/PIH, requires current counter-write permission,

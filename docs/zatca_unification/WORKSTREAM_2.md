@@ -31,6 +31,13 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Native-only policy2026-12-05 adds an explicit default-off server barrier across
+saved generation, pre-signed adapters, UUID/ICV, legacy side-effect capture and
+the final production HTTP gate. Unregistered/missing-schema Phase2 paths hold
+instead of falling back; owned native, local Debug/Phase1 and separate Compliance
+contracts remain. This is not a stopped-fleet or legacy-activation capability:
+[NATIVE_ONLY_POLICY.md](NATIVE_ONLY_POLICY.md).
+
 Legacy allocation control2026-12-02 adds an owned pause/resume at an existing
 observed head. Separate sealed proofs, a persistent root reference and atomic
 active-flag changes preserve position through replay/uncertain commit, while

@@ -1,6 +1,62 @@
-# Implementation status — 2026-12-02
+# Implementation status — 2026-12-05
 
 ## Current: workstream2 in progress
+
+An explicit default-off `zatca_native_only` server policy now closes legacy
+production fallback across fixed saved generation, pre-signed adapters, UUID/
+ICV preparation, pre-side-effect capture and final HTTP confirmation. Missing
+native schema/registration holds instead of selecting the old path. Current
+owned custody, local Phase1/Debug, read-only publication and separate Compliance
+purpose remain distinct. This activates no issuer and is not fleet/drain proof:
+[NATIVE_ONLY_POLICY.md](NATIVE_ONLY_POLICY.md).
+
+Final qualification:2844 local cases across24 explicit suites in14.73s and
+fixed81 issuer-binding profile20,751 cases in124.93s. A30-suite private regression
+selection passed1977 cases in222.07s. After adding32 retained Batches/Background
+cases and static configuration-loader error isolation, the final two-suite
+native-only/legacy-control selection passed128 cases in40.76s. Logs:
+`/tmp/zatca-axis2-native-only-local-release-final.log`,
+`/tmp/zatca-axis2-native-only-private-release.log`,
+`/tmp/zatca-axis2-native-only-private-final-focused.log`,
+`/tmp/zatca-axis2-native-only-contract81-final.log`.
+The private selections overlap; counts are not additive unique totals. The30-
+suite result precedes the final error-wrapper addition; its valid-configuration
+paths were unchanged and the final focused selection checks the complete source.
+
+New87 local cases cover configuration default/type/read failure, all six public
+generators, all eight pre-signed entries, primary and secondary raw API capture,
+recorded UUID/ICV, actual Debug metadata, explicit Compliance dispatch/purpose,
+late policy enablement, read-only publication and actual Arabic aggregation.
+New86 private policy cases comprise22 supported native entry flows,32 genuine
+unregistered-owner refusals and32 retained preparation/later manual or scheduled
+dispatches. One new private legacy-control case verifies reviewed history/Unit/
+allocator pause/resume remains possible under the barrier. Metadata/financial
+builders, activation and CA inputs are synthetic; authority HTTP is intercepted.
+
+Earlier focused64/85 local and54/86 private runs overlap the final selections.
+Initial failures were incorrect fixture owner/clearance attributes and unresolved
+synthetic QR links. The first fixed81 run had20,750 passes/one failure: an old
+branch fixture had unbound Frappe configuration. It now explicitly supplies an
+empty configuration; runtime policy read failures are separately held without
+private exception context. No source guard or offline boundary was weakened.
+The complete fixed81 profile then passed. No Frappe site was initialized.
+
+Manifest272 local/111 private suites, not run in full. No new schema/DocType/
+cipher format, financial/XML/QR/signature algorithm, golden, public RPC/form/
+hook/worker action or timer. The policy key is not enabled or written to any
+installed configuration. Original financial24091/117/32 remains unchanged.
+There is one new Arabic review key; display aggregates once and diagnostics
+remain English. No JS asset changed, so no UI bundle/VM rerun is claimed.
+
+Live HEAD remains56e27b97dd5b309205a09bfb2b05268e02632f12 with its existing
+tooltip-only dirty file and the same tooltip/customer-address hashes. No working
+site/schema/configuration/service/credential/counter/invoice was changed or
+authority API called. Temporary SQL is fixture-owned, Unix-only and TCP-disabled.
+This does not prove old/external workers stopped or an in-flight call completed,
+retire counters, establish complete legacy delivery/unknown history, activate a
+positive-seed legacy epoch, or close installed ERP15/16/GL/File/PDF/SDK/dummy-
+company acceptance. Full legacy/fleet/publication/runtime closure remains open.
+Workstream2 stays active; workstream3 is not announced.
 
 Legacy allocation now has an owned internal pause/resume at an existing
 authenticated Unit/current-review head. Separate sealed pause/resume records

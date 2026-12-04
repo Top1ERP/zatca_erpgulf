@@ -100,6 +100,11 @@ activation have not been taught to consume this hold as authority to transition.
 Complete handoff must authenticate this retained state plus independent current
 delivery/fleet evidence; a status string or caller boolean cannot supply it.
 
+The later [native-only runtime policy](NATIVE_ONLY_POLICY.md) can close legacy
+production paths explicitly without blocking this owned history/allocator
+service. It does not convert an allocation pause into transport/fleet evidence
+or change this operation's positive ICV/PIH contract.
+
 The service is intentionally internal while that integration remains incomplete.
 No live counter was paused or resumed. Installed ERP15/16, actual dummy-company,
 File/PDF/GL/SDK and operational acceptance are separate gates, not fixture passes.

@@ -2,7 +2,8 @@
 
 This is a fixed server adapter, not a whitelisted import/upload endpoint. It
 cannot adopt unowned XML as a new issuance, regenerate, infer acceptance, or retry
-an unknown outcome. Legacy unmarked owners retain their separate existing path.
+an unknown outcome. Unmarked owners retain their legacy path only when the
+explicit native-only site policy permits that production fallback.
 """
 
 from pathlib import Path
@@ -17,6 +18,7 @@ from .native_provider import (
     NativeProviderError, reviewed_native_operation,
 )
 from .operation_messages import mute_operation_messages
+from .native_only_policy import configured as native_only_configured
 
 
 PREFIX = '/private/files/'
@@ -108,7 +110,7 @@ def maybe_process_native_existing_xml(doctype, invoice_name, path, *, runtime, t
         if active_preparation(runtime) is not None:
             return None
         hint = source.get('custom_zatca_issuing_unit') if source is not None else None
-        if not (type(hint) is str and hint.startswith('egs:')) and not _schema_available(runtime):
+        if not native_only_configured(runtime) and not (type(hint) is str and hint.startswith('egs:')) and not _schema_available(runtime):
             return None
         with mute_operation_messages(runtime):
             context = _context(runtime)

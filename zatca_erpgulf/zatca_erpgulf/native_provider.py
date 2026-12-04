@@ -1,6 +1,7 @@
 """Adopt owned issuance from saved Sales/POS entry and worker identifiers.
 
-Unmarked legacy owners retain their paths. Native markers are persistent opt-in;
+Unmarked legacy owners retain their paths unless native-only policy closes them.
+Native markers are persistent opt-in;
 turning rollout off never sends them through legacy counters/HTTP. This facade
 does not install/activate a chain, create an ERP document, publish File/QR output,
 repair history or authorize automatic unknown-outcome retries.
@@ -22,6 +23,7 @@ from .worker_transaction import WorkerTransactionError
 from .permission_compat import saved_row_has_permission
 from .operation_messages import mute_operation_messages
 from .zatca_runtime import is_zatca_invoice_enabled,resolve_zatca_phase,PHASE_2_VALUE
+from .native_only_policy import configured as native_only_configured, enabled as native_only_enabled, REVIEW as NATIVE_ONLY_REVIEW
 
 
 REVIEW='The native ZATCA invoice operation needs review. Check its saved issuance and response before retrying; no automatic replacement was performed.'
@@ -32,7 +34,8 @@ ACCEPTED=('REPORTING_MATCHED','REPORTING_DUPLICATE_MATCHED','CLEARANCE_MATCHED',
 class NativeProviderError(IssuingAttemptError):
     def __init__(self,code):
         super().__init__(code)
-        self.template=RENEWAL_HOLD if code=='dispatch_chain_renewal_hold' else REVIEW
+        self.template=(NATIVE_ONLY_REVIEW if code.startswith('native_only_') else
+            RENEWAL_HOLD if code=='dispatch_chain_renewal_hold' else REVIEW)
         self.args=(self.template,)
 
 
@@ -55,7 +58,8 @@ def _permitted(runtime,document,*,write=False):
 def _selection(runtime,doctype,invoice_name,source,*,write=True):
     """Resolve saved ownership; publication needs READ, processing also WRITE."""
     hint=source.get('custom_zatca_issuing_unit') if source is not None else None
-    if not (type(hint) is str and hint.startswith('egs:')) and not _schema_available(runtime):
+    strict = write and native_only_configured(runtime)
+    if not strict and not (type(hint) is str and hint.startswith('egs:')) and not _schema_available(runtime):
         return None
     source=runtime.get_doc(doctype,invoice_name)
     if source.doctype!=doctype or source.name!=invoice_name:
@@ -68,7 +72,11 @@ def _selection(runtime,doctype,invoice_name,source,*,write=True):
     if source_native:
         _identifier(source_marker[4:])
         return source,company  # Retained reads do not need current owner settings.
+    strict = (strict and is_zatca_invoice_enabled(company) and resolve_zatca_phase(company)==PHASE_2_VALUE
+        and native_only_enabled(runtime))
     if not source_native and not _schema_available(runtime):
+        if strict:
+            raise NativeProviderError('native_only_schema_required')
         return None
     def load(doctype,name):
         value=runtime.get_doc(doctype,name)
@@ -81,6 +89,8 @@ def _selection(runtime,doctype,invoice_name,source,*,write=True):
     if marker not in (None,''):
         _identifier(marker)
     if not source_native and marker in (None,''):
+        if strict:
+            raise NativeProviderError('native_only_registration_required')
         return None
     _permitted(runtime,selected)
     return source,company
