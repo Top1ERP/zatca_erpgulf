@@ -31,6 +31,13 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Positive-head admission2026-12-05 adds a distinct same-certificate legacy
+activation reader to common native generation/reservation. It authenticates
+the observed Unit, saved review/capture/completed V2 audit and frozen allocation
+pause/counter. Fixture activation qualifies continuation, not a real handoff
+writer, fleet drain or legacy renewal closure:
+[LEGACY_EPOCH_ADMISSION.md](LEGACY_EPOCH_ADMISSION.md).
+
 Native-only policy2026-12-05 adds an explicit default-off server barrier across
 saved generation, pre-signed adapters, UUID/ICV, legacy side-effect capture and
 the final production HTTP gate. Unregistered/missing-schema Phase2 paths hold

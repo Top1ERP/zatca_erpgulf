@@ -13,6 +13,11 @@ not a reason to reset its existing sequence. This recheck changes no counter or
 activation code. The renewal-specific initial PIH question was left open at
 that review; the subsequent explicit development-policy inference is below.
 
+Public-source recheck2026-12-05 confirms the same explicit new-CSID ICV1 and
+per-CSID sequence clarifications. Same-certificate positive-head admission now
+has a distinct reader, not a reset policy or actual activation writer:
+[LEGACY_EPOCH_ADMISSION.md](LEGACY_EPOCH_ADMISSION.md).
+
 ## Primary developer evidence
 
 - [ZATCA Detailed Technical Guidelines, section3.2.2 and3.3.5](https://zatca.gov.sa/en/E-Invoicing/Introduction/Guidelines/Documents/E-invoicing-Detailed-Technical-Guideline.pdf)

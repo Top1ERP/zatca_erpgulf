@@ -15,6 +15,7 @@ from .dispatch_store import _counter, _fingerprint
 from .invoice_xml_core import INITIAL_PREVIOUS_HASH
 from .legacy_history_capture import _sha
 from .local_integrity_evidence import inspect_local_integrity, PROFILE, REHASHED, UNVERIFIED
+from .chain_registration import ChainRegistrationError
 
 
 MAX_AUDIT_PAGES = 8
@@ -51,6 +52,38 @@ class HistoryAuditResult:
     crypto_unverified_signatures: str | None = None
     crypto_rehashed_signatures: str | None = None
     crypto_unavailable_sources: str | None = None
+
+
+@dataclass(frozen=True, repr=False)
+class _AuditBinding:
+    """Pure checkpoint validation context; no transaction or activation grant."""
+    review_id: str
+    review_sha: str
+    head: dict
+
+    @staticmethod
+    def fail(code):
+        raise ChainRegistrationError('registration_capture_'+code)
+
+
+def require_complete_integrity_audit(state, *, review_id, review_sha, head):
+    """Check a retained V2 checkpoint against its authenticated capture binding.
+
+    The caller must authenticate both envelopes and perform its current owned
+    handoff checks separately. This establishes local integrity coverage only;
+    it supplies no remote acceptance, stopped-fleet or certificate trust claim.
+    """
+    binding = _AuditBinding(review_id,review_sha,head)
+    _validate(state,binding)
+    count = head['known_positions']
+    if (set(state) != V2_FIELDS or state['revision'] < 1
+            or not state['traversal_complete'] or state['genesis_match'] is not True
+            or head['through_icv'] != count or head['captured_sources'] != count
+            or state['checked_sources'] != count or state['crypto_checked_sources'] != count
+            or any(state[key] != '0' for key in ('unresolved_sources','broken_links','rotated_sources',
+                'crypto_hash_mismatches','crypto_unverified_signatures','crypto_unavailable_sources'))
+            or head['unresolved_sources'] != '0' or state['checked_at_utc'] is None):
+        binding.fail('audit_integrity_incomplete')
 
 
 def _source_sha(source):

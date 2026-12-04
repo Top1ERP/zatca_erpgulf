@@ -1,5 +1,12 @@
 # Native dispatch integration design — workstream2, active
 
+Positive-head admission2026-12-05: common native generation/reservation now
+authenticates a distinct same-certificate legacy continuity proof, bound to the
+saved Unit/review/capture/integrity audit and frozen allocator pause/counter.
+Private fixtures supply the activation; an actual owned writer/fleet handoff
+and legacy-origin renewal remain open:
+[LEGACY_EPOCH_ADMISSION.md](LEGACY_EPOCH_ADMISSION.md).
+
 Native-only policy2026-12-05: explicit server configuration can close legacy
 production fallback across fixed generation/attached-XML/capture/HTTP paths.
 This is default off; it activates no issuer or counter and does not attest old

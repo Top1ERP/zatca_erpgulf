@@ -2,6 +2,50 @@
 
 ## Current: workstream2 in progress
 
+Same-certificate legacy admission now has a distinct authenticated positive-head
+reader in common native generation/reservation. It binds the actual legacy
+Unit origin, current reviewed seed, protected capture/completed V2 integrity
+audit and frozen allocation pause/counter. It neither creates that activation
+nor treats an integrity report as remote acceptance or fleet drain:
+[LEGACY_EPOCH_ADMISSION.md](LEGACY_EPOCH_ADMISSION.md).
+
+Final source qualification:372 local cases across13 explicit suites in1.96s,
+plus118 cases across5 additional shared codec/history/integrity suites in0.45s
+(490 cases/18 suites, disjoint selections). The14-suite fixture-owned private
+SQL selection passed473 cases in147.41s, including23 new continuation/tamper
+cases. Fixed81 issuer-binding passed20,751 cases in125.70s; that profile overlaps
+the focused source selections and is not an additive unique total. Logs:
+`/tmp/zatca-axis2-legacy-proof-local-release.log`,
+`/tmp/zatca-axis2-legacy-proof-shared-local.log`,
+`/tmp/zatca-axis2-legacy-proof-private-release.log`,
+`/tmp/zatca-axis2-legacy-proof-contract81.log`.
+Earlier80-case focused local and23-case private runs overlap these final checks.
+
+New31 local cases distinguish genesis/continuity, strict headers and complete
+bound V2 integrity from old/partial/unsafe reports. Private positive cases use
+real review/Unit/capture/audit/pause services but an explicitly synthetic
+activation capsule. Company/device/linked and Sales/POS prefixes1/27 continue
+at2/28 then3/29, preserve old source/counter values and reserve the earlier exact
+original without transport. Negative cases tamper actual SQL storage and require
+typed refusal without new issuance or commit. The generic compact fixture was
+correctly refused for a changed final body digest; the existing automatic
+signer's stabilization supplies genuine synthetic history instead. No production
+signer or audit floor changed. Three later failures were exact-error assertions:
+empty headers stop at the canonical decoder before higher-level binding checks.
+
+Manifest273 local/112 private/81 fixed, not run in full. One distinct cipher
+domain is added, without an envelope version/schema/DocType/UI/configuration
+change. No financial, tax, currency, XML/QR/signature algorithm or golden change;
+original financial24091/117/32 classification is retained, not newly rerun here.
+No installed rehearsal or authority request. Live HEAD/tooltip/customer-address
+witnesses remain unchanged. Actual legacy activation writer, current handoff,
+pending/unknown legacy delivery and fleet adoption remain open. Legacy-origin
+renewal still holds; no seed subtraction erases its old history. Whole runtime/
+publication and installed ERP15/16/SDK/dummy acceptance remain open. Workstream2
+stays active; workstream3 is not announced.
+
+## Earlier workstream2 increments
+
 An explicit default-off `zatca_native_only` server policy now closes legacy
 production fallback across fixed saved generation, pre-signed adapters, UUID/
 ICV preparation, pre-side-effect capture and final HTTP confirmation. Missing

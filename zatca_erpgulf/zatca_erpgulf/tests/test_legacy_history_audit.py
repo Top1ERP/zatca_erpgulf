@@ -126,6 +126,48 @@ def reseal(c, state):
         c.store.review_id, 'legacy-history-audit', encoded, audit.PAYLOAD))
 
 
+def integrity_checkpoint(c, monkeypatch):
+    """Produce an actual completed V2 report with explicit crypto observations."""
+    monkeypatch.setattr(audit, 'inspect_local_integrity', lambda content: SimpleNamespace(
+        invoice_digest_matches=True, signature_profile=audit.REHASHED))
+    audit.audit_capture(c.store)
+    return json.loads(c.stored['header'])
+
+
+def require_integrity(c, state):
+    return audit.require_complete_integrity_audit(state, review_id=c.store.review_id,
+        review_sha=c.store.review_sha, head=c.store.head)
+
+
+def test_complete_integrity_binding_is_not_a_new_acceptance_or_activation(ledger, monkeypatch):
+    c = ledger; state = integrity_checkpoint(c, monkeypatch)
+    assert state['crypto_rehashed_signatures'] == '3'
+    writes = len(c.writes)
+    assert require_integrity(c, state) is None and len(c.writes) == writes
+
+
+@pytest.mark.parametrize('fault', ['v1', 'partial', 'genesis', 'broken', 'rotated', 'mismatch',
+    'signature', 'unavailable', 'clock', 'profile', 'review', 'capture-head', 'count'])
+def test_only_complete_bound_integrity_reports_can_support_continuity(ledger, monkeypatch, fault):
+    c = ledger
+    if fault == 'partial':
+        monkeypatch.setattr(audit, 'MAX_AUDIT_PAGES', 1)
+    state = integrity_checkpoint(c, monkeypatch)
+    if fault == 'v1': state = {key: value for key, value in state.items() if key in audit.FIELDS}
+    elif fault == 'genesis': state['genesis_match'] = False
+    elif fault in ('broken', 'rotated', 'mismatch', 'signature', 'unavailable'):
+        state[{'broken':'broken_links', 'rotated':'rotated_sources', 'mismatch':'crypto_hash_mismatches',
+            'signature':'crypto_unverified_signatures', 'unavailable':'crypto_unavailable_sources'}[fault]] = '1'
+    elif fault == 'clock': state['checked_at_utc'] = None
+    elif fault == 'profile': state['crypto_profile'] = 'DECLARED_ONLY'
+    elif fault == 'review': state['review_sha256'] = 'b'*64
+    elif fault == 'capture-head': c.store.head['known_positions'] = '4'
+    elif fault == 'count': state['crypto_checked_sources'] = '0'
+    writes = len(c.writes)
+    with pytest.raises(ChainRegistrationError): require_integrity(c, state)
+    assert len(c.writes) == writes
+
+
 def test_crypto_counters_resume_without_recounting_the_boundary_or_trusting_a_first_copy(ledger, monkeypatch):
     c = ledger
     monkeypatch.setattr(audit, 'MAX_AUDIT_PAGES', 1)

@@ -1,8 +1,8 @@
 """Authenticated certificate-epoch activation at native issuing admission.
 
 Historical original/receipt reads remain independent of current activation.
-Initial envelopes retain their format; renewed epochs use a separate proof.
-Neither proof is CA trust or an external fleet attestation.
+Initial envelopes retain their format; renewed epochs and same-certificate
+legacy continuity use separate proofs. None is CA trust or fleet attestation.
 """
 
 from datetime import datetime
@@ -23,14 +23,20 @@ FIELDS = ('record_id','unit_id','unit_header_sha256','owner_key','epoch_certific
 def validate_activation(header):
     if type(header) is not dict or set(header) != set(FIELDS):
         raise DispatchStoreError('epoch_activation_fields')
-    _identifier(header['record_id']); _identifier(header['unit_id'])
-    for key in ('unit_header_sha256','owner_key','epoch_certificate_key','certificate_sha256','public_key_sha256','reason_sha256'):
-        _fingerprint(header[key])
+    _validate_activation_identity(header)
     if (header['record_id'] != header['unit_id'] or header['seed_icv'] != '0'
             or header['seed_pih'] != INITIAL_PREVIOUS_HASH
             or any(type(header[key]) is not int or header[key] != 1 for key in ('epoch_number','unit_version'))
             or type(header['chain_version']) is not int or not 1 <= header['chain_version'] < 2**31):
         raise DispatchStoreError('epoch_activation_initial_contract')
+    return encode_record_header(header)
+
+
+def _validate_activation_identity(header):
+    """Shared syntax only; each origin keeps its own seed/epoch contract."""
+    _identifier(header['record_id']); _identifier(header['unit_id'])
+    for key in ('unit_header_sha256','owner_key','epoch_certificate_key','certificate_sha256','public_key_sha256','reason_sha256'):
+        _fingerprint(header[key])
     actor = header['activated_by']
     if type(actor) is not str or not 0 < len(actor) <= 140 or actor != actor.strip() or actor == 'Guest' or any(ord(c)<32 for c in actor):
         raise DispatchStoreError('epoch_activation_actor')
@@ -39,7 +45,6 @@ def validate_activation(header):
         valid = clock.strftime('%Y-%m-%dT%H:%M:%S.%f') == header['activated_at_utc']
     except (TypeError, ValueError): valid = False
     if not valid: raise DispatchStoreError('epoch_activation_clock')
-    return encode_record_header(header)
 
 
 def active_epoch_proof(store, chain):
@@ -62,6 +67,9 @@ def active_epoch_proof(store, chain):
     row = rows[0]
     if row['unit_id'] is None:
         raise DispatchStoreError('epoch_activation_unit_missing')
+    if chain['registration_kind'] == 'LEGACY_REVIEWED':
+        from .legacy_epoch_proof import verify_current
+        return verify_current(store, chain, row)
     renewed = chain['registration_kind'] == 'RENEWED_CSID'
     if (row['unit_name'] != row['unit_id']
             or row['native_unit_id'] != row['unit_id'] or row['active_epoch_id'] != chain['record_id']

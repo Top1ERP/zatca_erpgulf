@@ -32,6 +32,24 @@ def _sha(value):
     return hashlib.sha256(value).hexdigest()
 
 
+def validate_capture_head(header, *, review_id, review_sha):
+    """Pure head contract shared by capture and authenticated continuity reads."""
+    if type(header) is not dict or set(header) != HEAD_FIELDS:
+        raise ChainRegistrationError('registration_capture_header')
+    if header['review_id'] != review_id or header['review_sha256'] != review_sha:
+        raise ChainRegistrationError('registration_capture_review_binding')
+    _identifier(header['review_id']); _fingerprint(header['review_sha256'])
+    _identifier(header['last_page']); _fingerprint(header['last_page_sha256'])
+    if type(header['page_number']) is not int or not 0 < header['page_number'] < 2**31:
+        raise ChainRegistrationError('registration_capture_page_number')
+    for field in ('through_icv','known_positions','captured_sources'):
+        _counter(header[field])
+    _counter(header['unresolved_sources'],zero=True)
+    if not int(header['unresolved_sources']) <= int(header['captured_sources']) <= int(header['known_positions']):
+        raise ChainRegistrationError('registration_capture_coverage')
+    return encode_record_header(header)
+
+
 def _key(review_id, after):
     return _sha(b'zatca-legacy-history-page/v1\0'+review_id.encode()+b'\0'+after.encode())
 
@@ -121,7 +139,10 @@ class HistoryCaptureStore:
             self.fail('header')
         encoded = value.encode('utf-8')
         header = dict(decode_record_header(encoded))
-        if set(header) != (HEAD_FIELDS if head else PAGE_FIELDS):
+        if head:
+            validate_capture_head(header,review_id=self.review_id,review_sha=self.review_sha)
+            return header,encoded
+        if set(header) != PAGE_FIELDS:
             self.fail('header')
         if header['review_id'] != self.review_id or header['review_sha256'] != self.review_sha:
             self.fail('review_binding')
@@ -133,25 +154,22 @@ class HistoryCaptureStore:
         _counter(header['unresolved_sources'], zero=True)
         if not int(header['unresolved_sources']) <= int(header['captured_sources']) <= int(header['known_positions']):
             self.fail('coverage')
-        if head:
-            _identifier(header['last_page']); _fingerprint(header['last_page_sha256'])
+        _identifier(header['record_id']); _counter(header['after_icv'], zero=True)
+        for field in ('payload_sha256', 'access_sha256', 'previous_sha256', 'page_key'):
+            _fingerprint(header[field])
+        if header['page_key'] != _key(self.review_id, header['after_icv']) or int(header['through_icv']) <= int(header['after_icv']):
+            self.fail('page_binding')
+        if header['page_number'] == 1:
+            if header['previous_page'] is not None or header['previous_sha256'] != '0'*64 or header['after_icv'] != '0':
+                self.fail('predecessor')
         else:
-            _identifier(header['record_id']); _counter(header['after_icv'], zero=True)
-            for field in ('payload_sha256', 'access_sha256', 'previous_sha256', 'page_key'):
-                _fingerprint(header[field])
-            if header['page_key'] != _key(self.review_id, header['after_icv']) or int(header['through_icv']) <= int(header['after_icv']):
-                self.fail('page_binding')
-            if header['page_number'] == 1:
-                if header['previous_page'] is not None or header['previous_sha256'] != '0'*64 or header['after_icv'] != '0':
-                    self.fail('predecessor')
-            else:
-                _identifier(header['previous_page'])
-            _name(header['created_by'])
-            try:
-                if datetime.strptime(header['occurred_at_utc'], '%Y-%m-%dT%H:%M:%S.%f').strftime('%Y-%m-%dT%H:%M:%S.%f') != header['occurred_at_utc']:
-                    self.fail('clock')
-            except (ValueError, TypeError):
+            _identifier(header['previous_page'])
+        _name(header['created_by'])
+        try:
+            if datetime.strptime(header['occurred_at_utc'], '%Y-%m-%dT%H:%M:%S.%f').strftime('%Y-%m-%dT%H:%M:%S.%f') != header['occurred_at_utc']:
                 self.fail('clock')
+        except (ValueError, TypeError):
+            self.fail('clock')
         return header, encoded
 
     def row(self, column, value, *, body=False):
