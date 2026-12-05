@@ -67,13 +67,17 @@ def validate_activation(header):
 
 
 def validate_delivery_review(review, proof):
-    """Keep original V1 custody readable; V2 binds corrected-disposition evidence."""
+    """Read V1/V2 custody and exact legacy-prefix plus native-tail V3 evidence."""
     fields = {'originals', 'requests', 'inventory_sha256', 'chain_version', 'scope'}
     if type(review) is not dict:
         raise DispatchStoreError('renewal_activation_delivery_binding')
-    if review.get('scope') == 'LOCKED_NATIVE_CUSTODY_V2':
+    version = review.get('scope')
+    if version in ('LOCKED_NATIVE_CUSTODY_V2', 'LOCKED_LEGACY_AND_NATIVE_CUSTODY_V3'):
         fields |= {'corrected_rejections_closed', 'dispositions_sha256'}
-    elif review.get('scope') != 'LOCKED_NATIVE_CUSTODY_V1':
+        if version == 'LOCKED_LEGACY_AND_NATIVE_CUSTODY_V3':
+            fields |= {'native_originals', 'legacy_originals', 'legacy_attempts',
+                'legacy_dispositions_sha256', 'legacy_review_id'}
+    elif version != 'LOCKED_NATIVE_CUSTODY_V1':
         raise DispatchStoreError('renewal_activation_delivery_binding')
     if (
         set(review) != fields or review['originals'] != proof['old_last_icv']
@@ -83,7 +87,16 @@ def validate_delivery_review(review, proof):
     count = _counter(review['originals'], zero=True)
     _counter(review['requests'], zero=True)
     _fingerprint(review['inventory_sha256'])
-    if review['scope'] == 'LOCKED_NATIVE_CUSTODY_V2':
+    if version == 'LOCKED_LEGACY_AND_NATIVE_CUSTODY_V3':
+        native = _counter(review['native_originals'], zero=True)
+        legacy = _counter(review['legacy_originals'])
+        if (native + legacy != count or _counter(review['legacy_attempts']) < legacy
+                or review['legacy_review_id'] != proof['previous_chain']):
+            raise DispatchStoreError('renewal_activation_delivery_binding')
+        _identifier(review['legacy_review_id'])
+        _fingerprint(review['legacy_dispositions_sha256'])
+        count = native
+    if version != 'LOCKED_NATIVE_CUSTODY_V1':
         if _counter(review['corrected_rejections_closed'], zero=True) > count:
             raise DispatchStoreError('renewal_activation_delivery_binding')
         _fingerprint(review['dispositions_sha256'])

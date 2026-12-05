@@ -1,5 +1,10 @@
 # Retained legacy recovery protocol — 2026-12-05
 
+Subsequent full-prefix adoption by the actual internal renewal census and local
+successor writer is qualified separately in
+[LEGACY_PREFIX_DELIVERY_CLOSURE.md](LEGACY_PREFIX_DELIVERY_CLOSURE.md). The scope
+below describes this earlier coordinator increment; no public sender was added.
+
 Workstream2 remains active. Internal recovery now adopts the frozen local review
 in a complete reserve/preflight/intercepted-transport/raw-retain/settle/inspect
 cycle. **No RPC, form, scheduler or worker calls the sender.** Public access is

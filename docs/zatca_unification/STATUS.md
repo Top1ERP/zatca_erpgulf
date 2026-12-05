@@ -2,6 +2,57 @@
 
 ## Current: workstream2 in progress
 
+Legacy-prefix delivery is now adopted by the actual internal Root reservation/
+preflight and local successor writer. A fresh complete captured-page integrity
+walk authenticates every original and recorded recovery response. Positive
+prefix and native tail coverage are separate, with numeric bounds and V3 sealed
+counts/digests. The exact paused old counter is preserved through successive
+certificates; it is no longer an unconditional permanent hold. No public sender
+or fleet grant was added:
+[LEGACY_PREFIX_DELIVERY_CLOSURE.md](LEGACY_PREFIX_DELIVERY_CLOSURE.md).
+
+Final15-suite local selection:454 passed in2.22s. Fixed81 issuer-binding profile:
+20,751 passed in116.60s. The10-suite fixture-owned private selection exercised301
+cases:300 passed, with one old reader assertion still expecting the former
+blanket counter hold on epoch3. Only that reader fixture was updated to use the
+actual census for renewed predecessors; its complete23-case file then passed
+in22.08s. The other278 cases had already passed against unchanged source. Thus
+all301 selected cases have passing evidence across those runs; the initial
+10-suite log is retained as a failing run, not relabelled as a single green run.
+Logs:
+`/tmp/zatca-axis2-prefix-local-final.log`,
+`/tmp/zatca-axis2-prefix-contract81-final.log`,
+`/tmp/zatca-axis2-prefix-private-final.log`,
+`/tmp/zatca-axis2-prefix-reader-regression.log`.
+The synthetic native-renewal Desk suite30 cases and diff checks passed. Counts
+overlap and are not additive unique totals. Earlier60/14 local and10/22/24/27
+private focused passes overlap with later evidence.
+
+New14 local and31 private cases cover exact structured V3/Arabic contracts and
+the actual prefix-recovery/Root/candidate/activation/first-document path without
+a census or activation substitute. Company/device/shared and Sales/POS,
+65-source/two-page history, superseded proposal with stable Unit/older recovery
+original, native accepted/unknown tail, actual epoch3, per-original303/fallback,
+official duplicate409, unknown-before-later-match, missing/rejected/technical
+delivery, current permissions/tamper/orphan/counter/preflight/activation drift
+are qualified with intercepted HTTP. Tests caught and corrected a replaced
+identity-bound chain ticket and absent-receipt digest encoding; fixture data and
+the old epoch3 expectation were corrected without weakening guards. No fiscal
+or source implementation changed after the final local/private selections.
+
+Manifest280 local/120 private/81 fixed is not run in full. No new DocType/cipher
+domain or money/tax/discount/currency/XML/signing/QR algorithm change. Original
+financial24091/117/32 remains retained. Live HEAD56e27b9, tooltip9dd987b and
+customer-address SHA witnesses are unchanged. No installed site/source/database/
+schema/configuration/service/credentials/invoice/counter or authority endpoint
+changed. Legacy rejection/correction linkage and historical receipt import,
+normal historical fiscal publication/cancellation, controlled fleet/in-flight
+adoption and whole runtime closure remain open. Workstream2 stays active;
+workstream3 is not announced. Installed ERP15/16, SDK and fictional-company
+acceptance retain their separate later authorization gates.
+
+## Earlier retained legacy recovery protocol qualification
+
 Legacy recovery now has an internal exact-request reserve/preflight/transport/
 raw-retain/settle/inspect coordinator. Every test intercepts the HTTP exchange.
 Only the read-only inspector is public; no sender RPC/form/scheduler/worker is

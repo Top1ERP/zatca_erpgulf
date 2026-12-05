@@ -32,7 +32,9 @@ REASON='Explicit synthetic recovery; previous receipt was not retained.'
 @pytest.fixture
 def ready(boundary,materials,monkeypatch,connections,tables,tmp_path,request):
     options=getattr(request,'param',('company',0,'sales',False))
-    kind,index,source,standard=options
+    kind,index,source,standard=options[:4]
+    count=options[4] if len(options)>4 else 3
+    activation_mode=options[5] if len(options)>5 else 'owned'
     setup=registration_fixture.setup
     def configured(*args,**kwargs):
         selected=setup(*args,**kwargs)
@@ -45,7 +47,7 @@ def ready(boundary,materials,monkeypatch,connections,tables,tmp_path,request):
         monkeypatch.setattr(sign_invoice,'_build_onboarding_invoice_xml',
             lambda company,_kind,**kwargs:builder(company,'Standard Invoice',**kwargs))
     t=prefix_fixture.__wrapped__(boundary,materials,monkeypatch,connections,tables,tmp_path,
-        SimpleNamespace(param=(kind,index,3,source,'owned')))
+        SimpleNamespace(param=(kind,index,count,source,activation_mode)))
     from zatca_erpgulf.ksa_compliance import field_compat
     monkeypatch.setattr(field_compat,'frappe',t.runtime)  # Explicit synthetic metadata; never initialize a site.
     t.change(t.b.company,'custom_phase_1_or_2','Phase-2');t.change(t.b.company,'custom_zatca_invoice_enabled',1)

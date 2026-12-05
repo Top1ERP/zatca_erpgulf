@@ -288,6 +288,39 @@ def _result(store, state, reused):
         **{key: state.get(key) for key in ('crypto_profile', *CRYPTO_COUNTS)})
 
 
+def iter_checked_prefix(store):
+    """Exhaust a fresh, read-only integrity walk in the caller's locked scope.
+
+    Each yield contains one authenticated page's non-boundary records. Only
+    exhausting this iterator establishes full coverage. No audit checkpoint is
+    written, so active/retired prefixes can be reviewed without replacing the
+    immutable activation's original audit. Current Source/File READ precedes XML
+    opening on every page, including its repeated boundary.
+    """
+    from .legacy_history_capture import TABLE
+    from .native_legacy_history import _count_slots
+    if store.head is None:
+        store.fail('audit_no_capture')
+    catalog = store.sql('SELECT COUNT(*) AS pages FROM '+TABLE+' WHERE review_id=%s '
+        'LOCK IN SHARE MODE NOWAIT', (store.review_id,))
+    if (len(catalog) != 1 or type(catalog[0].get('pages')) is not int
+            or catalog[0]['pages'] != store.head['page_number']
+            or str(_count_slots(store.owner, store.review['source_unit'])) != store.head['known_positions']):
+        store.fail('audit_census')
+    state = _initial(store)
+    while not state['traversal_complete']:
+        from .native_registration import _saved
+        _saved(store.runtime, 'ZATCA Legacy History Page', state['next_page'], store.owner.actor)
+        meta = store.row('name', state['next_page'])
+        if meta is None or _sha(meta[1]) != state['next_sha256']:
+            store.fail('audit_page_missing')
+        header, contents = store.opened(state['next_page'])
+        _check_page(store, state, header, contents)
+        yield tuple(record for record in contents.records if not record['boundary'])
+    state.update(revision=1, checked_at_utc=store.owner.utc_now().strftime('%Y-%m-%dT%H:%M:%S.%f'))
+    require_complete_integrity_audit(state, review_id=store.review_id, review_sha=store.review_sha, head=store.head)
+
+
 def audit_capture(store, *, restart=False):
     """Stage one bounded checkpoint segment; the owning review commits it.
 

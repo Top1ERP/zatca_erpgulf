@@ -27,6 +27,7 @@ from .worker_transaction import owned_worker_transaction, WorkerTransactionError
 PAGE_SIZE = 32
 REVIEW = 'The native delivery review could not be completed. Review saved originals, attempts and queued requests before continuing. No request was sent and no invoice counter was changed.'
 SUMMARY = 'Native delivery review: {0} originals checked; {1} originals without matching acceptance ({6} closed by an accepted linked correction); {2} attempts without a retained response; {3} nonterminal queued requests; {4} unattributed records needing review; {5} active-attempt or ledger-coverage holds. This does not prove that all workers stopped or authorize certificate renewal.'
+LEGACY_SUMMARY = 'Legacy prefix review: {0} captured originals checked; {1} recorded recovery attempts; {2} originals requiring delivery review; {3} attempts without a retained response. The paused legacy counter and original documents were preserved.'
 
 
 def _count(store, statement, values=()):
@@ -142,6 +143,10 @@ def _review_page(renewal_id, phase, after, *, runtime):
         anchor = (chain['record_id'], chain['state_version'], chain['last_icv'], chain['registration_kind'],
             preparation['payload_sha256'], owner.actor)
         chunk, cursor = _inspect_page(store, chain, phase, after, runtime=runtime, owner=owner)
+        if phase == 'final' and chain['registration_kind'] == 'LEGACY_REVIEWED':
+            from .legacy_delivery_census import retained_legacy_anchor, inspect_legacy_prefix
+            anchor_proof = retained_legacy_anchor(store, chain, runtime=runtime, owner=owner)
+            chunk['legacy'] = inspect_legacy_prefix(store, chain, anchor_proof, runtime=runtime, owner=owner)
         return anchor, chunk, cursor
 
 
@@ -174,7 +179,10 @@ def review_native_readiness(renewal_id, *, runtime, translate):
                 or totals['corrected'] > totals['unaccepted']):
             raise NativeRenewalError('renewal_readiness_census_changed')
         unattributed = totals['unattributed']+chunk['orphans']
-        coverage = anchor[3] not in ('NEW_EGS', 'RENEWED_CSID') or chunk['total'] != int(anchor[2])
+        legacy = chunk.get('legacy')
+        seed = 0 if legacy is None else int(legacy['originals'])
+        legacy_open = legacy is not None and not legacy['closed']
+        coverage = anchor[3] not in ('NEW_EGS', 'RENEWED_CSID', 'LEGACY_REVIEWED') or chunk['total'] + seed != int(anchor[2])
         result = dict(renewal_id=renewal_id, old_chain=anchor[0], chain_version=anchor[1],
             originals_checked=str(totals['checked']), originals_without_acceptance=str(totals['unaccepted']),
             corrected_rejections_closed=str(totals['corrected']),
@@ -183,11 +191,16 @@ def review_native_readiness(renewal_id, *, runtime, translate):
             attempts_without_response=str(totals['unknown']), requests_checked=str(totals['requests']),
             nonterminal_requests=str(totals['open_requests']), unattributed_records=str(unattributed),
             active_attempt_present=chunk['active_attempt'], ledger_coverage_unverified=coverage,
-            additional_holds=str(int(chunk['active_attempt'])+int(coverage)),
+            additional_holds=str(int(chunk['active_attempt'])+int(coverage)+int(legacy_open)),
             native_delivery_closed=not (totals['unaccepted'] - totals['corrected'] or totals['unknown'] or totals['open_requests']
-                or unattributed or chunk['active_attempt'] or coverage), drain_verified=False)
+                or unattributed or chunk['active_attempt'] or coverage or legacy_open), drain_verified=False)
         result['message'] = translate(SUMMARY).format(*(result[key] for key in ('originals_checked',
             'originals_without_acceptance', 'attempts_without_response', 'nonterminal_requests', 'unattributed_records', 'additional_holds', 'corrected_rejections_closed')))
+        if legacy is not None:
+            result.update(legacy_originals_checked=legacy['originals'], legacy_attempts_checked=legacy['attempts'],
+                legacy_originals_requiring_review=legacy['unaccepted'], legacy_attempts_without_response=legacy['unknown'],
+                legacy_delivery_closed=legacy['closed'], legacy_dispositions_sha256=legacy['dispositions_sha256'])
+            result['message'] += '\n'+translate(LEGACY_SUMMARY).format(legacy['originals'], legacy['attempts'], legacy['unaccepted'], legacy['unknown'])
         return result
     except Exception as error:
         code = error.code if isinstance(error, (NativeRenewalError, DispatchStoreError, DispatchRecordError,

@@ -1,5 +1,14 @@
 # Native dispatch integration design — workstream2, active
 
+Legacy-prefix delivery2026-12-05: actual internal Root reservation/preflight and
+the local successor writer now consume a complete current captured-original/
+recovery-response census. Distinct positive-prefix/native-tail counts, numeric
+coverage and V3 custody preserve the old paused allocator through later CSIDs.
+Actual intercepted first1/epoch3 qualification does not adopt a public sender or
+attest the fleet. Legacy rejection correction, independent historical receipts
+and full runtime closure remain open:
+[LEGACY_PREFIX_DELIVERY_CLOSURE.md](LEGACY_PREFIX_DELIVERY_CLOSURE.md).
+
 Renewal Company2026-12-05: current lifecycle settings resolve the retained Unit
 Company with current ACL/tax/index/cipher/selector admission. They no longer
 substitute the owner's defaults or a changed device link. Shared credential

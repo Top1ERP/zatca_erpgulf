@@ -1,9 +1,10 @@
 """Legacy-origin candidate/readers, with the real delivery gate kept separate.
 
 Actual reviewed-prefix activation and renewal custody run on private Unix SQL.
-The successor-reader fixture ONLY substitutes the delivery-census result, after
-asserting that the real activation refuses the unresolved legacy prefix. Its
-sealed transition is not evidence that full legacy renewal/delivery is complete.
+The first successor-reader fixture ONLY substitutes the delivery-census result,
+after asserting real activation refuses the unresolved legacy prefix. Later
+renewed predecessors use their actual native census and retained paused counter.
+The first sealed transition is not evidence that full legacy renewal is complete.
 No transport, installed ERP, authority certificate or acceptance is used.
 """
 
@@ -80,13 +81,15 @@ def candidate(t, old_id):
 
 
 def synthetic_reader_transition(t, old_id, monkeypatch):
-    """Actual writer/reader with a conspicuous fixture-only delivery substitute."""
+    """Substitute only the unresolved initial legacy census, never later epochs."""
     pending, successor = candidate(t, old_id)
     before = row(t, old_id); inactive = row(t, successor); commits = t.database.commits
-    with pytest.raises(NativeRenewalError) as caught:
-        activation.activate_renewal_epoch(pending, REASON, runtime=t.runtime, translate=str)
-    assert caught.value.code == 'renewal_activation_legacy_history'
-    assert row(t, old_id) == before and row(t, successor) == inactive and t.database.commits == commits
+    legacy = before['registration_kind'] == 'LEGACY_REVIEWED'
+    if legacy:
+        with pytest.raises(NativeRenewalError) as caught:
+            activation.activate_renewal_epoch(pending, REASON, runtime=t.runtime, translate=str)
+        assert caught.value.code == 'renewal_activation_legacy_history'
+        assert row(t, old_id) == before and row(t, successor) == inactive and t.database.commits == commits
     # The prefix fixture has only observed owner columns. Its generic metadata
     # claims every field exists, including absent optional credential aliases.
     # Reflect actual fixture columns for credential writes; do not weaken the
@@ -105,12 +108,19 @@ def synthetic_reader_transition(t, old_id, monkeypatch):
         return dict(originals=chain['last_icv'], requests='0', inventory_sha256='a'*64,
             chain_version=chain['state_version'], scope='LOCKED_NATIVE_CUSTODY_V2',
             corrected_rejections_closed='0', dispositions_sha256='b'*64)
-    with monkeypatch.context() as patch:
-        patch.setattr(activation, 'require_native_delivery_closure', fixture_delivery)
-        try:
+    try:
+        if legacy:
+            with monkeypatch.context() as patch:
+                patch.setattr(activation, 'require_native_delivery_closure', fixture_delivery)
+                value = activation.activate_renewal_epoch(pending, REASON, runtime=t.runtime, translate=str)
+        else:
+            # The current renewed epoch has no unresolved native originals.
+            # Its authenticated historical paused counter is no permanent hold.
+            # Keep the actual census; this does not retroactively qualify the
+            # earlier synthetic legacy transition used by this reader fixture.
             value = activation.activate_renewal_epoch(pending, REASON, runtime=t.runtime, translate=str)
-        except NativeRenewalError as error:
-            pytest.fail(error.code, pytrace=False)
+    except NativeRenewalError as error:
+        pytest.fail(error.code, pytrace=False)
     assert value['active'] and not value['reused']
     assert row(t, old_id)['last_icv'] == before['last_icv']
     assert row(t, old_id)['previous_hash'] == before['previous_hash']

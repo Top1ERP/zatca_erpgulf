@@ -31,6 +31,15 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Legacy-prefix delivery2026-12-05 now has a fresh complete captured-page/original/
+recovery-response census adopted by actual internal Root reservation/preflight
+and the existing successor writer. Its positive prefix and native tail are
+distinct; V3 activation custody preserves both counts/digests and the old paused
+counter. Actual intercepted full-census renewal/first1/epoch3 qualification does
+not adopt a public sender or attest a stopped fleet. Legacy rejection correction,
+independent historical receipts and full runtime adoption remain open:
+[LEGACY_PREFIX_DELIVERY_CLOSURE.md](LEGACY_PREFIX_DELIVERY_CLOSURE.md).
+
 Legacy recovery2026-12-05 now has an internal exact-request reservation/preflight/
 intercepted-transport/raw-response/settlement/history cycle. Native admission
 shares its local owner/chain hold. Explicit unknown retry and303 fallback retain
