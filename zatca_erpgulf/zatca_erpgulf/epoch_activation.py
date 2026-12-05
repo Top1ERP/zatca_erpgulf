@@ -47,6 +47,32 @@ def _validate_activation_identity(header):
     if not valid: raise DispatchStoreError('epoch_activation_clock')
 
 
+def require_no_pending_requests(owner, runtime, store, chain_id, *, code):
+    """Lock known scheduling custody; closed states are not invoice acceptance.
+
+    Unassigned work may belong to this issuer, so it holds. Source permissions
+    precede decrypting each claimable/incomplete request. No fleet/external
+    worker or in-flight transport conclusion follows from an empty local set.
+    """
+    from .native_registration import _saved
+    from .submission_intent import open_intent
+    from .native_identity_inventory import require_range_engines
+    _identifier(chain_id)
+    require_range_engines(owner,('tabZATCA Submission Intent',))
+    after = ''
+    while True:
+        rows = store._sql('SELECT name,source_doctype,source_name FROM `tabZATCA Submission Intent` '
+            'WHERE name>%s AND (state IS NULL OR state NOT IN (\'COMPLETE\',\'RETIRED\')) '
+            'ORDER BY name LIMIT 32 LOCK IN SHARE MODE NOWAIT',(after,))
+        if not rows: return
+        for row in rows:
+            _saved(runtime,row['source_doctype'],row['source_name'],owner.actor)
+            saved, header = open_intent(owner,row['name'],lock=True,allow_staged=True)
+            if saved['state'] not in ('COMPLETE','RETIRED') and header.get('chain') in (None,chain_id):
+                raise DispatchStoreError(code)
+            after = _identifier(row['name'])
+
+
 def active_epoch_proof(store, chain):
     """Current locking admission floor for newly registered logical units.
 

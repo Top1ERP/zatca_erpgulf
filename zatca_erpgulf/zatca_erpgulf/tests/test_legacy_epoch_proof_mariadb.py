@@ -1,9 +1,9 @@
-"""Positive-head native admission after synthetic continuity activation.
+"""Positive-head native admission with explicit activation fixture modes.
 
-Review, genuine signed history/capture/audit and allocation pause are actual
-services on private Unix-only SQL. The activation capsule itself is explicit
-fixture input, not a real handoff service, installed acceptance or fleet proof.
-No authority call is made and no response acceptance is fabricated.
+Default codec tests supply a synthetic activation. The owned/paused modes serve
+the separate actual activation suite. Review, signed history/capture/audit and
+allocation pause use actual services on private Unix-only SQL. No installed
+acceptance, fleet proof, authority call or response acceptance is fabricated.
 """
 
 import base64
@@ -82,7 +82,9 @@ def build_integrity_checked_sample(t,source):
 
 @pytest.fixture
 def continuity(boundary,materials,monkeypatch,connections,tables,tmp_path,request):
-    kind,index,count,source_kind=getattr(request,'param',('company',0,1,'sales'))
+    options=getattr(request,'param',('company',0,1,'sales'))
+    kind,index,count,source_kind=options[:4]
+    activation_mode=options[4] if len(options)>4 else 'synthetic'
     t=legacy.__wrapped__(boundary,materials,monkeypatch,connections,tables,tmp_path,
         SimpleNamespace(param=(kind,index,'1',source_kind,'Simplified Invoice',IDENTITY)))
     previous=INITIAL_PREVIOUS_HASH
@@ -128,6 +130,43 @@ def continuity(boundary,materials,monkeypatch,connections,tables,tmp_path,reques
     assert audit.crypto_hash_mismatches==audit.crypto_unverified_signatures==audit.crypto_unavailable_sources=='0', (
         audit.crypto_hash_mismatches,audit.crypto_unverified_signatures,audit.crypto_unavailable_sources)
     held=operation(legacy_allocation_operation='pause').allocation_hold
+    t.activate=lambda:operation(legacy_epoch_activation=True)
+    t.runtime.conf.update(zatca_native_dispatch=1,zatca_native_only=1)
+    if activation_mode=='owned':
+        activated=t.activate()
+        assert activated.active and not activated.activation.reused
+        h=json.loads(t.database.sql('SELECT activation_header FROM `tabZATCA Issuing Chain` WHERE name=%s',
+            (review.record_id,),as_dict=True)[0]['activation_header'])
+    elif activation_mode=='paused':
+        h=None
+    else:
+        h=synthetic_activation(t,review,held,count,previous)
+    t.selected.custom_zatca_native_chain=review.record_id if h is not None else None
+    t.runtime.get_meta=lambda dt:SimpleNamespace(get_table_fields=lambda:[],has_field=lambda field:True,get_field=lambda name:SimpleNamespace(fieldtype='Data'))
+    with t.connection.cursor() as cursor:
+        for doctype in ('Sales Invoice','POS Invoice'):
+            columns=t.database.sql('SELECT COLUMN_NAME AS field FROM information_schema.columns WHERE table_schema=DATABASE() '
+                'AND table_name=%s',('tab'+doctype,),as_dict=True)
+            names={row['field'] for row in columns}
+            for name,declaration in (('custom_zatca_status','VARCHAR(140)'),('custom_zatca_full_response','LONGTEXT')):
+                if name not in names:cursor.execute('ALTER TABLE `tab'+doctype+'` ADD COLUMN `'+name+'` '+declaration)
+    t.connection.commit()
+    def fresh(doctype=t.source.doctype):
+        name='NATIVE-'+str(uuid4())
+        source=Document(**(vars(t.source)|dict(doctype=doctype,name=name,custom_uuid=None,custom_zatca_icv=None,
+            custom_zatca_issuing_unit=None,custom_zatca_status=None,custom_zatca_full_response=None,save=Mock(),db_set=Mock())))
+        t.prototypes[doctype,name]=source
+        with t.connection.cursor() as cursor:
+            cursor.execute('INSERT INTO `tab'+doctype+'` (name,company,docstatus) VALUES (%s,%s,1)',(name,source.company))
+        t.connection.commit()
+        return source
+    t.fresh=fresh;t.seed=count;t.seed_hash=previous;t.hold_id=held.hold_id;t.root_proof=h;t.original_names=tuple(original_names)
+    t.prepare=lambda source:prepare_saved_invoice(source.doctype,source.name,runtime=t.runtime,translate=str,build=lambda doc:build_integrity_checked_sample(t,doc))
+    return t
+
+
+def synthetic_activation(t,review,held,count,previous):
+    """Explicit codec reader fixture; the separate owned mode uses the writer."""
     with owned_worker_transaction(t.runtime) as owner:
         root=owner.database.sql('SELECT * FROM `tabZATCA Issuing Chain` WHERE name=%s FOR UPDATE',(review.record_id,),as_dict=True)[0]
         unit=owner.database.sql('SELECT * FROM `tabZATCA EGS Unit` WHERE name=%s FOR UPDATE',(review.record_id,),as_dict=True)[0]
@@ -150,29 +189,7 @@ def continuity(boundary,materials,monkeypatch,connections,tables,tmp_path,reques
         owner.database.sql('UPDATE `tab'+t.selected.doctype+'` SET custom_zatca_native_chain=%s WHERE name=%s',
             (review.record_id,t.selected.name))
         owner.commit()
-    t.selected.custom_zatca_native_chain=review.record_id
-    t.runtime.conf.update(zatca_native_dispatch=1,zatca_native_only=1)
-    t.runtime.get_meta=lambda dt:SimpleNamespace(get_table_fields=lambda:[],has_field=lambda field:True,get_field=lambda name:SimpleNamespace(fieldtype='Data'))
-    with t.connection.cursor() as cursor:
-        for doctype in ('Sales Invoice','POS Invoice'):
-            columns=t.database.sql('SELECT COLUMN_NAME AS field FROM information_schema.columns WHERE table_schema=DATABASE() '
-                'AND table_name=%s',('tab'+doctype,),as_dict=True)
-            names={row['field'] for row in columns}
-            for name,declaration in (('custom_zatca_status','VARCHAR(140)'),('custom_zatca_full_response','LONGTEXT')):
-                if name not in names:cursor.execute('ALTER TABLE `tab'+doctype+'` ADD COLUMN `'+name+'` '+declaration)
-    t.connection.commit()
-    def fresh(doctype=t.source.doctype):
-        name='NATIVE-'+str(uuid4())
-        source=Document(**(vars(t.source)|dict(doctype=doctype,name=name,custom_uuid=None,custom_zatca_icv=None,
-            custom_zatca_issuing_unit=None,custom_zatca_status=None,custom_zatca_full_response=None,save=Mock(),db_set=Mock())))
-        t.prototypes[doctype,name]=source
-        with t.connection.cursor() as cursor:
-            cursor.execute('INSERT INTO `tab'+doctype+'` (name,company,docstatus) VALUES (%s,%s,1)',(name,source.company))
-        t.connection.commit()
-        return source
-    t.fresh=fresh;t.seed=count;t.seed_hash=previous;t.hold_id=held.hold_id;t.root_proof=h;t.original_names=tuple(original_names)
-    t.prepare=lambda source:prepare_saved_invoice(source.doctype,source.name,runtime=t.runtime,translate=str,build=lambda doc:build_integrity_checked_sample(t,doc))
-    return t
+    return h
 
 
 def open_proof(t):

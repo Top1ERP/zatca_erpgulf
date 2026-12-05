@@ -1,5 +1,10 @@
 # Same-certificate positive-head admission — 2026-12-05
 
+Subsequent source work adds the actual internal owned writer and refresh/replay
+qualification: [LEGACY_EPOCH_ACTIVATION.md](LEGACY_EPOCH_ACTIVATION.md). The reader
+increment's synthetic-fixture evidence below remains separate; its references
+to the missing writer describe that earlier stage, not the current source.
+
 This increment implements the common native **reader** for a reviewed legacy
 epoch. It does not implement its activation writer, expose an action or permit
 an installed handoff. Workstream2 remains active. All qualification is offline;

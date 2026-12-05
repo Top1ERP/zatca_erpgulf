@@ -20,7 +20,7 @@ from .credential_identity import declared_egs_identity_key
 from .credential_settings import _resolve_owner_record_from_saved_company
 from .dispatch_record_codec import _identifier, encode_record_header
 from .egs_unit_store import EGSUnitStore
-from .epoch_activation import active_epoch_proof, validate_activation
+from .epoch_activation import active_epoch_proof, validate_activation, require_no_pending_requests
 from .invoice_xml_core import INITIAL_PREVIOUS_HASH
 from .native_dispatch import owner_key
 from .native_enrollment import _compliance, _issued, _matches_owner, _writes
@@ -120,19 +120,7 @@ def _empty_first_epoch(owner, runtime, target, store, chain, intent):
     # a scheduler predicate, never invoice-acceptance evidence: this new epoch
     # must independently have no generated original or earlier activation.
     # Unassigned stages are held rather than inferred to belong elsewhere.
-    from .submission_intent import open_intent
-    after = ''
-    while True:
-        rows = store._sql('SELECT name,source_doctype,source_name FROM `tabZATCA Submission Intent` '
-            'WHERE name>%s AND (state IS NULL OR state NOT IN (\'COMPLETE\',\'RETIRED\')) '
-            'ORDER BY name LIMIT 32 LOCK IN SHARE MODE NOWAIT',(after,))
-        if not rows: break
-        for row in rows:
-            _saved(runtime,row['source_doctype'],row['source_name'],owner.actor)
-            saved, header = open_intent(owner,row['name'],lock=True,allow_staged=True)
-            if saved['state'] not in ('COMPLETE','RETIRED') and header.get('chain') in (None,chain['record_id']):
-                raise InitialActivationError('initial_activation_pending_request')
-            after = _identifier(row['name'])
+    require_no_pending_requests(owner,runtime,store,chain['record_id'],code='initial_activation_pending_request')
 
 
 def activate_initial_epoch(chain_id, reason, *, runtime, translate):

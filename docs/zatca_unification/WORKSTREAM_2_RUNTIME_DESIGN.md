@@ -1,5 +1,12 @@
 # Native dispatch integration design — workstream2, active
 
+Owned legacy activation2026-12-05: the inactive review now has an explicit
+internal writer that requires a saved pause, refreshes the entire captured
+prefix under current ACL and commits the audit plus Unit/chain/owner marker
+atomically. Active replay preserves later native heads. No public action or
+fleet/remote-delivery approval follows; the remaining operational/legacy
+adoption is explicit: [LEGACY_EPOCH_ACTIVATION.md](LEGACY_EPOCH_ACTIVATION.md).
+
 Native PDF2026-12-05: the existing Sales PDF command now returns a protected
 native export URL, while the shared form provides a Sales/POS PDF action. Exact
 publication/print/version checks, frozen transient parties and in-memory XML

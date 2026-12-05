@@ -18,6 +18,11 @@ per-CSID sequence clarifications. Same-certificate positive-head admission now
 has a distinct reader, not a reset policy or actual activation writer:
 [LEGACY_EPOCH_ADMISSION.md](LEGACY_EPOCH_ADMISSION.md).
 
+The subsequent actual internal same-certificate local writer now preserves that
+reviewed head and qualifies replay/atomicity; it is not a new-CSID reset or an
+installed/fleet acceptance grant:
+[LEGACY_EPOCH_ACTIVATION.md](LEGACY_EPOCH_ACTIVATION.md).
+
 ## Primary developer evidence
 
 - [ZATCA Detailed Technical Guidelines, section3.2.2 and3.3.5](https://zatca.gov.sa/en/E-Invoicing/Introduction/Guidelines/Documents/E-invoicing-Detailed-Technical-Guideline.pdf)

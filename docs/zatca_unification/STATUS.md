@@ -2,6 +2,55 @@
 
 ## Current: workstream2 in progress
 
+Actual internal legacy activation now adopts the positive-head proof writer in
+the unchanged saved-review coordinator. It requires the already-paused counter/
+Unit, current rights/material/census and a fresh complete captured-prefix audit.
+Unit/chain/owner-marker CAS and refreshed audit share one commit; replay recovers
+uncertain commit and preserves a later native head. No RPC/form/hook/scheduler
+adopts the operation, and no policy/report is called fleet or delivery approval:
+[LEGACY_EPOCH_ACTIVATION.md](LEGACY_EPOCH_ACTIVATION.md).
+
+Final19-suite local selection:524 cases in2.20s. Final15-suite fixture-owned
+private SQL selection:517 cases in197.29s. Fixed81 issuer-binding profile:20,751
+cases in119.83s. Logs:
+`/tmp/zatca-axis2-legacy-activation-local-release.log`,
+`/tmp/zatca-axis2-legacy-activation-private-release.log`,
+`/tmp/zatca-axis2-legacy-activation-contract81.log`.
+Selections overlap; counts are not additive unique totals. Earlier37 local,
+12/40 private and the failed intermediate private selections overlap the final
+runs. No runtime change followed the final selections; a fixture docstring and
+English documentation were updated afterward.
+
+New11 local cases reject invalid/combined activation commands before any owned
+transaction. New44 private cases exercise actual activation:12 Company/device/
+linked and Sales/POS head1/27 replay/continuation/resume-refusal cases,23 current
+ACL/policy/counter/source/page/cipher/pending-work holds, a65-source two-segment
+refresh, all3 CAS rollback boundaries, lost-ack recovery,3 competing physical
+connection cases and an actual superseding-review/original-Unit case. Existing
+23 codec-reader cases retain their explicitly synthetic activation; the actual-
+writer cases do not use that capsule. All CA/framework/metadata/amount/transport
+inputs remain synthetic and authority HTTP/site initialization is denied.
+
+Intermediate failures were tracked rather than treated as acceptance: an
+incomplete pending-row fixture contaminated later cases in the module's shared
+temporary SQL. It now has authenticated request custody and finalizer cleanup;
+negative assertions reject unrelated generic failures. The old27-source fixture
+was not multipage under the actual64-source limit;65 proves the two-segment
+walk. No source admission or offline boundary was weakened to pass either.
+
+Manifest275 local/114 private/81 fixed, not run in full. No new schema/DocType/
+cipher format/configuration/UI/translation, financial/tax/currency/XML/QR/signing
+algorithm or golden. Original financial24091/117/32 remains retained, not newly
+qualified here. Live HEAD/tooltip/customer-address witnesses remain unchanged;
+no installed source/site/schema/configuration/service/invoice/counter/credential
+or authority endpoint was changed. Controlled fleet/in-flight work, pending and
+unknown legacy delivery, historical publication/recovery, legacy-origin renewal,
+linked SourceCompany routing and whole runtime closure remain open. Installed
+ERP15/16, SDK and fictional-company rehearsals remain separately authorized
+acceptance. Workstream2 stays active; workstream3 is not announced.
+
+## Earlier workstream2 increments — retained evidence
+
 Native PDF export now adopts the actual Sales PDF command and a shared Sales/
 POS download into current exact publication custody. It checks READ/PRINT and
 layout/head READ, projects issued parties/QR transiently, restores language and

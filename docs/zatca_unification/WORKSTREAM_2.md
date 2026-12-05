@@ -31,6 +31,14 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Owned legacy activation2026-12-05 now switches an unchanged already-paused
+same-certificate prefix after a fresh complete captured-history audit and current
+permissions/census. Unit/chain/owner-marker CAS, audit refresh and uncertain-
+commit replay are source-qualified separately from the reader's synthetic
+fixtures. The internal operation is unexposed; fleet/legacy delivery/history
+publication/renewal/linked SourceCompany adoption remain open:
+[LEGACY_EPOCH_ACTIVATION.md](LEGACY_EPOCH_ACTIVATION.md).
+
 Native PDF2026-12-05 adopts the actual Sales PDF consumer plus a shared Sales/
 POS download into exact current publication custody. Source READ/PRINT, transient
 issued parties and post-render version/source checks precede in-memory embedding.

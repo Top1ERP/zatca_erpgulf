@@ -1,9 +1,9 @@
 """Owned saved-source legacy continuity review; never automatic live cutover.
 
 Retain the reviewed last-generated anchor and exact private XML as an inactive
-registration candidate. This operation does not retire legacy counters, alter
-invoice/Company data, initialize genesis, activate credentials or call an API.
-Complete history, drained legacy workers and activation remain separate gates.
+registration candidate. Default review changes no source/credential/counter.
+Explicit internal allocation and local activation operations have their own
+authenticated contracts; none calls an API or proves external fleet drain.
 """
 
 from dataclasses import dataclass
@@ -38,6 +38,7 @@ from .worker_transaction import WorkerTransactionError, owned_worker_transaction
 if TYPE_CHECKING:
     from .legacy_unit_store import LegacyUnitMapping
     from .legacy_allocation_hold import AllocationHoldResult
+    from .legacy_activation import LegacyActivationResult
 
 
 @dataclass(frozen=True, repr=False)
@@ -52,6 +53,7 @@ class LegacyRegistrationReview:
     audit: HistoryAuditResult | None = None
     unit_mapping: 'LegacyUnitMapping | None' = None
     allocation_hold: 'AllocationHoldResult | None' = None
+    activation: 'LegacyActivationResult | None' = None
 
 
 def _name(value):
@@ -138,7 +140,7 @@ def review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
                               runtime, translate, reason, expected_xml_sha256, supersedes_review_id=None,
                               history_review_id=None, history_page_after=None, history_capture=False,
                               history_audit=False, history_audit_restart=False, legacy_unit_mapping=False,
-                              legacy_allocation_operation=None):
+                              legacy_allocation_operation=None, legacy_epoch_activation=False):
     """Stage one exact reviewed anchor, preserving both existing systems.
 
     Internal service only, no RPC/worker hook or caller-supplied approval flag.
@@ -158,6 +160,9 @@ def review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
     supersession or activation. No enrollment/Final receipt is synthesized.
     legacy_allocation_operation='pause'/'resume' uses an existing observed Unit
     to control only legacy ICV allocation. It cannot authorize transport/drain.
+    legacy_epoch_activation=True is an internal local switch from an already
+    paused reviewed prefix. It refreshes integrity/ACL under the owned locks;
+    it is not external fleet proof, delivery acceptance or a sending command.
     """
     uncertain = False
     try:
@@ -166,7 +171,8 @@ def review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
             supersedes_review_id=supersedes_review_id,history_review_id=history_review_id,
             history_page_after=history_page_after,history_capture=history_capture,
             history_audit=history_audit,history_audit_restart=history_audit_restart,
-            legacy_unit_mapping=legacy_unit_mapping,legacy_allocation_operation=legacy_allocation_operation)
+            legacy_unit_mapping=legacy_unit_mapping,legacy_allocation_operation=legacy_allocation_operation,
+            legacy_epoch_activation=legacy_epoch_activation)
     except (ChainRegistrationError,DispatchRecordError,DispatchStoreError,NativeDispatchError,
             ArtifactEvidenceError,IssuingAttemptError,IdentityInventoryError) as error:
         code = error.code
@@ -184,7 +190,7 @@ def review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
 def _review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
                                runtime, translate, reason, expected_xml_sha256, supersedes_review_id,
                                history_review_id, history_page_after, history_capture,history_audit,history_audit_restart,
-                               legacy_unit_mapping,legacy_allocation_operation):
+                               legacy_unit_mapping,legacy_allocation_operation,legacy_epoch_activation):
     if ACTIVE.get() is not None:
         raise ChainRegistrationError('registration_issuing_context_active')
     if doctype not in SOURCE_TABLES:
@@ -196,6 +202,15 @@ def _review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
         _identifier(supersedes_review_id)
     paging = history_page_after is not None or history_review_id is not None
     allocation = legacy_allocation_operation is not None
+    if (type(legacy_epoch_activation) is not bool or legacy_epoch_activation and
+            (not paging or history_page_after != '0' or supersedes_review_id is not None
+                or allocation or legacy_unit_mapping or history_capture or history_audit or history_audit_restart)):
+        raise ChainRegistrationError('registration_legacy_activation_operation')
+    if legacy_epoch_activation:
+        from .native_onboarding import native_mode_enabled
+        from .native_only_policy import enabled
+        if not native_mode_enabled(runtime) or not enabled(runtime):
+            raise ChainRegistrationError('registration_legacy_activation_disabled')
     if (allocation and (type(legacy_allocation_operation) is not str
             or legacy_allocation_operation not in ('pause','resume') or not paging or history_page_after != '0'
             or supersedes_review_id is not None or legacy_unit_mapping or history_capture or history_audit or history_audit_restart)):
@@ -228,7 +243,8 @@ def _review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
             selected = _saved(runtime,scope.owner.doctype,scope.owner.name,owner.actor,write=True)
             _require_current_issuer_records(runtime,owner,scope)
             material = scope.signing_material()
-            source, unit, value = _legacy_anchor(runtime,owner,source,counter_name,inspect_inactive=allocation)
+            source, unit, value = _legacy_anchor(runtime,owner,source,counter_name,
+                inspect_inactive=allocation or legacy_epoch_activation)
             scope.bind_prepared_invoice(source)
             pointer = selected.get('custom_zatca_icv_counter')
             if pointer not in (None,'',counter_name):
@@ -241,7 +257,7 @@ def _review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
             certificate = inspect_embedded_certificate(xml)
             if (observed.invoice_id != invoice_name or observed.uuid != source.get('custom_uuid')
                     or str(observed.icv) != value or observed.seller_tax_id != company.get('tax_id')
-                    or observed.invoice_digest != selected.get('custom_pih')):
+                    or (not legacy_epoch_activation and observed.invoice_digest != selected.get('custom_pih'))):
                 raise ChainRegistrationError('registration_generated_head_mismatch')
             if (certificate.der_sha256,certificate.public_key_sha256) != (
                     material.certificate_der_sha256,material.public_key_sha256):
@@ -288,10 +304,15 @@ def _review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
             if paging and (existing is None or existing['record_id'] != history_review_id):
                 raise ChainRegistrationError('registration_history_review_changed')
             if existing is not None:
+                if legacy_epoch_activation and existing['active'] == 1:
+                    from .legacy_activation import replay_activation
+                    recovered = replay_activation(runtime,owner,scope,repository,existing,selected,header,text)
+                    return LegacyRegistrationReview(existing['record_id'],recovered.last_icv,True,
+                        active=True,activation=recovered)
                 if (existing['active'] != 0 or existing['state_version'] != 0 or existing['active_owner_key'] is not None
                         or existing['tail_issuance'] is not None or existing['active_attempt'] is not None):
                     raise ChainRegistrationError('registration_existing_chain_review')
-                if legacy_unit_mapping or allocation:
+                if legacy_unit_mapping or allocation or legacy_epoch_activation:
                     _saved(runtime, 'ZATCA Issuing Chain', existing['record_id'], owner.actor)
                 old, old_xml, old_reason = repository.open_reviewed_registration(existing)
                 ignored = {'record_id','reviewed_by','reviewed_at_utc'}
@@ -301,6 +322,11 @@ def _review_legacy_registration(doctype, invoice_name, counter_name, file_id, *,
                     and old_xml == xml and old_reason == reason and existing['last_icv'] == value
                     and existing['previous_hash'] == observed.invoice_digest)
                 if unchanged:
+                    if legacy_epoch_activation:
+                        from .legacy_activation import activate_reviewed_epoch
+                        activated = activate_reviewed_epoch(runtime,owner,scope,repository,existing,selected,old,material,text)
+                        owner.commit()
+                        return LegacyRegistrationReview(existing['record_id'],value,True,active=True,activation=activated)
                     if allocation:
                         from .legacy_unit_store import LegacyUnitStore
                         from .legacy_allocation_hold import LegacyAllocationStore
