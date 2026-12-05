@@ -2,6 +2,46 @@
 
 ## Current: workstream2 in progress
 
+Captured legacy sources now join the ordinary Sales/POS cancel/delete/rename/
+merge retention guard through atomically stored root/fresh-page references.
+Current locked coverage checks prevent erased source outputs or a missing old
+index from being mistaken for no history. A saved-chain English/Arabic action
+explicitly restores only missing exact root/page locators from authenticated
+custody, with Source WRITE and current Source/File/page READ, head reachability,
+CAS/rollback and idempotent uncertain-commit recovery. It also works through a
+real linked native correction and after that epoch is retired by renewal. It
+does not attest acceptance or change any invoice/XML/amount/QR/counter/receipt:
+[LEGACY_SOURCE_RETENTION.md](LEGACY_SOURCE_RETENTION.md).
+
+Final7-suite local selection:270 passed in1.92s. Final8-suite fixture-owned
+private SQL selection:328 passed in218.63s. Fixed81 issuer-binding profile:
+20,751 passed in116.10s. Six JS VM suites exercising the actual saved-chain asset:206 synthetic cases passed
+(new restoration50, archive28, delivery review30, history actions36, renewal30,
+initial activation32); asset syntax and diff checks passed. Logs:
+`/tmp/zatca-axis2-legacy-retention-local-final.log`,
+`/tmp/zatca-axis2-legacy-retention-private-final.log`,
+`/tmp/zatca-axis2-legacy-retention-contract81-final.log`.
+New cases:11 local and41 private SQL (39 in the new file and2 correction-link
+cases); the existing12 real correction/renewal cases now also verify retained
+reference inspection after renewal. The reviewed manifest is283 local/123
+private/81 fixed files; these counts do not claim a whole-manifest run. Earlier
+fixture metadata/message flags/transaction-tracker omissions and a stale button
+count were corrected; no storage/ownership/permission gate was relaxed.
+
+Pre-upgrade roots/pages without verified reference coverage hold destructive
+operations, potentially for unrelated sources on that site. A future installed
+rollout must explicitly verify/restore every retained selection before admitting
+normal destructive operations; installing the schema is not that verification.
+No installed migration or tenant data was touched. Live witness remains
+HEAD56e27b97dd5b309205a09bfb2b05268e02632f12 with only the previously dirty
+customer tooltip (git hash9dd987bdbfab9901cb24bff311af4822dfe4df85), and the
+customer-address file SHA256 remains
+`d4360df7195ac4e3e63d74f005c000a3adadaa55caa7681cd1de1b058d4f7f01`.
+The original financial240 classification91 identical/117 review/32 blocked was
+not rebaselined. Independent historical provider receipts, ordinary historical
+fiscal publication and controlled legacy sender/fleet/drain/full runtime remain
+open; workstream2 is not closed and workstream3 has not begun.
+
 Legacy correction now has a real saved-review prepare-only action, distinct
 durable origin/actor/fiscal/rejection command, parent-before/after-commit adoption
 and actual fixed worker. Registration never generates or sends; the worker

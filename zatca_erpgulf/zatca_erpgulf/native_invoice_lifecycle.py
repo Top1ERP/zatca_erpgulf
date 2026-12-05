@@ -18,7 +18,7 @@ SOURCE_TABLES = {
     'Sales Invoice': 'tabSales Invoice',
     'POS Invoice': 'tabPOS Invoice',
 }
-REVIEW = 'This invoice has a native ZATCA issuance or queued request, or its history could not be verified. Cancellation, deletion or renaming requires a reviewed history transition. This does not mean ZATCA accepted the invoice.'
+REVIEW = 'This invoice has retained ZATCA history or a queued request, or its history could not be verified. Cancellation, deletion or renaming requires a reviewed history transition. This does not mean ZATCA accepted the invoice.'
 
 
 class NativeInvoiceLifecycleError(RuntimeError):
@@ -111,6 +111,12 @@ def inspect_source_lifecycle(doc, *, runtime, method=None, old=None, new=None, m
         marker = source[0]['marker'] if field != 'name' else None
         if type(marker) is str and marker.startswith('egs:'):
             raise NativeInvoiceLifecycleError('native_lifecycle_saved_marker')
+        from .legacy_source_retention import require_source_not_retained
+        from .dispatch_store import DispatchStoreError
+        try:
+            require_source_not_retained(query, doc.doctype, name)
+        except DispatchStoreError as error:
+            raise NativeInvoiceLifecycleError(error.code) from None
         found = query('SELECT name FROM `tabZATCA Issuance` WHERE source_name=%s '
             'AND source_doctype=%s LIMIT 1 LOCK IN SHARE MODE NOWAIT', (name, doc.doctype))
         if found:

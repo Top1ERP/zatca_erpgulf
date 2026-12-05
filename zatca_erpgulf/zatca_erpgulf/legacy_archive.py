@@ -109,34 +109,11 @@ def load_captured_source(review_id, doctype, invoice_name, file_id, *, runtime, 
     _identity(review_id, doctype, invoice_name, file_id)
     if type(require_source_write) is not bool:
         raise LegacyArchiveError('legacy_archive_permission_operation')
-    owner.require_owner()
-    if 'System Manager' not in runtime.get_roles(owner.actor):
-        raise LegacyArchiveError('legacy_archive_manager_required')
-    _saved(runtime, 'ZATCA Issuing Chain', review_id, owner.actor)
-    repository = DispatchStore(owner.database, storage_namespace=owner.storage_namespace,
-        cipher=owner.cipher, owner_check=owner.owner_current)
-    chain = repository.lock_chain_reference(review_id)
-    if chain['registration_kind'] != 'LEGACY_REVIEWED':
-        raise LegacyArchiveError('legacy_archive_review_required')
-    rows = owner.database.sql('SELECT SUBSTRING(registration_header,1,32769) AS header '
-        'FROM `tabZATCA Issuing Chain` WHERE name=%s LOCK IN SHARE MODE NOWAIT', (review_id,), as_dict=True)
-    owner.require_owner()
-    if len(rows) != 1:
-        raise LegacyArchiveError('legacy_archive_review_missing')
-    locator, _encoded = decode_registration_header(rows[0]['header'])
-    _saved(runtime, 'Company', locator['company'], owner.actor)
-    root = _source(runtime, owner, locator['source_doctype'], locator['source_name'], locator)
-    _file(runtime, owner, locator['file_id'], root)
-    root_uuid, root_icv = _source_identity(runtime, owner, root, locator)
-    if (root_uuid, root_icv) != (locator['source_uuid'], locator['icv']):
-        raise LegacyArchiveError('legacy_archive_root_binding')
+    repository, chain, locator, _root = locate_captured_review(review_id, runtime=runtime, owner=owner)
     target = _source(runtime, owner, doctype, invoice_name, locator, write=require_source_write)
     _file(runtime, owner, file_id, target)
     target_uuid, icv = _source_identity(runtime, owner, target, locator)
-    header, _root_xml, _reason = repository.open_reviewed_registration(chain)
-    if dict(header) != dict(locator):
-        raise LegacyArchiveError('legacy_archive_locator_changed')
-    capture = HistoryCaptureStore(runtime, owner, header, chain)
+    header, capture = open_captured_review(repository, chain, locator, runtime=runtime, owner=owner)
     # Exact integer range excludes the repeated boundary in the next page.
     # DECIMAL(65,0) covers every canonical counter (at most 64 digits).
     pages = capture.sql('SELECT name FROM '+TABLE+' WHERE review_id=%s '
@@ -164,6 +141,48 @@ def load_captured_source(review_id, doctype, invoice_name, file_id, *, runtime, 
     content = matches[0]
     artifact = CapturedXML(review_id, page_id, content, hashlib.sha256(content).hexdigest())
     return CapturedSource(owner, repository, chain, header, target, capture, artifact)
+
+
+def locate_captured_review(review_id, *, runtime, owner):
+    """Lock saved root/Company/File permissions before opening protected XML.
+
+    The returned locator is still an unauthenticated header. Consumers must call
+    open_captured_review after checking their own target permissions. Keeping
+    these steps separate preserves the diagnostic reader's target-before-XML
+    boundary while supporting explicit projection upgrades without a page.
+    """
+    _identifier(review_id)
+    owner.require_owner()
+    if 'System Manager' not in runtime.get_roles(owner.actor):
+        raise LegacyArchiveError('legacy_archive_manager_required')
+    _saved(runtime, 'ZATCA Issuing Chain', review_id, owner.actor)
+    repository = DispatchStore(owner.database, storage_namespace=owner.storage_namespace,
+        cipher=owner.cipher, owner_check=owner.owner_current)
+    chain = repository.lock_chain_reference(review_id)
+    if chain['registration_kind'] != 'LEGACY_REVIEWED':
+        raise LegacyArchiveError('legacy_archive_review_required')
+    rows = owner.database.sql('SELECT SUBSTRING(registration_header,1,32769) AS header '
+        'FROM `tabZATCA Issuing Chain` WHERE name=%s LOCK IN SHARE MODE NOWAIT', (review_id,), as_dict=True)
+    owner.require_owner()
+    if len(rows) != 1:
+        raise LegacyArchiveError('legacy_archive_review_missing')
+    locator, _encoded = decode_registration_header(rows[0]['header'])
+    _saved(runtime, 'Company', locator['company'], owner.actor)
+    root = _source(runtime, owner, locator['source_doctype'], locator['source_name'], locator)
+    _file(runtime, owner, locator['file_id'], root)
+    root_uuid, root_icv = _source_identity(runtime, owner, root, locator)
+    if (root_uuid, root_icv) != (locator['source_uuid'], locator['icv']):
+        raise LegacyArchiveError('legacy_archive_root_binding')
+    return repository, chain, locator, root
+
+
+def open_captured_review(repository, chain, locator, *, runtime, owner):
+    """Authenticate the exact retained root, with no current issuer/key lookup."""
+    header, _root_xml, _reason = repository.open_reviewed_registration(chain)
+    if dict(header) != dict(locator):
+        raise LegacyArchiveError('legacy_archive_locator_changed')
+    capture = HistoryCaptureStore(runtime, owner, header, chain)
+    return header, capture
 
 
 @frappe.whitelist(methods=['GET'])

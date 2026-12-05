@@ -11,6 +11,7 @@ frappe.ui.form.on("ZATCA Issuing Chain", {
         frm.__zatca_history_token = token;
         add_captured_xml_download(frm, token);
         add_legacy_delivery_review(frm, token);
+        add_captured_source_reference_restore(frm, token);
         add_native_renewal_preparation(frm, token);
         add_initial_epoch_activation(frm, token);
         if (frm.is_new() || !(frappe.user_roles || []).includes("System Manager") ||
@@ -48,6 +49,45 @@ frappe.ui.form.on("ZATCA Issuing Chain", {
         }
     }
 });
+
+function add_captured_source_reference_restore(frm, token) {
+    const label = __("Restore Captured Source References");
+    frm.remove_custom_button(label);
+    if (frm.is_new() || !(frappe.user_roles || []).includes("System Manager") ||
+        frm.doc.registration_kind !== "LEGACY_REVIEWED") return;
+    const review_id = frm.doc.name, version = frm.doc.state_version;
+    const current = () => frm.__zatca_history_token === token && frm.doc.name === review_id &&
+        native_chain_route_is_current(review_id) && !frm.is_dirty() &&
+        (frappe.user_roles || []).includes("System Manager") &&
+        frm.doc.registration_kind === "LEGACY_REVIEWED" && frm.doc.state_version === version;
+    let busy = false;
+    frm.add_custom_button(label, () => {
+        if (!current() || busy) return;
+        const dialog = new frappe.ui.Dialog({title: label, fields: [
+            {fieldtype: "HTML", options: __("Restore only source references from the saved root or one captured page. Leave the page blank for the root. This does not confirm acceptance or send anything to ZATCA.")},
+            {fieldname: "page_id", fieldtype: "Link", options: "ZATCA Legacy History Page",
+                label: __("Captured History Page (optional)"),
+                get_query: () => ({filters: {review_id}})}
+        ], primary_action_label: __("Restore References"), primary_action(values) {
+            const page_id = values.page_id || null;
+            if (!current() || busy || (page_id !== null && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(page_id))) return;
+            busy = true;
+            const args = {review_id};
+            if (page_id !== null) args.page_id = page_id;
+            frappe.call({method: "zatca_erpgulf.zatca_erpgulf.legacy_source_reference_restore.restore_saved_source_references",
+                type: "POST", freeze: true, args, callback(r) {
+                    const result = r.message;
+                    if (!current() || !result || result.review_id !== review_id || result.page_id !== page_id ||
+                        result.status !== "REFERENCES_VERIFIED" || result.accepted !== false ||
+                        !Number.isInteger(result.source_count) || result.source_count < 1 || result.source_count > 1024) return;
+                    dialog.hide();
+                    frappe.msgprint({title: label, message: result.message, indicator: "blue"});
+                    frm.reload_doc();
+                }, always() {busy = false;}});
+        }});
+        dialog.show();
+    });
+}
 
 function legacy_capture_fields(get_value, description) {
     return [

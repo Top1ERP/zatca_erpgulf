@@ -1,5 +1,14 @@
 # Native dispatch integration design — workstream2, active
 
+Legacy captured sources2026-12-05 now have indexed retention across ordinary
+cancel/delete/rename/merge hooks, independent of mutable output fields. Root and
+page/index custody commit together; coverage gaps hold. Explicit saved-chain
+restoration derives only missing exact locators from authenticated retained
+custody and supports native correction/retired epoch readers without signing or
+acceptance claims. Historical fiscal publication/independent receipts and full
+runtime/fleet adoption remain open:
+[LEGACY_SOURCE_RETENTION.md](LEGACY_SOURCE_RETENTION.md).
+
 Legacy corrected requests2026-12-05 adopt the actual parent-commit journal and
 fixed worker through a saved-review action. The new origin has no fake expected
 native original, no sending branch and no automatic unknown-worker reclaim.

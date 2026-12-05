@@ -13,7 +13,8 @@
   "through_icv",
   "header",
   "access_ciphertext",
-  "page_ciphertext"
+  "page_ciphertext",
+  "legacy_source_reference_count"
  ],
  "fields": [
   {
@@ -87,6 +88,15 @@
    "fieldtype": "Long Text",
    "read_only": 1,
    "reqd": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  },
+  {
+   "fieldname": "legacy_source_reference_count",
+   "fieldtype": "Int",
+   "label": "Retained Source Reference Count",
+   "read_only": 1,
    "hidden": 1,
    "no_copy": 1,
    "print_hide": 1

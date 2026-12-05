@@ -916,7 +916,6 @@ The native draft transaction needs review. Processing stopped because its transa
 "The draft invoice could not be submitted safely. Review its saved data, issuing-unit settings and local transaction before retrying.",تعذر ترحيل الفاتورة المسودة بأمان. راجع بياناتها المحفوظة وإعدادات وحدة الإصدار والمعاملة المحلية قبل إعادة المحاولة.
 The invoice request could not be queued safely. Review the saved invoice and parent transaction before continuing the batch.,تعذر وضع طلب الفاتورة في قائمة الانتظار بأمان. راجع الفاتورة المحفوظة والمعاملة الأصلية قبل متابعة الدفعة.
 "The invoice transaction committed, but queue registration could not be confirmed. Review its saved request and issuance before retrying.",تم حفظ معاملة الفاتورة، لكن تعذر تأكيد تسجيلها في قائمة الانتظار. راجع طلبها ونسخة إصدارها المحفوظين قبل إعادة المحاولة.
-"This invoice has a native ZATCA issuance or queued request, or its history could not be verified. Cancellation, deletion or renaming requires a reviewed history transition. This does not mean ZATCA accepted the invoice.",لهذه الفاتورة سجل إصدار زاتكا أو طلب انتظار، أو تعذر التحقق من سجلها. يتطلب الإلغاء أو الحذف أو تغيير الاسم إجراءً مراجعًا يحافظ على السجل. هذا لا يعني أن هيئة الزكاة قبلت الفاتورة.
 "This request could not be retired safely. Review its current worker claim and saved issuance history. No invoice was deleted, regenerated or sent.",تعذر إنهاء الطلب بأمان. راجع حالة العامل الحالية وسجل الإصدار المحفوظ. لم يتم حذف أي فاتورة أو إعادة توليدها أو إرسالها.
 The unissued request was retired and its history was retained. Normal invoice permissions and cancellation or deletion checks still apply. This is not ZATCA acceptance.,تم إنهاء الطلب الذي لم ينتج إصدارًا مع الاحتفاظ بسجله. تبقى صلاحيات الفاتورة وفحوص الإلغاء أو الحذف المعتادة مطبقة. هذه النتيجة لا تعني قبول هيئة الزكاة.
 Retire Unissued Request,إنهاء طلب لم يُصدر
@@ -1142,3 +1141,16 @@ Review a confirmed rejection with no unresolved attempts before preparing its co
 Register a background request to prepare corrected XML from the current saved invoice data? The rejected original will be preserved. This does not send anything to ZATCA.,هل تريد تسجيل طلب في الخلفية لتجهيز XML مصحح من بيانات الفاتورة المحفوظة حاليًا؟ سيبقى الأصل المرفوض محفوظًا. لا يرسل هذا الإجراء أي شيء إلى هيئة الزكاة والضريبة والجمارك.
 View Preparation Request,عرض طلب التجهيز
 A linked correction already exists. Review its preparation request or current invoice instead of registering another correction. The rejected original remains preserved.,يوجد تصحيح مرتبط بالفعل. راجع طلب تجهيزه أو الفاتورة الحالية بدلًا من تسجيل تصحيح آخر. يبقى الأصل المرفوض محفوظًا.
+"This invoice has retained ZATCA history or a queued request, or its history could not be verified. Cancellation, deletion or renaming requires a reviewed history transition. This does not mean ZATCA accepted the invoice.",لهذه الفاتورة سجل محفوظ لدى تطبيق زاتكا أو طلب معلّق، أو تعذّر التحقق من سجلها. يتطلب الإلغاء أو الحذف أو تغيير الاسم معالجة معتمدة للسجل. وهذا لا يعني أن هيئة الزكاة قبلت الفاتورة.
+Restore Captured Source References,استعادة مراجع الفواتير المحفوظة
+Restore only source references from the saved root or one captured page. Leave the page blank for the root. This does not confirm acceptance or send anything to ZATCA.,استعادة مراجع الفواتير فقط من أصل السجل أو من صفحة محفوظة واحدة. اترك حقل الصفحة فارغًا لاختيار أصل السجل. هذا الإجراء لا يؤكد القبول ولا يرسل أي شيء لهيئة الزكاة.
+Captured History Page (optional),صفحة السجل المحفوظة (اختياري)
+Restore References,استعادة المراجع
+"The captured source references could not be restored. Review the saved custody and current invoice and attachment permissions. No invoice, XML, counter or submission outcome was changed.",تعذّرت استعادة مراجع الفواتير المحفوظة. راجع السجل المحفوظ وصلاحيات الفواتير والمرفقات الحالية. لم تتغير أي فاتورة أو ملف XML أو عدّاد أو نتيجة إرسال.
+"Captured source references are verified for the selected root or page. This only protects saved history; it does not confirm ZATCA acceptance. No invoice, XML or counter was changed and nothing was sent.",تم التحقق من مراجع الفواتير لأصل السجل أو الصفحة المحددة. هذا يحمي السجل المحفوظ فقط ولا يؤكد قبول هيئة الزكاة. لم تتغير أي فاتورة أو ملف XML أو عدّاد، ولم يُرسل شيء.
+Capture ID,معرّف الحفظ
+Capture Kind,نوع الحفظ
+Reference Key,مفتاح المرجع
+Retained Source Reference Count,عدد مراجع الفواتير المحفوظة
+ZATCA Legacy Source Reference,مرجع فاتورة زاتكا قديمة
+Source Name,اسم مستند المصدر

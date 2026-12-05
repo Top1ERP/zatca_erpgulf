@@ -46,7 +46,8 @@
   "epoch_certificate_key",
   "activation_header",
   "activation_ciphertext",
-  "legacy_recovery_attempt"
+  "legacy_recovery_attempt",
+  "legacy_source_reference_count"
  ],
  "fields": [
   {
@@ -399,6 +400,15 @@
    "no_copy": 1,
    "print_hide": 1,
    "unique": 1
+  },
+  {
+   "fieldname": "legacy_source_reference_count",
+   "fieldtype": "Int",
+   "label": "Retained Source Reference Count",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "print_hide": 1
   }
  ],
  "index_web_pages_for_search": 0,

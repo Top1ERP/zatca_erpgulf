@@ -31,6 +31,16 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Legacy captured-source retention2026-12-05 now joins the actual destructive
+Sales/POS hook through atomic indexed root/fresh-page references and current
+coverage checks. An explicit saved-chain root/page restoration derives missing
+references from authenticated retained custody, with Source WRITE/page/File ACL,
+hash-reachable pages and idempotent uncertain-commit recovery. No accepted state,
+invoice/amount/XML/counter rewrite or transport is inferred. Pre-upgrade gaps
+remain held until explicit verification; historical publication/receipt and full
+fleet/runtime closure remain open:
+[LEGACY_SOURCE_RETENTION.md](LEGACY_SOURCE_RETENTION.md).
+
 Legacy correction requests2026-12-05 now have a saved-review prepare-only action,
 distinct encrypted origin/fiscal/actor/rejection custody, borrowed parent commit
 callbacks and actual fixed worker adoption. Explicit saved-result reconciliation

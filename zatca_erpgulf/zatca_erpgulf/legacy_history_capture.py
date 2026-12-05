@@ -308,6 +308,11 @@ class HistoryCaptureStore:
             access_ciphertext=self.owner.cipher.seal(header['record_id'], 'legacy-history-access', encoded, access),
             page_ciphertext=self.owner.cipher.seal(header['record_id'], 'legacy-history-page', encoded, payload),
             owner=self.owner.actor, modified_by=self.owner.actor, creation=occurred, modified=occurred, docstatus=0)
+        from .legacy_source_retention import stage_references
+        values['legacy_source_reference_count'] = stage_references(self.sql,
+            capture_id=header['record_id'], review_id=self.review_id, kind='PAGE',
+            sources=tuple((record['source']['doctype'], record['source']['name']) for record in fresh),
+            actor=self.owner.actor, occurred=occurred)
         columns = tuple(values)
         self.sql('INSERT INTO '+TABLE+' ('+','.join('`'+field+'`' for field in columns)+') VALUES ('+
             ','.join('%s' for _ in columns)+')', tuple(values[field] for field in columns))

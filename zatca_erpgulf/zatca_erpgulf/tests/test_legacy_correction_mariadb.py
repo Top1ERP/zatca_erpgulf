@@ -15,6 +15,7 @@ import pytest
 
 from zatca_erpgulf.zatca_erpgulf import legacy_correction as correction, legacy_correction_store as links
 from zatca_erpgulf.zatca_erpgulf.legacy_archive import read_captured_xml
+from zatca_erpgulf.zatca_erpgulf.legacy_source_reference_restore import restore_captured_references
 from zatca_erpgulf.zatca_erpgulf.legacy_delivery_review import read_delivery_review
 from zatca_erpgulf.zatca_erpgulf.native_dispatch import read_retained_invoice, reserve_saved_issuance, dispatch_saved_invoice
 from zatca_erpgulf.zatca_erpgulf.renewal_activation import activate_renewal_epoch
@@ -145,6 +146,8 @@ def test_actual_native_dispatch_closes_link_then_real_renewal_preserves_both_ori
     assert read_captured_xml(t.review_id, t.source.doctype, name, file_id, runtime=t.runtime).xml_bytes == t.old_xml
     assert read_delivery_review(t.legacy_delivery, runtime=t.runtime).request_bytes == t.old_request
     assert read_retained_invoice(t.source.doctype, name, runtime=t.runtime).accepted
+    retained_index = restore_captured_references(t.review_id, runtime=t.runtime)
+    assert retained_index['reused'] and retained_index['accepted'] is False
     with owned_worker_transaction(t.runtime) as owner:
         current = chain(t, successor)
         body = owner.cipher.open(successor, 'egs-renewal-activation', current['activation_header'].encode(), current['activation_ciphertext'])
@@ -154,6 +157,26 @@ def test_actual_native_dispatch_closes_link_then_real_renewal_preserves_both_ori
     source = t.fresh(); t.prepare(source)
     assert read_retained_invoice(source.doctype, source.name, runtime=t.runtime).icv == '1'
     assert t.runtime.get_doc(t.counter.doctype, t.counter.name).last_issued_icv == '3'
+
+
+@pytest.mark.parametrize('correctable', [0, 2], indirect=True)
+def test_reference_restoration_keeps_original_identity_after_a_real_native_correction_handoff(correctable):
+    t = correctable; saved = t.correct()
+    name, file_id, _path = t.selection
+    before_source = vars(t.runtime.get_doc(t.source.doctype, name)).copy()
+    pages = t.database.sql('SELECT name FROM `tabZATCA Legacy History Page` WHERE review_id=%s',
+        (t.review_id,), as_dict=True)
+    t.database.sql('DELETE FROM `tabZATCA Legacy Source Reference` WHERE review_id=%s', (t.review_id,))
+    t.database.sql('UPDATE `tabZATCA Issuing Chain` SET legacy_source_reference_count=NULL WHERE name=%s', (t.review_id,))
+    t.database.sql('UPDATE `tabZATCA Legacy History Page` SET legacy_source_reference_count=NULL WHERE review_id=%s', (t.review_id,))
+    t.database.commit(); calls = len(t.exchanges)
+    assert not restore_captured_references(t.review_id, runtime=t.runtime)['reused']
+    for page in pages:
+        assert not restore_captured_references(t.review_id, page['name'], runtime=t.runtime)['reused']
+    assert vars(t.runtime.get_doc(t.source.doctype, name)) == before_source
+    assert read_retained_invoice(t.source.doctype, name, runtime=t.runtime).issuance_id == saved.record_id
+    assert read_captured_xml(t.review_id, t.source.doctype, name, file_id, runtime=t.runtime).xml_bytes == t.old_xml
+    assert len(t.exchanges) == calls and chain(t)['last_icv'] == '4'
 
 
 @pytest.mark.parametrize('stage', ['native-original', 'source-output', 'owner-pih', 'link-insert', 'link-readback'])

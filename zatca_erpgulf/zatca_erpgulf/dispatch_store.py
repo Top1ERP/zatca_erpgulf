@@ -239,6 +239,11 @@ class DispatchStore:
                 registration_header=encoded.decode('utf-8'),
                 registration_ciphertext=encrypted, owner=header['reviewed_by'], modified_by=header['reviewed_by'],
                 creation=occurred_at, modified=occurred_at, docstatus=0)
+            from .legacy_source_retention import stage_references
+            values['legacy_source_reference_count'] = stage_references(self._sql,
+                capture_id=chain['record_id'], review_id=chain['record_id'], kind='ROOT',
+                sources=((header['source_doctype'], header['source_name']),),
+                actor=header['reviewed_by'], occurred=occurred_at)
             columns = tuple(values)
             self._sql('INSERT INTO '+TABLE_CHAIN+' ('+','.join('`'+key+'`' for key in columns)+
                 ') VALUES ('+','.join('%s' for _ in columns)+')', tuple(values[key] for key in columns))
