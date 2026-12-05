@@ -10,7 +10,8 @@ import pytest
 from zatca_erpgulf.zatca_erpgulf import service_owned_record as records
 
 NAMES=('ZATCA Dispatch Control','ZATCA Issuing Chain','ZATCA Issuance','ZATCA Dispatch Attempt','ZATCA Onboarding Attempt',
-    'ZATCA Submission Intent','ZATCA Legacy History Page','ZATCA CSID Renewal','ZATCA EGS Unit','ZATCA Legacy Allocation Hold')
+    'ZATCA Submission Intent','ZATCA Legacy History Page','ZATCA CSID Renewal','ZATCA EGS Unit','ZATCA Legacy Allocation Hold',
+    'ZATCA Legacy Delivery Review')
 ROOT=Path(__file__).resolve().parents[1]/'doctype'
 
 

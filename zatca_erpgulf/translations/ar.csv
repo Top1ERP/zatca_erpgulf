@@ -1076,6 +1076,23 @@ Allocation Resume Custody,سجل استئناف تخصيص العداد المح
 Legacy Allocation Hold Reference,مرجع إيقاف تخصيص العداد القديم
 PAUSED,موقوف
 RESUMED,مستأنف
+Prepare Legacy Delivery Review,إعداد مراجعة الإرسال القديم
+Legacy Delivery Review Reason,سبب مراجعة الإرسال القديم
+Save Local Review,حفظ المراجعة المحلية
+View Local Delivery Review,عرض مراجعة الإرسال المحلية
+Save a local review of the captured original. Its previous submission outcome remains unconfirmed. Nothing will be sent.,احفظ مراجعة محلية للملف الأصلي المحفوظ. تبقى نتيجة إرساله السابق غير محسومة. لن يتم إرسال أي طلب.
+"The local legacy delivery review could not be confirmed. Review the saved source, captured evidence, permissions and existing review before continuing. Nothing was sent or changed on the invoice.",تعذر تأكيد مراجعة الإرسال القديم المحلية. راجع المستند المحفوظ والأدلة والصلاحيات والمراجعة الموجودة قبل المتابعة. لم يتم إرسال أي طلب أو تعديل الفاتورة.
+"A local legacy delivery review was saved. Its captured XML, UUID and ICV were preserved. The previous submission outcome remains unconfirmed. No request was sent.",تم حفظ مراجعة محلية للإرسال القديم مع الاحتفاظ بملف XML المحفوظ ومعرّف الفاتورة وعدادها. تبقى نتيجة الإرسال السابق غير محسومة. لم يتم إرسال أي طلب.
+ZATCA Legacy Delivery Review,مراجعة إرسال زاتكا القديم
+Legacy Delivery Review Key,مفتاح مراجعة الإرسال القديم
+Legacy Invoice Identity Key,مفتاح هوية الفاتورة القديمة
+Captured History Page,صفحة السجل المحفوظة
+Recovery Request Hash,بصمة طلب الاسترداد
+Captured XML Hash,بصمة XML المحفوظ
+Authenticated Recovery Review Header,بيانات مراجعة الاسترداد الموثّقة
+Recovery Review Request Custody,سجل طلب مراجعة الاسترداد المحمي
+Previous Submission Outcome,نتيجة الإرسال السابق
+UNCONFIRMED,غير محسومة
 Download Captured Legacy XML,تنزيل XML القديم المحفوظ
 Captured XML Attachment,مرفق XML المحفوظ
 Invoice Type,نوع الفاتورة

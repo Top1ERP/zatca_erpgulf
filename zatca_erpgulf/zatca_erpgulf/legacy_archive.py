@@ -43,8 +43,8 @@ class CapturedXML:
         raise TypeError('legacy_archive_not_serializable')
 
 
-def _source(runtime, owner, doctype, name, review):
-    document = _saved(runtime, doctype, name, owner.actor)
+def _source(runtime, owner, doctype, name, review, *, write=False):
+    document = _saved(runtime, doctype, name, owner.actor, write=write)
     if (document.get('company') != review['company']
             or document.get('custom_zatca_issuing_unit') != review['source_unit']
             or type(document.get('docstatus')) is not int or document.docstatus not in (1, 2)):
@@ -61,71 +61,100 @@ def _file(runtime, owner, file_id, source):
         raise LegacyArchiveError('legacy_archive_file_binding')
 
 
-def read_captured_xml(review_id, doctype, invoice_name, file_id, *, runtime):
-    """One owned read transaction; no active issuer, signing key or File path.
+@dataclass(frozen=True, repr=False)
+class CapturedSource:
+    """Transaction-bound saved evidence; never a public or queued capability."""
+    owner: object
+    repository: object
+    chain: object
+    review: object
+    source: object
+    capture: object
+    artifact: CapturedXML
 
-    The private registration contains the root invoice XML. Check its Source,
-    Company and File before opening it, then repeat authenticated bindings.
-    Opening a capture page checks READ on *all* its referenced Sources/Files
-    before decrypting its grouped XML. No sibling ACL is bypassed by selection.
-    """
+    def __reduce_ex__(self, protocol):
+        raise TypeError('legacy_capture_source_not_serializable')
+
+
+def _identity(review_id, doctype, invoice_name, file_id):
     _identifier(review_id)
     if doctype not in ('Sales Invoice', 'POS Invoice'):
         raise LegacyArchiveError('legacy_archive_source_type')
     _name(invoice_name); _name(file_id)
+
+
+def read_captured_xml(review_id, doctype, invoice_name, file_id, *, runtime):
+    """Exact-byte read, retaining the existing clean owned transaction contract."""
+    _identity(review_id, doctype, invoice_name, file_id)
     with owned_worker_transaction(runtime) as owner:
-        if 'System Manager' not in runtime.get_roles(owner.actor):
-            raise LegacyArchiveError('legacy_archive_manager_required')
-        _saved(runtime, 'ZATCA Issuing Chain', review_id, owner.actor)
-        repository = DispatchStore(owner.database, storage_namespace=owner.storage_namespace,
-            cipher=owner.cipher, owner_check=owner.owner_current)
-        chain = repository.lock_chain_reference(review_id)
-        if chain['registration_kind'] != 'LEGACY_REVIEWED':
-            raise LegacyArchiveError('legacy_archive_review_required')
-        rows = owner.database.sql('SELECT SUBSTRING(registration_header,1,32769) AS header '
-            'FROM `tabZATCA Issuing Chain` WHERE name=%s LOCK IN SHARE MODE NOWAIT', (review_id,), as_dict=True)
-        owner.require_owner()
-        if len(rows) != 1:
-            raise LegacyArchiveError('legacy_archive_review_missing')
-        locator, _encoded = decode_registration_header(rows[0]['header'])
-        _saved(runtime, 'Company', locator['company'], owner.actor)
-        root = _source(runtime, owner, locator['source_doctype'], locator['source_name'], locator)
-        if (root.custom_uuid, _icv(root.custom_zatca_icv)) != (locator['source_uuid'], locator['icv']):
-            raise LegacyArchiveError('legacy_archive_root_binding')
-        _file(runtime, owner, locator['file_id'], root)
-        target = _source(runtime, owner, doctype, invoice_name, locator)
-        _file(runtime, owner, file_id, target)
-        header, _root_xml, _reason = repository.open_reviewed_registration(chain)
-        if dict(header) != dict(locator):
-            raise LegacyArchiveError('legacy_archive_locator_changed')
-        capture = HistoryCaptureStore(runtime, owner, header, chain)
-        icv = _icv(target.custom_zatca_icv)
-        # Exact integer range excludes the repeated boundary in the next page.
-        # DECIMAL(65,0) covers every canonical counter (at most 64 digits).
-        pages = capture.sql('SELECT name FROM '+TABLE+' WHERE review_id=%s '
-            'AND CAST(after_icv AS DECIMAL(65,0)) < CAST(%s AS DECIMAL(65,0)) '
-            'AND CAST(through_icv AS DECIMAL(65,0)) >= CAST(%s AS DECIMAL(65,0)) '
-            'LIMIT 2 FOR UPDATE NOWAIT', (review_id, icv, icv))
-        if capture.head is None or len(pages) != 1:
-            raise LegacyArchiveError('legacy_archive_page_missing')
-        page_id = pages[0]['name']
-        _saved(runtime, 'ZATCA Legacy History Page', page_id, owner.actor)
-        indexed = capture.row('name', page_id)
-        if (indexed is None or indexed[0]['page_number'] > capture.head['page_number']
-                or int(indexed[0]['through_icv']) > int(capture.head['through_icv'])
-                or not int(indexed[0]['after_icv']) < int(icv) <= int(indexed[0]['through_icv'])):
-            raise LegacyArchiveError('legacy_archive_page_binding')
-        _page, contents = capture.opened(page_id)
-        matches = [file['xml'] for record in contents.records
-            if not record['boundary'] and (record['source']['doctype'], record['source']['name'],
-                record['source']['custom_uuid'], record['source']['icv']) == (
-                doctype, invoice_name, target.custom_uuid, icv)
-            for file in record['files'] if file['file_id'] == file_id]
-        if len(matches) != 1:
-            raise LegacyArchiveError('legacy_archive_file_missing')
-        owner.require_owner()
-        content = matches[0]
-        return CapturedXML(review_id, page_id, content, hashlib.sha256(content).hexdigest())
+        return load_captured_source(review_id, doctype, invoice_name, file_id,
+            runtime=runtime, owner=owner).artifact
+
+
+def load_captured_source(review_id, doctype, invoice_name, file_id, *, runtime, owner, require_source_write=False):
+    """Current saved permissions and capture custody in an already-owned scope.
+
+    This permits an internal review producer to persist its request atomically
+    with these reads. The ordinary download keeps READ-only source admission.
+    No signing, source save, acceptance projection or transport occurs here.
+    """
+    _identity(review_id, doctype, invoice_name, file_id)
+    if type(require_source_write) is not bool:
+        raise LegacyArchiveError('legacy_archive_permission_operation')
+    owner.require_owner()
+    if 'System Manager' not in runtime.get_roles(owner.actor):
+        raise LegacyArchiveError('legacy_archive_manager_required')
+    _saved(runtime, 'ZATCA Issuing Chain', review_id, owner.actor)
+    repository = DispatchStore(owner.database, storage_namespace=owner.storage_namespace,
+        cipher=owner.cipher, owner_check=owner.owner_current)
+    chain = repository.lock_chain_reference(review_id)
+    if chain['registration_kind'] != 'LEGACY_REVIEWED':
+        raise LegacyArchiveError('legacy_archive_review_required')
+    rows = owner.database.sql('SELECT SUBSTRING(registration_header,1,32769) AS header '
+        'FROM `tabZATCA Issuing Chain` WHERE name=%s LOCK IN SHARE MODE NOWAIT', (review_id,), as_dict=True)
+    owner.require_owner()
+    if len(rows) != 1:
+        raise LegacyArchiveError('legacy_archive_review_missing')
+    locator, _encoded = decode_registration_header(rows[0]['header'])
+    _saved(runtime, 'Company', locator['company'], owner.actor)
+    root = _source(runtime, owner, locator['source_doctype'], locator['source_name'], locator)
+    if (root.custom_uuid, _icv(root.custom_zatca_icv)) != (locator['source_uuid'], locator['icv']):
+        raise LegacyArchiveError('legacy_archive_root_binding')
+    _file(runtime, owner, locator['file_id'], root)
+    target = _source(runtime, owner, doctype, invoice_name, locator, write=require_source_write)
+    _file(runtime, owner, file_id, target)
+    header, _root_xml, _reason = repository.open_reviewed_registration(chain)
+    if dict(header) != dict(locator):
+        raise LegacyArchiveError('legacy_archive_locator_changed')
+    capture = HistoryCaptureStore(runtime, owner, header, chain)
+    icv = _icv(target.custom_zatca_icv)
+    # Exact integer range excludes the repeated boundary in the next page.
+    # DECIMAL(65,0) covers every canonical counter (at most 64 digits).
+    pages = capture.sql('SELECT name FROM '+TABLE+' WHERE review_id=%s '
+        'AND CAST(after_icv AS DECIMAL(65,0)) < CAST(%s AS DECIMAL(65,0)) '
+        'AND CAST(through_icv AS DECIMAL(65,0)) >= CAST(%s AS DECIMAL(65,0)) '
+        'LIMIT 2 FOR UPDATE NOWAIT', (review_id, icv, icv))
+    if capture.head is None or len(pages) != 1:
+        raise LegacyArchiveError('legacy_archive_page_missing')
+    page_id = pages[0]['name']
+    _saved(runtime, 'ZATCA Legacy History Page', page_id, owner.actor)
+    indexed = capture.row('name', page_id)
+    if (indexed is None or indexed[0]['page_number'] > capture.head['page_number']
+            or int(indexed[0]['through_icv']) > int(capture.head['through_icv'])
+            or not int(indexed[0]['after_icv']) < int(icv) <= int(indexed[0]['through_icv'])):
+        raise LegacyArchiveError('legacy_archive_page_binding')
+    _page, contents = capture.opened(page_id)
+    matches = [file['xml'] for record in contents.records
+        if not record['boundary'] and (record['source']['doctype'], record['source']['name'],
+            record['source']['custom_uuid'], record['source']['icv']) == (
+            doctype, invoice_name, target.custom_uuid, icv)
+        for file in record['files'] if file['file_id'] == file_id]
+    if len(matches) != 1:
+        raise LegacyArchiveError('legacy_archive_file_missing')
+    owner.require_owner()
+    content = matches[0]
+    artifact = CapturedXML(review_id, page_id, content, hashlib.sha256(content).hexdigest())
+    return CapturedSource(owner, repository, chain, header, target, capture, artifact)
 
 
 @frappe.whitelist(methods=['GET'])

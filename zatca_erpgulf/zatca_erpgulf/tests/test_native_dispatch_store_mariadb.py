@@ -43,7 +43,7 @@ def tables(isolated_server):
         with connection.cursor() as cursor:
             for doctype in ('zatca_issuing_chain','zatca_issuance','zatca_dispatch_attempt','zatca_onboarding_attempt',
                     'zatca_submission_intent','zatca_legacy_history_page','zatca_csid_renewal','zatca_egs_unit',
-                    'zatca_legacy_allocation_hold'):
+                    'zatca_legacy_allocation_hold','zatca_legacy_delivery_review'):
                 body=json.loads((ROOT/doctype/(doctype+'.json')).read_text())
                 columns=['`name` VARCHAR(140) PRIMARY KEY','`owner` VARCHAR(140)','`creation` DATETIME(6)',
                          '`modified` DATETIME(6)','`modified_by` VARCHAR(140)','`docstatus` INT DEFAULT 0']

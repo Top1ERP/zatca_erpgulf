@@ -31,6 +31,13 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Legacy delivery review2026-12-05 now freezes a new local recovery envelope over
+exact captured original XML, UUID/hash/ICV and retained Unit identity. A real
+saved-chain action adopts permission-checked atomic custody/readback, uncertain-
+commit replay and one translated UNCONFIRMED result. It cannot send, import old
+acceptance or unlock renewal. Attempt/receipt/retry and full prefix reconciliation
+remain required: [LEGACY_DELIVERY_REVIEW.md](LEGACY_DELIVERY_REVIEW.md).
+
 Legacy-origin renewal readers2026-12-05 now retain distinct Unit origin domains
 and authenticate a retired positive-head legacy parent. Initial enrollment
 remains strict. Actual legacy candidate custody is qualified, but the real

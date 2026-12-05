@@ -1,0 +1,180 @@
+{
+ "actions": [],
+ "autoname": "field:record_id",
+ "creation": "2026-12-05 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "record_id",
+  "delivery_key",
+  "invoice_key",
+  "unit_id",
+  "review_id",
+  "page_id",
+  "company",
+  "source_doctype",
+  "source_name",
+  "environment",
+  "invoice_uuid",
+  "icv",
+  "artifact_sha256",
+  "xml_sha256",
+  "initial_outcome",
+  "header",
+  "request_ciphertext"
+ ],
+ "fields": [
+  {
+   "fieldname": "record_id",
+   "label": "Record ID",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "delivery_key",
+   "label": "Legacy Delivery Review Key",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "invoice_key",
+   "label": "Legacy Invoice Identity Key",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "unit_id",
+   "label": "Logical EGS Unit",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "review_id",
+   "label": "Legacy Review ID",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "page_id",
+   "label": "Captured History Page",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "company",
+   "label": "Company",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "source_doctype",
+   "label": "Source DocType",
+   "fieldtype": "Select",
+   "read_only": 1,
+   "reqd": 1,
+   "options": "Sales Invoice\nPOS Invoice"
+  },
+  {
+   "fieldname": "source_name",
+   "label": "Source Invoice",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "environment",
+   "label": "Environment",
+   "fieldtype": "Select",
+   "read_only": 1,
+   "reqd": 1,
+   "options": "Sandbox\nSimulation\nProduction"
+  },
+  {
+   "fieldname": "invoice_uuid",
+   "label": "Invoice UUID",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "icv",
+   "label": "Invoice Counter Value",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "artifact_sha256",
+   "label": "Recovery Request Hash",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "xml_sha256",
+   "label": "Captured XML Hash",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "initial_outcome",
+   "label": "Previous Submission Outcome",
+   "fieldtype": "Select",
+   "options": "UNCONFIRMED",
+   "default": "UNCONFIRMED",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "header",
+   "label": "Authenticated Recovery Review Header",
+   "fieldtype": "Long Text",
+   "read_only": 1,
+   "reqd": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  },
+  {
+   "fieldname": "request_ciphertext",
+   "label": "Recovery Review Request Custody",
+   "fieldtype": "Long Text",
+   "read_only": 1,
+   "reqd": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-05 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Zatca Erpgulf",
+ "name": "ZATCA Legacy Delivery Review",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "track_changes": 0,
+ "allow_import": 0,
+ "allow_rename": 0
+}

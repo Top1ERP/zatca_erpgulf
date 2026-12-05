@@ -2,6 +2,53 @@
 
 ## Current: workstream2 in progress
 
+Captured legacy recovery requests now have actual saved-chain local preparation
+and immutable service-owned custody/readback. The new JSON envelope preserves
+exact captured XML/UUID/hash/ICV; it does not pretend to be the old HTTP envelope.
+The recorded old outcome is always UNCONFIRMED. Current Source WRITE and capture/
+File/Unit/owner READ, exact leaf/key identity, local integrity/operation/route
+binding and unique identities precede the atomic insert/commit. Lost-ack replay
+returns the same record; current read checks precede private body opening.
+Ordinary archive READ remains separate, sharing the same owned capture loader.
+Arabic display and static English logging are adopted:
+[LEGACY_DELIVERY_REVIEW.md](LEGACY_DELIVERY_REVIEW.md).
+
+Final13-suite local selection:464 cases in2.07s. Final10-suite fixture-owned
+private SQL selection:327 cases in207.83s. Fixed81 issuer-binding profile:20,751
+cases in118.34s. Logs:
+`/tmp/zatca-axis2-legacy-review-local-release.log`,
+`/tmp/zatca-axis2-legacy-review-private-release.log`,
+`/tmp/zatca-axis2-legacy-review-contract81.log`.
+Five synthetic Desk suites156 cases and chain-asset syntax/diff checks passed.
+Selections overlap; counts are not additive unique totals. Earlier95/151 local
+and31/40 private focused runs overlap. Initial tests found a mismatched fixture
+seller and omitted new cipher-domain registration; both were corrected without
+relaxing taxpayer, private-body or cross-purpose checks. No executable change
+followed the final selections.
+
+New29 local and40 private cases qualify recovery-envelope custody,8 type/class
+metadata combinations, Company/device/shared and Sales/POS inactive/active
+prefixes, absent original/root files, invalid current keys, permissions, tamper/
+schema holds, lost ack/readback rollback, physical contention and unchanged
+real renewal refusal. The new Desk suite has30 English/Arabic cases. The new
+DocType exists only in isolated source and fixture-owned DDL; it was not installed
+on a site. CA/framework/metadata/amount inputs remain synthetic. There is no
+sender invocation, authority receipt or fabricated old acceptance.
+
+Manifest278 local/118 private/81 fixed is not run in full. One new protected
+DocType and explicit cipher domain; existing envelope formats/algorithms/goldens
+and financial/tax/currency/XML/QR/signing output are unchanged. Original
+financial24091/117/32 remains retained. Live HEAD56e27b9, tooltip9dd987b and
+customer-address SHA witnesses are unchanged. No installed source/site/schema/
+configuration/service/invoice/counter/credential or authority endpoint changed.
+Attempt/receipt/unknown-retry recovery, full legacy delivery/renewal, normal
+historical fiscal publication, controlled fleet/in-flight adoption and whole
+runtime closure remain open. Workstream2 stays active; workstream3 is not
+announced. Installed ERP15/16, SDK and fictional-company acceptance retain their
+separate later authorization gates.
+
+## Earlier legacy-origin renewal reader qualification
+
 Legacy-origin renewal readers now select the exact retained Unit origin/domain
 and authenticate a retired positive-head legacy parent. Initial enrollment stays
 strict, and current admission still requires the selected active epoch. The

@@ -10,6 +10,7 @@ frappe.ui.form.on("ZATCA Issuing Chain", {
         const token = (frm.__zatca_history_token || 0) + 1;
         frm.__zatca_history_token = token;
         add_captured_xml_download(frm, token);
+        add_legacy_delivery_review(frm, token);
         add_native_renewal_preparation(frm, token);
         add_initial_epoch_activation(frm, token);
         if (frm.is_new() || !(frappe.user_roles || []).includes("System Manager") ||
@@ -48,6 +49,19 @@ frappe.ui.form.on("ZATCA Issuing Chain", {
     }
 });
 
+function legacy_capture_fields(get_value, description) {
+    return [
+        {fieldname: "invoice_type", fieldtype: "Select", reqd: 1,
+            label: __("Invoice Type"), options: ["Sales Invoice", "POS Invoice"]},
+        {fieldname: "invoice_name", fieldtype: "Dynamic Link", options: "invoice_type", reqd: 1,
+            label: __("Invoice"), description: __(description)},
+        {fieldname: "file_id", fieldtype: "Link", options: "File", reqd: 1,
+            label: __("Captured XML Attachment"),
+            get_query: () => ({filters: {attached_to_doctype: get_value("invoice_type"),
+                attached_to_name: get_value("invoice_name"), is_private: 1}})}
+    ];
+}
+
 function add_captured_xml_download(frm, token) {
     const label = __("Download Captured Legacy XML");
     frm.remove_custom_button(label);
@@ -59,16 +73,10 @@ function add_captured_xml_download(frm, token) {
         frm.doc.registration_kind === "LEGACY_REVIEWED" && frm.doc.state_version === version;
     frm.add_custom_button(label, () => {
         if (!current()) return;
-        const dialog = new frappe.ui.Dialog({title: label, fields: [
-            {fieldname: "invoice_type", fieldtype: "Select", reqd: 1,
-                label: __("Invoice Type"), options: ["Sales Invoice", "POS Invoice"]},
-            {fieldname: "invoice_name", fieldtype: "Dynamic Link", options: "invoice_type", reqd: 1,
-                label: __("Invoice"), description: __("Download exact captured XML for inspection. This does not confirm ZATCA acceptance.")},
-            {fieldname: "file_id", fieldtype: "Link", options: "File", reqd: 1,
-                label: __("Captured XML Attachment"),
-                get_query: () => ({filters: {attached_to_doctype: dialog.get_value("invoice_type"),
-                    attached_to_name: dialog.get_value("invoice_name"), is_private: 1}})}
-        ], primary_action_label: __("Download"), primary_action(values) {
+        const dialog = new frappe.ui.Dialog({title: label,
+            fields: legacy_capture_fields(key => dialog.get_value(key),
+                "Download exact captured XML for inspection. This does not confirm ZATCA acceptance."),
+            primary_action_label: __("Download"), primary_action(values) {
             if (!current() || !["Sales Invoice", "POS Invoice"].includes(values.invoice_type) ||
                 !values.invoice_name || !values.file_id) return;
             const args = {review_id, doctype: values.invoice_type,
@@ -79,6 +87,44 @@ function add_captured_xml_download(frm, token) {
                 query, "_blank", "noopener,noreferrer");
             dialog.hide();
         }});
+        dialog.show();
+    });
+}
+
+function add_legacy_delivery_review(frm, token) {
+    const label = __("Prepare Legacy Delivery Review");
+    frm.remove_custom_button(label);
+    if (frm.is_new() || !(frappe.user_roles || []).includes("System Manager") ||
+        frm.doc.registration_kind !== "LEGACY_REVIEWED") return;
+    const review_id = frm.doc.name, version = frm.doc.state_version;
+    const current = () => frm.__zatca_history_token === token && frm.doc.name === review_id &&
+        native_chain_route_is_current(review_id) && !frm.is_dirty() &&
+        frm.doc.registration_kind === "LEGACY_REVIEWED" && frm.doc.state_version === version;
+    let busy = false;
+    frm.add_custom_button(label, () => {
+        if (!current() || busy) return;
+        const dialog = new frappe.ui.Dialog({title: label,
+            fields: [...legacy_capture_fields(key => dialog.get_value(key),
+                "Save a local review of the captured original. Its previous submission outcome remains unconfirmed. Nothing will be sent."),
+                {fieldname: "reason", fieldtype: "Small Text", reqd: 1, label: __("Legacy Delivery Review Reason")}],
+            primary_action_label: __("Save Local Review"), primary_action(values) {
+                if (!current() || busy || !["Sales Invoice", "POS Invoice"].includes(values.invoice_type) ||
+                    !values.invoice_name || !values.file_id || !values.reason) return;
+                busy = true;
+                const args = {review_id, doctype: values.invoice_type,
+                    invoice_name: values.invoice_name, file_id: values.file_id, reason: values.reason};
+                frappe.call({method: "zatca_erpgulf.zatca_erpgulf.legacy_delivery_review.prepare_saved_delivery_review",
+                    type: "POST", freeze: true, args,
+                    callback(r) {
+                        if (!current() || !r.message || r.message.outcome !== "UNCONFIRMED" || !r.message.record_id ||
+                            r.message.review_id !== review_id || r.message.source_doctype !== args.doctype ||
+                            r.message.source_name !== args.invoice_name || r.message.file_id !== args.file_id) return;
+                        dialog.hide();
+                        frappe.msgprint({title: label, message: r.message.message, indicator: "blue",
+                            primary_action: {label: __("View Local Delivery Review"),
+                                action() {frappe.set_route("Form", "ZATCA Legacy Delivery Review", r.message.record_id);}}});
+                    }, always() {busy = false;}});
+            }});
         dialog.show();
     });
 }
