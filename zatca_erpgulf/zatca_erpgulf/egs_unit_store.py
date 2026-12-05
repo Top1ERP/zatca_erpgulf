@@ -44,6 +44,20 @@ def validate_unit_header(header):
     return encode_record_header(header)
 
 
+def unit_envelope_contract(header):
+    """Select an existing origin's validator/domain without inventing receipts.
+
+    This is syntax/domain selection, not active-epoch admission or permission
+    to open custody. Initial-enrollment writers retain their strict validator.
+    """
+    if type(header) is not dict:
+        raise DispatchStoreError('egs_unit_header_fields')
+    if 'origin' in header:
+        from .legacy_unit_store import BODY as LEGACY_BODY, validate_legacy_unit_header
+        return validate_legacy_unit_header(header), 'egs-legacy-unit', LEGACY_BODY
+    return validate_unit_header(header), 'egs-unit', BODY
+
+
 def _validate_unit_identity(header):
     """Shared identity syntax; enrollment and legacy origins remain distinct."""
     for key in ('record_id', 'initial_chain'):

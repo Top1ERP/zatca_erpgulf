@@ -9,8 +9,7 @@ from .credential_material import validate_declared_linked_company_taxpayer
 from .credential_settings import _resolve_owner_record_from_saved_company
 from .dispatch_record_codec import _identifier, decode_record_header
 from .dispatch_store import DispatchStoreError
-from .egs_unit_store import BODY as INITIAL_BODY, validate_unit_header
-from .legacy_unit_store import BODY as LEGACY_BODY, validate_legacy_unit_header
+from .egs_unit_store import unit_envelope_contract
 from .native_dispatch import owner_key
 from .native_registration import _saved
 
@@ -48,12 +47,7 @@ def load_epoch_company(chain_id, target, *, runtime, owner):
         raise DispatchStoreError('epoch_company_unit_binding')
     encoded = row['header'].encode()
     header = dict(decode_record_header(encoded))
-    if 'origin' in header:
-        validate_legacy_unit_header(header)
-        domain, expected = 'egs-legacy-unit', LEGACY_BODY
-    else:
-        validate_unit_header(header)
-        domain, expected = 'egs-unit', INITIAL_BODY
+    _validated, domain, expected = unit_envelope_contract(header)
     company = _saved(runtime,'Company',header['company'],owner.actor)
     if (header['record_id'] != unit_id or header['initial_chain'] != row['initial_chain']
             or header['initial_epoch_key'] != row['initial_epoch_key'] or header['identity_key'] != row['identity_key']

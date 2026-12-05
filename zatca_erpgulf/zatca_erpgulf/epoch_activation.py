@@ -11,7 +11,7 @@ import hashlib
 from .chain_registration import reason_bytes
 from .dispatch_record_codec import _identifier, encode_record_header, decode_record_header
 from .dispatch_store import DispatchStoreError, _fingerprint
-from .egs_unit_store import BODY as UNIT_BODY, validate_unit_header
+from .egs_unit_store import BODY as UNIT_BODY, validate_unit_header, unit_envelope_contract
 from .invoice_xml_core import INITIAL_PREVIOUS_HASH
 
 
@@ -109,7 +109,12 @@ def active_epoch_proof(store, chain):
             (('unit_header','unit_ciphertext') if renewed else
              ('unit_header','unit_ciphertext','activation_header','activation_ciphertext'))):
         raise DispatchStoreError('epoch_activation_envelope')
-    unit = dict(decode_record_header(row['unit_header'].encode())); validate_unit_header(unit)
+    unit = dict(decode_record_header(row['unit_header'].encode()))
+    if renewed:
+        _encoded, unit_domain, unit_body = unit_envelope_contract(unit)
+    else:
+        validate_unit_header(unit)
+        unit_domain, unit_body = 'egs-unit', UNIT_BODY
     if (any(unit[key] != chain[key] for key in ('owner_key','owner_doctype','owner_name','environment','seller_tax_id'))
             or unit['record_id'] != row['unit_id']
             or unit['identity_key'] != row['unit_identity_key'] or unit['initial_chain'] != row['initial_chain']
@@ -119,7 +124,7 @@ def active_epoch_proof(store, chain):
                 or unit['initial_certificate_sha256'] != chain['certificate_sha256']
                 or unit['initial_public_key_sha256'] != chain['public_key_sha256']
                 or unit['initial_intent_sha256'] != chain['registration_evidence_sha256'])
-            or store._cipher.open(row['unit_id'],'egs-unit',row['unit_header'].encode(),row['unit_ciphertext']) != UNIT_BODY):
+            or store._cipher.open(row['unit_id'],unit_domain,row['unit_header'].encode(),row['unit_ciphertext']) != unit_body):
         raise DispatchStoreError('epoch_activation_unit_binding')
     if renewed:
         from .renewal_activation_proof import verify_current

@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import pytest
 
-from zatca_erpgulf.zatca_erpgulf.egs_unit_store import certificate_epoch_key, validate_unit_header
+from zatca_erpgulf.zatca_erpgulf.egs_unit_store import certificate_epoch_key, validate_unit_header, unit_envelope_contract
 from zatca_erpgulf.zatca_erpgulf.dispatch_store import DispatchStoreError
 from zatca_erpgulf.zatca_erpgulf.dispatch_record_codec import DispatchRecordError
 
@@ -35,3 +35,33 @@ def test_invalid_identity_or_epoch_binding_is_held_without_private_diagnostics(f
     h = header(); h[field] = value
     with pytest.raises((DispatchStoreError, DispatchRecordError)) as caught: validate_unit_header(h)
     assert 'PRIVATE' not in str(caught.value)
+
+
+@pytest.mark.parametrize('origin', ['initial', 'legacy'])
+def test_origin_contract_keeps_distinct_exact_cipher_domains(origin):
+    from zatca_erpgulf.zatca_erpgulf.dispatch_record_codec import DispatchRecordCipher
+    from zatca_erpgulf.zatca_erpgulf.tests.test_legacy_unit_store import header as legacy_header
+    value = header() if origin == 'initial' else legacy_header()
+    encoded, domain, body = unit_envelope_contract(value)
+    expected = 'egs-unit' if origin == 'initial' else 'egs-legacy-unit'
+    assert domain == expected
+    cipher = DispatchRecordCipher(b'T' * 32, site='fictional.invalid', storage_namespace=str(uuid4()))
+    sealed = cipher.seal(value['record_id'], domain, encoded, body)
+    assert cipher.open(value['record_id'], domain, encoded, sealed) == body
+    with pytest.raises(DispatchRecordError):
+        cipher.open(value['record_id'], 'egs-legacy-unit' if origin == 'initial' else 'egs-unit', encoded, sealed)
+    # Origin selection grants no compatibility with an enrollment writer.
+    if origin == 'legacy':
+        with pytest.raises(DispatchStoreError): validate_unit_header(value)
+
+
+@pytest.mark.parametrize('fault', ['missing-origin', 'unknown-origin', 'invented-receipt', 'initial-with-origin', 'not-dict'])
+def test_origin_selection_never_normalizes_an_unknown_or_mixed_unit_contract(fault):
+    from zatca_erpgulf.zatca_erpgulf.tests.test_legacy_unit_store import header as legacy_header
+    value = legacy_header()
+    if fault == 'missing-origin': del value['origin']
+    if fault == 'unknown-origin': value['origin'] = 'APPROVED'
+    if fault == 'invented-receipt': value['initial_receipt_sha256'] = 'e' * 64
+    if fault == 'initial-with-origin': value = header() | {'origin': 'LEGACY_REVIEW_V1'}
+    if fault == 'not-dict': value = []
+    with pytest.raises(DispatchStoreError): unit_envelope_contract(value)

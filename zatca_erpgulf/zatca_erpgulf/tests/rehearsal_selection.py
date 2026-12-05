@@ -243,6 +243,7 @@ LOCAL_SUITES = (
 )
 PRIVATE_SUITES = (
     "renewal_source_company_mariadb",
+    "legacy_renewal_origin_mariadb",
     "legacy_archive_mariadb",
     "legacy_activation_mariadb",
     "native_pdf_mariadb",

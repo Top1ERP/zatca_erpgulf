@@ -220,6 +220,9 @@ def verify_current(store, chain, row, unit):
     parent_header = dict(decode_record_header(previous['header'].encode()))
     if parent['registration_kind'] == 'RENEWED_CSID':
         open_activation(store, parent)
+    elif parent['registration_kind'] == 'LEGACY_REVIEWED':
+        from .legacy_epoch_proof import open_activation as open_legacy_activation
+        parent_header = open_legacy_activation(store, parent)
     else:
         from .epoch_activation import validate_activation as validate_initial
         validate_initial(parent_header)
@@ -227,6 +230,8 @@ def verify_current(store, chain, row, unit):
             previous['header'].encode(), previous['ciphertext'])
         if sha256(parent_body) != parent_header['reason_sha256'] or reason_bytes(parent_body.decode()) != parent_body:
             raise DispatchStoreError('renewal_activation_parent_proof')
-    if any(parent_header[key] != parent[key] for key in ('record_id', 'owner_key', 'certificate_sha256', 'public_key_sha256')):
+    if (any(parent_header[key] != parent[key] for key in ('record_id', 'owner_key', 'certificate_sha256', 'public_key_sha256'))
+            or parent_header['unit_id'] != proof['unit_id']
+            or parent_header['unit_header_sha256'] != proof['unit_header_sha256']):
         raise DispatchStoreError('renewal_activation_parent_proof')
     return proof

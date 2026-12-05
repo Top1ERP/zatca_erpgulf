@@ -2,6 +2,48 @@
 
 ## Current: workstream2 in progress
 
+Legacy-origin renewal readers now select the exact retained Unit origin/domain
+and authenticate a retired positive-head legacy parent. Initial enrollment stays
+strict, and current admission still requires the selected active epoch. The
+shared Unit/header digest is bound across parent kinds. No stored envelope or
+credential/counter/financial/signing policy is changed:
+[LEGACY_RENEWAL_READERS.md](LEGACY_RENEWAL_READERS.md).
+
+Final15-suite local selection:348 cases in2.42s. Final16-suite fixture-owned
+private SQL selection:445 cases in255.96s. Fixed81 issuer-binding profile:20,751
+cases in115.72s. Logs:
+`/tmp/zatca-axis2-legacy-renewal-local-release.log`,
+`/tmp/zatca-axis2-legacy-renewal-private-release.log`,
+`/tmp/zatca-axis2-legacy-renewal-contract81.log`.
+Selections overlap; counts are not additive unique totals. Earlier77 local and
+focused6/22 private runs overlap. Initial private6-pass/16-failure evidence found
+fixture metadata claiming an absent optional SQL field; reflecting the actual
+fixture columns fixed it without relaxing production schema/capacity or legacy
+delivery guards. Final23 new private cases include the later supersession case.
+No runtime change followed the final selections.
+
+Seven new local cases qualify origin/domain contracts. New private cases use
+actual reviewed-prefix activation and pending renewal response/candidate
+custody with synthetic CA/framework/metadata/amount inputs. The real activation
+still refuses the old legacy history in every positive-reader setup. Only a
+scoped **test-fixture** delivery-census substitute constructs a successor for
+reader/ICV1/epoch3/distinct-Unit-ID/tamper checks. It is not a production bypass
+or evidence that full legacy renewal/delivery is complete. No transport is
+invoked, no authority or installed/dummy Company acceptance is claimed.
+
+Manifest277 local/117 private/81 fixed is not run in full. No new schema, cipher
+format, UI/RPC, translation, setting, golden, financial/tax/currency/XML/QR/signing
+algorithm. Original financial24091/117/32 remains retained. Live HEAD56e27b9,
+tooltip hash9dd987b and customer-address SHA witness remain unchanged. No installed
+source/site/schema/configuration/service/invoice/counter/credential or authority
+endpoint was changed. Full legacy delivery/renewal, unknown history disposition,
+normal historical fiscal publication, controlled fleet/in-flight adoption and
+whole runtime closure remain open. Workstream2 stays active; workstream3 is not
+announced. Installed ERP15/16, SDK and fictional-company acceptance retain their
+separate later authorization gates.
+
+## Earlier captured legacy XML qualification
+
 Captured legacy XML now has an actual diagnostic download from saved Chain
 forms, including active and superseded reviews. It preserves exact encrypted
 capture bytes after original/root File loss, with current Chain/Company/root/

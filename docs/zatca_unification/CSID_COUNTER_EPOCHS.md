@@ -23,6 +23,13 @@ reviewed head and qualifies replay/atomicity; it is not a new-CSID reset or an
 installed/fleet acceptance grant:
 [LEGACY_EPOCH_ACTIVATION.md](LEGACY_EPOCH_ACTIVATION.md).
 
+Renewed admission now also reads the distinct retained legacy Unit origin and
+its retired positive-head parent without reclassifying either as initial
+enrollment. The new-CSID ICV1 and preserved predecessor policies are unchanged.
+Post-transition reader qualification uses a documented fixture-only delivery
+substitute; the real unresolved-legacy delivery gate remains intact:
+[LEGACY_RENEWAL_READERS.md](LEGACY_RENEWAL_READERS.md).
+
 ## Primary developer evidence
 
 - [ZATCA Detailed Technical Guidelines, section3.2.2 and3.3.5](https://zatca.gov.sa/en/E-Invoicing/Introduction/Guidelines/Documents/E-invoicing-Detailed-Technical-Guideline.pdf)

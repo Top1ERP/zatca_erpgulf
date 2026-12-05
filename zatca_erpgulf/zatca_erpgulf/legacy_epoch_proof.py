@@ -1,7 +1,8 @@
 """Read a sealed same-certificate legacy continuity activation at a positive ICV.
 
 This module never creates an activation, imports an invoice or changes a counter.
-It is the common native admission reader for a later owned handoff coordinator.
+It supplies active admission for the owned handoff and retained parent evidence
+for a later successor epoch, without reviving the retired issuer.
 Retained prefix integrity is distinct from authority acceptance or fleet drain;
 existing legacy-history renewal holds remain necessary.
 """
@@ -134,12 +135,41 @@ def verify_current(store, chain, row):
             or unit['initial_public_key_sha256'] != chain['public_key_sha256']
             or store._cipher.open(row['unit_id'],'egs-legacy-unit',unit_bytes,row['unit_ciphertext']) != UNIT_BODY):
         raise DispatchStoreError('legacy_activation_unit_binding')
+    proof, review = _open_activation(store, chain, row=row)
+    if review['company'] != unit['company']:
+        raise DispatchStoreError('legacy_activation_company_binding')
+    return proof
+
+
+def open_activation(store, chain, *, row=None):
+    """Authenticate retained continuity after a successor retires this epoch.
+
+    No current Unit selector or active-owner status is inferred here. Current
+    issuance must still use verify_current. The saved prefix, audit, allocator
+    pause/counter and positive seed remain authenticated historical obligations.
+    """
+    return _open_activation(store, chain, row=row)[0]
+
+
+def _open_activation(store, chain, *, row):
+    if row is None:
+        rows = store._sql('SELECT native_unit_id,epoch_number,previous_epoch_chain,epoch_certificate_key,'
+            'SUBSTRING(activation_header,1,8193) AS activation_header,'
+            'SUBSTRING(activation_ciphertext,1,8193) AS activation_ciphertext '
+            'FROM `tabZATCA Issuing Chain` WHERE name=%s LOCK IN SHARE MODE NOWAIT', (chain['record_id'],))
+        if len(rows) != 1:
+            raise DispatchStoreError('legacy_activation_missing')
+        row = rows[0]
     encoded = _encoded(row['activation_header']); proof = dict(decode_record_header(encoded))
     validate_activation(proof)
-    expected = dict(record_id=chain['record_id'],unit_id=row['unit_id'],owner_key=chain['owner_key'],
-        unit_header_sha256=sha256(unit_bytes),epoch_certificate_key=row['epoch_certificate_key'],
+    expected = dict(record_id=chain['record_id'],unit_id=row['native_unit_id'],owner_key=chain['owner_key'],
+        epoch_certificate_key=row['epoch_certificate_key'],
         certificate_sha256=chain['certificate_sha256'],public_key_sha256=chain['public_key_sha256'])
-    if (any(proof[key] != value for key,value in expected.items()) or chain['state_version'] < proof['chain_version']
+    if 'unit_header' in row:
+        expected['unit_header_sha256'] = sha256(_encoded(row['unit_header']))
+    if (chain['registration_kind'] != 'LEGACY_REVIEWED' or type(row['epoch_number']) is not int or row['epoch_number'] != 1
+            or row['previous_epoch_chain'] is not None
+            or any(proof[key] != value for key,value in expected.items()) or chain['state_version'] < proof['chain_version']
             or _counter(chain['last_icv'],zero=True) < _counter(proof['seed_icv'])
             or (chain['last_icv'] == proof['seed_icv'] and
                 (chain['previous_hash'] != proof['seed_pih'] or chain['tail_issuance'] is not None))
@@ -151,7 +181,5 @@ def verify_current(store, chain, row):
     if sha256(reason) != proof['reason_sha256'] or reason_bytes(reason.decode()) != reason:
         raise DispatchStoreError('legacy_activation_reason')
     review = _retained_prefix(store,chain,proof)
-    if review['company'] != unit['company']:
-        raise DispatchStoreError('legacy_activation_company_binding')
     _allocation_pause(store,chain,proof,review)
-    return proof
+    return proof, review

@@ -31,6 +31,14 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Legacy-origin renewal readers2026-12-05 now retain distinct Unit origin domains
+and authenticate a retired positive-head legacy parent. Initial enrollment
+remains strict. Actual legacy candidate custody is qualified, but the real
+delivery gate still refuses unresolved old history. Post-transition reader cases
+use an explicit fixture-only census substitute after proving that real refusal;
+they do not establish full legacy renewal:
+[LEGACY_RENEWAL_READERS.md](LEGACY_RENEWAL_READERS.md).
+
 Captured legacy XML2026-12-05 now has an explicit saved-chain diagnostic download
 before/after activation and supersession. The reader authenticates saved review/
 capture custody and current Source/File/page permissions, preserves exact bytes
