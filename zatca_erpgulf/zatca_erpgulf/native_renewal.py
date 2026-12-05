@@ -18,7 +18,8 @@ from .api_routing import resolve_api_route
 from .chain_registration import reason_bytes
 from .credential_identity import claimed_egs_identity_key, declared_egs_identity_key, require_certificate_taxpayer
 from .credential_material import CredentialOwner, NATIVE_OWNER_MARKER, authorization_for_owner
-from .credential_settings import _resolve_owner_record_from_saved_company
+from .epoch_company import load_epoch_company
+from .epoch_activation import active_epoch_proof
 from .credential_snapshot import _bind_material, authentication_certificate_der
 from .csr_draft import _configuration
 from .csr_template import CSR_LABELS, csr_builder, encode_customoid
@@ -65,13 +66,11 @@ def _load_current(chain_id, *, runtime, owner, inspect_paused=False):
     if len(rows) != 1 or rows[0]['owner_doctype'] not in ('Company', 'ZATCA Multiple Setting'):
         raise NativeRenewalError('native_renewal_chain_locator')
     target = _saved(runtime, rows[0]['owner_doctype'], rows[0]['owner_name'], owner.actor, write=True)
-    company = target if target.doctype == 'Company' else _saved(runtime, 'Company', target.get('custom_linked_doctype'), owner.actor)
-    selected, kind = _resolve_owner_record_from_saved_company(company, target,
-        load_doc=lambda dt, name: _saved(runtime, dt, name, owner.actor))
-    if (selected.doctype, selected.name) != (target.doctype, target.name):
-        raise NativeRenewalError('native_renewal_shared_owner')
+    company, kind, environment = load_epoch_company(chain_id,target,runtime=runtime,owner=owner)
     settings = company.as_dict() if hasattr(company, 'as_dict') else vars(company)
     route = resolve_api_route(settings, 'production/csids', method='PATCH', onboarding_only=True)
+    if route.environment != environment:
+        raise NativeRenewalError('native_renewal_environment_changed')
     key = owner_key(target.doctype, target.name, route.environment)
     repository = DispatchStore(owner.database, storage_namespace=owner.storage_namespace,
         cipher=owner.cipher, owner_check=owner.owner_current)
@@ -80,6 +79,10 @@ def _load_current(chain_id, *, runtime, owner, inspect_paused=False):
     if (chain['record_id'] != chain_id or chain['active'] != 1 or target.get(NATIVE_OWNER_MARKER) != chain_id
             or chain['active_owner_key'] != key or chain['seller_tax_id'] != company.get('tax_id')):
         raise NativeRenewalError('native_renewal_active_binding')
+    if inspect_paused:
+        # A local renewal hold is expected here. Authenticate the active epoch
+        # directly without treating that hold as permission for new issuance.
+        active_epoch_proof(repository,chain)
     old = {name: target.get(name) for name in OLD_FIELDS}
     encoded_old = old_material(old)
     credential = CredentialOwner(company.name, target.doctype, target.name, kind, old)

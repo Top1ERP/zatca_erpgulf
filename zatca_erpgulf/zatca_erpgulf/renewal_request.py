@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 import re
 
 from .api_routing import resolve_api_route
-from .credential_material import CredentialOwner, authorization_for_owner
+from .credential_material import CredentialOwner, authorization_for_owner, owner_kind_for_binding
 from .dispatch_record_codec import encode_record_header
 from .epoch_activation import active_epoch_proof
 from .native_registration import _saved
@@ -51,7 +51,8 @@ def _credentials(company, material, target):
     otp = target.get('custom_otp')
     if type(otp) is not str or re.fullmatch(r'[0-9]{6}', otp.strip()) is None:
         raise NativeRenewalError('renewal_request_otp_required')
-    credential = CredentialOwner(company.name, target.doctype, target.name, 'renewal', material.old)
+    credential = CredentialOwner(company.name, target.doctype, target.name,
+        owner_kind_for_binding(company.name,target.doctype,target.name), material.old)
     authorization = authorization_for_owner(credential, 'production').header
     # Expired Production material may be presented only for renewal authentication;
     # this path never creates a fiscal original or grants invoice signing access.

@@ -31,6 +31,14 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Renewal Company2026-12-05 now comes from authenticated Unit custody rather
+than the owner's Company/current device link. The actual owner still supplies
+credentials/configuration. Shared-owner payload classification is corrected
+and unified across renewal readers/manifests/samples/root auth; paused lifecycle
+inspection also authenticates the active epoch. Local shared preparation/pause
+works without lifting legacy delivery/fleet/full-renewal gates:
+[RENEWAL_SOURCE_COMPANY.md](RENEWAL_SOURCE_COMPANY.md).
+
 Owned legacy activation2026-12-05 now switches an unchanged already-paused
 same-certificate prefix after a fresh complete captured-history audit and current
 permissions/census. Unit/chain/owner-marker CAS, audit refresh and uncertain-

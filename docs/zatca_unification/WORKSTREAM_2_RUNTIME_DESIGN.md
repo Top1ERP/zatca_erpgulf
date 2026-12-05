@@ -1,5 +1,13 @@
 # Native dispatch integration design — workstream2, active
 
+Renewal Company2026-12-05: current lifecycle settings resolve the retained Unit
+Company with current ACL/tax/index/cipher/selector admission. They no longer
+substitute the owner's defaults or a changed device link. Shared credential
+kind is canonical across payload/manifests/samples/root auth. Actual private
+local preparation/pause and existing native renewal regression qualify this
+scope; full legacy/fleet/other runtime adoption remains open:
+[RENEWAL_SOURCE_COMPANY.md](RENEWAL_SOURCE_COMPANY.md).
+
 Owned legacy activation2026-12-05: the inactive review now has an explicit
 internal writer that requires a saved pause, refreshes the entire captured
 prefix under current ACL and commits the audit plus Unit/chain/owner marker

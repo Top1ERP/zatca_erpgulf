@@ -2,6 +2,54 @@
 
 ## Current: workstream2 in progress
 
+Renewal now uses the authenticated logical Unit's Company for current settings
+and keeps its credential owner separate. It refuses missing/changed Unit,
+source tax/environment/rights or selector/cipher context rather than substitute
+owner defaults/current device links. Shared Company A/B payload validation is
+fixed through a canonical owner-kind helper reused by pending manifests/samples
+and root authorization. Paused inspection authenticates the active epoch before
+private old/pending material. This does not lift legacy delivery or fleet gates:
+[RENEWAL_SOURCE_COMPANY.md](RENEWAL_SOURCE_COMPANY.md).
+
+Final20-suite local selection:703 cases in2.83s. Final14-suite fixture-owned
+private SQL selection:361 cases in172.48s. Fixed81 issuer-binding profile:20,751
+cases in121.61s. Logs:
+`/tmp/zatca-axis2-renewal-company-local-release.log`,
+`/tmp/zatca-axis2-renewal-company-private-release.log`,
+`/tmp/zatca-axis2-renewal-company-contract81.log`.
+Selections overlap; counts are not additive unique totals. Earlier17/73 local
+and10/25 private focused runs overlap. Initial private runs failed five shared-
+owner cases with `renewal_material_binding`; correcting the old Company's
+incorrect own-credential classification fixed them without relaxing crypto or
+the offline boundary. No runtime change followed the final selections.
+
+New20 local cases use actual initial/legacy Unit cipher envelopes with synthetic
+records/index/ACL/SQL adapters. They cover epoch1/3 Company continuity, index/
+selector/header/cipher/tax drift, permissions before opening and three owner
+kinds. New26 private cases use actual legacy activation and local renewal
+preparation/pause/cancel across Company/device/shared and Sales/POS. They verify
+source-vs-owner routes, changed links, removed old invoices,12 current evidence/
+access refusals, device-owner change, source change during key generation,
+preserved legacy history hold before root reservation/transport and current
+activation authentication before pause. The CA/framework/settings projection/
+metadata/amount inputs remain synthetic. Broader native renewal/root/follow-up/
+activation/registry regression intercepts all transport; no authority request
+or installed/dummy Company rehearsal occurred.
+
+Manifest276 local/115 private/81 fixed, not run in full. No new schema/DocType/
+cipher format/configuration/UI/translation, financial/tax/currency/XML/QR/signing
+algorithm or golden. Original financial24091/117/32 remains retained rather
+than newly rerun here. Live HEAD/tooltip/customer-address witnesses remain
+unchanged. No installed source/site/schema/configuration/service/invoice/counter/
+credential or authority endpoint was changed. Full legacy-origin renewal,
+pending/unknown old deliveries, historical publication/recovery, controlled
+fleet/in-flight work and whole runtime closure remain open. Initial onboarding
+selection/activation is not loosened by this renewal-specific resolver. Installed
+ERP15/16, SDK and fictional-company acceptance remain separately gated.
+Workstream2 stays active; workstream3 is not announced.
+
+## Earlier workstream2 increments — retained evidence
+
 Actual internal legacy activation now adopts the positive-head proof writer in
 the unchanged saved-review coordinator. It requires the already-paused counter/
 Unit, current rights/material/census and a fresh complete captured-prefix audit.

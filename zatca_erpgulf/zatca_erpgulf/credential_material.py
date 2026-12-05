@@ -21,6 +21,20 @@ class CredentialConfigurationError(ValueError):
         super().__init__(code)
 
 
+def owner_kind_for_binding(company_name, owner_doctype, owner_name):
+    """Classify already validated IDs; this does not authenticate saved links.
+
+    Retained credential operations have Company/owner identity in their sealed
+    bindings. A Company owner with a different name is shared, not the source
+    Company's own credentials. Device owners keep their separate alias policy.
+    """
+    if owner_doctype == 'ZATCA Multiple Setting':
+        return 'multiple_setting'
+    if owner_doctype == 'Company':
+        return 'company' if owner_name == company_name else 'linked_company'
+    raise CredentialConfigurationError('owner')
+
+
 @dataclass(frozen=True)
 class CredentialOwner:
     """Read-only projection of one saved credential owner; secrets stay out of repr."""

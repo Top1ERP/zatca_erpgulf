@@ -1,6 +1,7 @@
 """Explicit reviewed test selection; no runtime/site discovery or broad pytest."""
 
 LOCAL_SUITES = (
+    "epoch_company",
     "legacy_activation",
     "native_pdf",
     "legacy_epoch_proof",
@@ -240,6 +241,7 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    "renewal_source_company_mariadb",
     "legacy_activation_mariadb",
     "native_pdf_mariadb",
     "legacy_epoch_proof_mariadb",

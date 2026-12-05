@@ -17,7 +17,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 
 from .chain_registration import reason_bytes
 from .credential_identity import claimed_egs_identity_key, declared_egs_identity_key
-from .credential_material import NATIVE_CREDENTIAL_FIELDS, CredentialOwner, authorization_for_owner
+from .credential_material import NATIVE_CREDENTIAL_FIELDS, CredentialOwner, authorization_for_owner, owner_kind_for_binding
 from .credential_snapshot import _bind_material, authentication_certificate_der
 from .csr_draft import _configuration
 from .csr_template import CSR_LABELS, csr_attributes, encode_customoid
@@ -138,7 +138,7 @@ def open_payload(header, payload):
                 or values['csr.organization.identifier'] != header['seller_tax_id'] or values['csr.country.name'] != 'SA'
                 or declared_egs_identity_key(header['environment'], header['seller_tax_id'], values['csr.serial.number']) != header['egs_identity_key']):
             raise ValueError
-        kind = 'company' if header['owner_doctype'] == 'Company' else 'multiple_setting'
+        kind = owner_kind_for_binding(header['company'],header['owner_doctype'],header['owner_name'])
         owner = CredentialOwner(header['company'], header['owner_doctype'], header['owner_name'], kind, old)
         auth = authorization_for_owner(owner, 'production')
         certificate_text = base64.b64encode(authentication_certificate_der(auth.header)).decode()

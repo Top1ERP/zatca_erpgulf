@@ -11,7 +11,7 @@ import json
 import base64
 from types import MappingProxyType
 
-from .credential_material import CredentialOwner
+from .credential_material import CredentialOwner, owner_kind_for_binding
 from .credential_snapshot import CredentialSnapshot
 from .native_renewal import NativeRenewalError
 from .renewal_custody import sha256
@@ -28,9 +28,7 @@ def pending_snapshot(context, route, *, observed_at):
         or sha256(route.url.removesuffix('/' + route.endpoint).encode()) != root['base_url_sha256']
     ):
         raise NativeRenewalError('renewal_sample_route')
-    kind = 'multiple_setting' if root['owner_doctype'] == 'ZATCA Multiple Setting' else (
-        'company' if root['owner_name'] == root['company'] else 'linked_company'
-    )
+    kind = owner_kind_for_binding(root['company'],root['owner_doctype'],root['owner_name'])
     values = MappingProxyType(dict(
         custom_private_key=context.material.private_key,
         custom_basic_auth_from_csid=context.issued.authorization,

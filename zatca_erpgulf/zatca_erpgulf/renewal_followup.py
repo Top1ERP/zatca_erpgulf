@@ -16,6 +16,7 @@ from cryptography.hazmat.primitives import serialization
 from .api_routing import ENVIRONMENT_FIELDS, resolve_api_route
 from .compliance_evidence import ComplianceRequirements, ComplianceExchangeObservation, ComplianceCheckSet, STEP_CLASSIFICATION
 from .credential_bundle import CredentialSlot, CredentialBundleManifest
+from .credential_material import owner_kind_for_binding
 from .csr_draft import _configuration
 from .dispatch_record_codec import _identifier, encode_record_header
 from .dispatch_store import DispatchStoreError, _fingerprint
@@ -116,8 +117,7 @@ class RenewalFollowupStore(OnboardingStore):
         intent=dict(public_key_sha256=preparation['new_public_key_sha256'],csr_sha256=preparation['csr_sha256'],
             seller_tax_id=preparation['seller_tax_id'],csr_serial=_configuration(material.old['custom_csr_config'])['csr.serial.number'])
         issued=parse_renewed_csid(428,response,intent=intent,csr=material.csr,observed_at=observed_at)
-        kind='multiple_setting' if preparation['owner_doctype']=='ZATCA Multiple Setting' else (
-            'company' if preparation['owner_name']==preparation['company'] else 'linked_company')
+        kind=owner_kind_for_binding(preparation['company'],preparation['owner_doctype'],preparation['owner_name'])
         manifest=CredentialBundleManifest(CredentialSlot(preparation['owner_doctype'],preparation['owner_name'],
             preparation['environment'],'compliance'),request['record_id'],renewal_id,issued.request_id,None,
             preparation['company'],kind,utc(request['created_at_utc']),issued.certificate_sha256,
