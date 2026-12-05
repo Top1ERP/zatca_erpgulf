@@ -1,5 +1,9 @@
 # Legacy-prefix delivery closure and actual renewal — 2026-12-05
 
+Subsequent verified-legacy rejection correction and historical source-pointer
+bindings are adopted in [LEGACY_CORRECTION_LINK.md](LEGACY_CORRECTION_LINK.md).
+The earlier scope below keeps its original qualification and limits explicit.
+
 Workstream2 remains active. Actual internal renewal reservation/preflight and
 the existing local successor-activation writer now consume a complete locked
 legacy-prefix delivery census. An authenticated paused allocator is preserved;

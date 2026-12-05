@@ -1,0 +1,162 @@
+{
+ "actions": [],
+ "autoname": "field:record_id",
+ "creation": "2026-12-05 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "record_id",
+  "delivery_review",
+  "source_key",
+  "unit_id",
+  "legacy_chain",
+  "native_chain",
+  "native_issuance",
+  "source_doctype",
+  "source_name",
+  "company",
+  "legacy_source_unit",
+  "legacy_invoice_uuid",
+  "legacy_icv",
+  "header",
+  "reason_ciphertext"
+ ],
+ "fields": [
+  {
+   "fieldname": "record_id",
+   "label": "Record ID",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "delivery_review",
+   "label": "Legacy Delivery Review",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "source_key",
+   "label": "Source Identity Key",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "unit_id",
+   "label": "Logical EGS Unit",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "legacy_chain",
+   "label": "Legacy Issuing Chain",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "native_chain",
+   "label": "Native Issuing Chain",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "native_issuance",
+   "label": "Corrected Native Issuance",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "source_doctype",
+   "label": "Source DocType",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "source_name",
+   "label": "Source Invoice",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "company",
+   "label": "Company",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "legacy_source_unit",
+   "label": "Legacy Source Unit",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "legacy_invoice_uuid",
+   "label": "Original Invoice UUID",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "legacy_icv",
+   "label": "Original Invoice ICV",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "header",
+   "label": "Correction Link Metadata",
+   "fieldtype": "Long Text",
+   "read_only": 1,
+   "reqd": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  },
+  {
+   "fieldname": "reason_ciphertext",
+   "label": "Encrypted Review Reason",
+   "fieldtype": "Long Text",
+   "read_only": 1,
+   "reqd": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-05 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Zatca Erpgulf",
+ "name": "ZATCA Legacy Correction",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "track_changes": 0,
+ "allow_import": 0,
+ "allow_rename": 0
+}

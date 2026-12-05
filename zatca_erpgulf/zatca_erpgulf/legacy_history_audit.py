@@ -303,9 +303,20 @@ def iter_checked_prefix(store):
         store.fail('audit_no_capture')
     catalog = store.sql('SELECT COUNT(*) AS pages FROM '+TABLE+' WHERE review_id=%s '
         'LOCK IN SHARE MODE NOWAIT', (store.review_id,))
+    physical = _count_slots(store.owner, store.review['source_unit'])
+    if str(physical) != store.head['known_positions']:
+        # A committed native correction changes only the source's current output
+        # pointer. Its sealed bridge retains the old captured slot separately.
+        # Each such source/link/family is authenticated during the page walk.
+        from .legacy_correction_store import LegacyCorrectionStore, TABLE as CORRECTIONS
+        links = LegacyCorrectionStore(store.owner)._sql('SELECT COUNT(*) AS n FROM '+CORRECTIONS+
+            ' WHERE legacy_source_unit=%s AND company=%s LOCK IN SHARE MODE NOWAIT',
+            (store.review['source_unit'], store.review['company']))
+        if len(links) != 1 or type(links[0]['n']) is not int:
+            store.fail('audit_census')
+        physical += links[0]['n']
     if (len(catalog) != 1 or type(catalog[0].get('pages')) is not int
-            or catalog[0]['pages'] != store.head['page_number']
-            or str(_count_slots(store.owner, store.review['source_unit'])) != store.head['known_positions']):
+            or catalog[0]['pages'] != store.head['page_number'] or str(physical) != store.head['known_positions']):
         store.fail('audit_census')
     state = _initial(store)
     while not state['traversal_complete']:

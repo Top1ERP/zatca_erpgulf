@@ -191,17 +191,13 @@ class HistoryCaptureStore:
         return header, encoded, row
 
     def access(self, references):
+        resolved = []
         for reference in references:
             source = reference['source']
             if source['company'] != self.review['company'] or source['unit'] != self.review['source_unit']:
                 self.fail('source_binding')
             document = self.runtime.get_doc(source['doctype'], source['name'], for_update=True)
             self.owner.require_owner()
-            if ((document.doctype, document.name, document.get('company'), document.get('custom_uuid'),
-                    str(document.get('custom_zatca_icv')), document.get('custom_zatca_issuing_unit')) !=
-                    (source['doctype'], source['name'], source['company'], source['custom_uuid'], source['icv'], source['unit'])
-                    or document.get('docstatus') not in (1, 2)):
-                self.fail('source_binding')
             documents = [document]
             for file_id in reference['files']:
                 file = self.runtime.get_doc('File', file_id, for_update=True)
@@ -213,6 +209,17 @@ class HistoryCaptureStore:
                 if not saved_row_has_permission(self.runtime.has_permission, document.doctype, 'read', doc=document, user=self.owner.actor):
                     self.fail('read_permission')
                 self.owner.require_owner()
+            resolved.append((documents[0], source))
+        # All captured-page Source/File ACLs precede private correction-family
+        # reads as well as the later page-XML opening. Keep actual documents and
+        # original identities separate; never construct a source-output proxy.
+        from .legacy_correction_store import resolve_legacy_source
+        for document, source in resolved:
+            original_uuid, original_icv = resolve_legacy_source(document, company=source['company'],
+                legacy_unit=source['unit'], runtime=self.runtime, owner=self.owner)
+            if ((document.doctype, document.name, original_uuid, original_icv) !=
+                    (source['doctype'], source['name'], source['custom_uuid'], source['icv'])):
+                self.fail('source_binding')
 
     def declarations(self, records):
         for record in records:

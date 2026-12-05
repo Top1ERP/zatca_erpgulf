@@ -13,7 +13,7 @@ from frappe import _
 
 from .chain_registration import ChainRegistrationError, decode_registration_header
 from .dispatch_record_codec import _identifier
-from .dispatch_store import DispatchStore
+from .dispatch_store import DispatchStore, DispatchStoreError
 from .legacy_history_capture import HistoryCaptureStore, TABLE
 from .native_registration import _icv, _name, _saved
 from .native_publication import _response
@@ -45,13 +45,21 @@ class CapturedXML:
 
 def _source(runtime, owner, doctype, name, review, *, write=False):
     document = _saved(runtime, doctype, name, owner.actor, write=write)
-    if (document.get('company') != review['company']
-            or document.get('custom_zatca_issuing_unit') != review['source_unit']
-            or type(document.get('docstatus')) is not int or document.docstatus not in (1, 2)):
+    if (type(document.get('docstatus')) is not int or document.docstatus not in (1, 2)
+            or document.get('company') != review['company']):
         raise LegacyArchiveError('legacy_archive_source_binding')
-    _identifier(document.get('custom_uuid'))
-    _icv(document.get('custom_zatca_icv'))
     return document
+
+
+def _source_identity(runtime, owner, document, review):
+    """Resolve history only after current source and attachment permissions."""
+    from .legacy_correction_store import resolve_legacy_source
+    try:
+        original_uuid, original_icv = resolve_legacy_source(document, company=review['company'],
+            legacy_unit=review['source_unit'], runtime=runtime, owner=owner)
+    except DispatchStoreError as error:
+        raise LegacyArchiveError(error.code) from None
+    return original_uuid, original_icv
 
 
 def _file(runtime, owner, file_id, source):
@@ -118,16 +126,17 @@ def load_captured_source(review_id, doctype, invoice_name, file_id, *, runtime, 
     locator, _encoded = decode_registration_header(rows[0]['header'])
     _saved(runtime, 'Company', locator['company'], owner.actor)
     root = _source(runtime, owner, locator['source_doctype'], locator['source_name'], locator)
-    if (root.custom_uuid, _icv(root.custom_zatca_icv)) != (locator['source_uuid'], locator['icv']):
-        raise LegacyArchiveError('legacy_archive_root_binding')
     _file(runtime, owner, locator['file_id'], root)
+    root_uuid, root_icv = _source_identity(runtime, owner, root, locator)
+    if (root_uuid, root_icv) != (locator['source_uuid'], locator['icv']):
+        raise LegacyArchiveError('legacy_archive_root_binding')
     target = _source(runtime, owner, doctype, invoice_name, locator, write=require_source_write)
     _file(runtime, owner, file_id, target)
+    target_uuid, icv = _source_identity(runtime, owner, target, locator)
     header, _root_xml, _reason = repository.open_reviewed_registration(chain)
     if dict(header) != dict(locator):
         raise LegacyArchiveError('legacy_archive_locator_changed')
     capture = HistoryCaptureStore(runtime, owner, header, chain)
-    icv = _icv(target.custom_zatca_icv)
     # Exact integer range excludes the repeated boundary in the next page.
     # DECIMAL(65,0) covers every canonical counter (at most 64 digits).
     pages = capture.sql('SELECT name FROM '+TABLE+' WHERE review_id=%s '
@@ -147,7 +156,7 @@ def load_captured_source(review_id, doctype, invoice_name, file_id, *, runtime, 
     matches = [file['xml'] for record in contents.records
         if not record['boundary'] and (record['source']['doctype'], record['source']['name'],
             record['source']['custom_uuid'], record['source']['icv']) == (
-            doctype, invoice_name, target.custom_uuid, icv)
+            doctype, invoice_name, target_uuid, icv)
         for file in record['files'] if file['file_id'] == file_id]
     if len(matches) != 1:
         raise LegacyArchiveError('legacy_archive_file_missing')

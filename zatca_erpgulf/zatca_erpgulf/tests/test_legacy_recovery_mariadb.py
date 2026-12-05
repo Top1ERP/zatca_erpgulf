@@ -44,8 +44,9 @@ def ready(boundary,materials,monkeypatch,connections,tables,tmp_path,request):
     if standard:
         from zatca_erpgulf.zatca_erpgulf import sign_invoice
         builder=sign_invoice._build_onboarding_invoice_xml
+        validation_type=standard if type(standard) is str else 'Standard Invoice'
         monkeypatch.setattr(sign_invoice,'_build_onboarding_invoice_xml',
-            lambda company,_kind,**kwargs:builder(company,'Standard Invoice',**kwargs))
+            lambda company,_kind,**kwargs:builder(company,validation_type,**kwargs))
     t=prefix_fixture.__wrapped__(boundary,materials,monkeypatch,connections,tables,tmp_path,
         SimpleNamespace(param=(kind,index,count,source,activation_mode)))
     from zatca_erpgulf.ksa_compliance import field_compat

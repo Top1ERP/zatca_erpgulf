@@ -66,6 +66,9 @@ def build_integrity_checked_sample(t,source):
     ns={'cbc':'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2',
         'cac':'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2'}
     root.find('cbc:ID',ns).text=source.name;root.find('cbc:UUID',ns).text=ticket.invoice_uuid
+    if ticket.replacement_timestamp is not None:
+        root.find('cbc:IssueDate',ns).text=ticket.replacement_timestamp.xml_date
+        root.find('cbc:IssueTime',ns).text=ticket.replacement_timestamp.xml_time
     root.xpath("./cac:AdditionalDocumentReference[cbc:ID='ICV']/cbc:UUID",namespaces=ns)[0].text=ticket.icv
     root.xpath("./cac:AdditionalDocumentReference[cbc:ID='PIH']/cac:Attachment/cbc:EmbeddedDocumentBinaryObject",namespaces=ns)[0].text=ticket.previous_hash
     tools=SigningTools.from_namespace(vars(sign_invoice_first))
@@ -75,7 +78,8 @@ def build_integrity_checked_sample(t,source):
     signed=sign_invoice._sign_onboarding_xml(etree.tostring(root).decode(),t.b.company,tools=tools)
     scope.expect_prepared_payload(ticket.invoice_uuid,signed.encoded_hash)
     path=sign_invoice_first.structuring_signedxml(source.name,signed.xml)
-    submission_context.get_submission_context('TC',source,source.name,'invoices/reporting/single',expected_doctype=source.doctype)
+    from zatca_erpgulf.zatca_erpgulf.legacy_delivery_codec import captured_endpoint
+    submission_context.get_submission_context('TC',source,source.name,captured_endpoint(signed.xml.encode()),expected_doctype=source.doctype)
     read_invoice_payload(ticket.invoice_uuid,signed.encoded_hash,path,read_xml=reader)
     confirm_issuing_transport('TC',source,runtime=scope.runtime)
 

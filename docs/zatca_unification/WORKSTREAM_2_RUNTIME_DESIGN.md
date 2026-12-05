@@ -1,5 +1,13 @@
 # Native dispatch integration design — workstream2, active
 
+Legacy correction2026-12-05: an exact verified legacy rejection can now hand off
+atomically to a native correction with a retained different-origin link. The
+same native preparation/signing/sender and actual renewal census are reused;
+historical identity readers preserve captured XML after current source outputs
+move. V4 separates old/native correction closures. The new entry is internal;
+request/background/operator and full runtime/fleet adoption remain open:
+[LEGACY_CORRECTION_LINK.md](LEGACY_CORRECTION_LINK.md).
+
 Legacy-prefix delivery2026-12-05: actual internal Root reservation/preflight and
 the local successor writer now consume a complete current captured-original/
 recovery-response census. Distinct positive-prefix/native-tail counts, numeric

@@ -317,12 +317,15 @@ def _require_corrected_artifact(previous,original,header,packet,*,replacement_ti
         raise NativeDispatchError('native_corrected_reporting_date_review')
 
 
-def _prepare_saved_invoice(doctype,invoice_name,*,runtime,translate,build,rejection=None,use_current_issue_time=False,rejected_fence_token=None):
+def _prepare_saved_invoice(doctype,invoice_name,*,runtime,translate,build,rejection=None,use_current_issue_time=False,rejected_fence_token=None,legacy_rejection=None):
     if doctype not in SOURCE_TABLES or type(invoice_name) is not str or not invoice_name:
         raise NativeDispatchError('native_source_identity')
     if not callable(build):raise NativeDispatchError('native_build_callback')
     if type(use_current_issue_time) is not bool or use_current_issue_time and rejection is None:
         raise NativeDispatchError('native_corrected_clock_operation')
+    if legacy_rejection is not None and (rejection is not None or use_current_issue_time
+            or type(legacy_rejection) is not tuple or len(legacy_rejection) != 4):
+        raise NativeDispatchError('native_legacy_correction_operation')
     with owned_worker_transaction(runtime) as owner:
         source=runtime.get_doc(doctype,invoice_name)
         company=runtime.get_doc('Company',source.company)
@@ -348,8 +351,25 @@ def _prepare_saved_invoice(doctype,invoice_name,*,runtime,translate,build,reject
             from .native_delivery import confirm_delivery_policy,require_no_legacy_artifact
             confirm_delivery_policy(scope,owner)
             latest=repository.latest_issuance(chain['record_id'],doctype,invoice_name)
-            previous=None;replacement_timestamp=None
-            if rejection is not None:
+            previous=None;replacement_timestamp=None;legacy_admission=None
+            if legacy_rejection is not None:
+                from .legacy_correction import admit_legacy_correction
+                legacy_admission=admit_legacy_correction(legacy_rejection,locked,chain,runtime=runtime,owner=owner)
+                if legacy_admission.existing is not None:
+                    existing=legacy_admission.existing
+                    retained,_body=repository.open_issuance(existing['record_id'])
+                    _require_retained_binding(retained,chain,scope,material,doctype,invoice_name,repository=repository)
+                    return RetainedNativeIssuance(existing['record_id'],existing['state'],True,doctype,invoice_name)
+                if latest is not None:
+                    raise NativeDispatchError('native_legacy_correction_existing_original')
+                previous=dict(legacy_admission.loaded.retained.header)
+                old_original=legacy_admission.loaded.retained.request_bytes
+                _require_current_correction_policy(runtime,owner,locked)
+                from datetime import timezone
+                from .correction_clock import corrected_issue_timestamp
+                replacement_timestamp=corrected_issue_timestamp(previous,old_original,
+                    generation_instant=owner.utc_now().replace(tzinfo=timezone.utc))
+            elif rejection is not None:
                 previous,old_original=_rejected_original(repository,chain,latest,locked,rejection,expected_fence=rejected_fence_token)
                 _require_retained_binding(previous,chain,scope,material,doctype,invoice_name,check_source=False)
                 if use_current_issue_time:
@@ -386,10 +406,10 @@ def _prepare_saved_invoice(doctype,invoice_name,*,runtime,translate,build,reject
             scope.confirm_current()
             record_id=str(uuid4())
             occurred_at=owner.utc_now()
-            version=1 if previous is None else previous['source_version']+1
+            version=1 if previous is None or legacy_admission is not None else previous['source_version']+1
             header=_header(packet,record_id,version)
             if previous is not None:
-                header['replaces_issuance']=previous['record_id']
+                if legacy_admission is None:header['replaces_issuance']=previous['record_id']
                 _require_corrected_artifact(previous,old_original,header,packet,replacement_timestamp=replacement_timestamp)
             from .issuance_origin import capture_origin
             origin=capture_origin(runtime,locked,chain_id=chain['record_id'],occurred_at=occurred_at)
@@ -403,6 +423,15 @@ def _prepare_saved_invoice(doctype,invoice_name,*,runtime,translate,build,reject
             owner.database.sql('UPDATE '+OWNER_TABLES[scope.owner.doctype]+' SET custom_pih=%s WHERE name=%s',
                 (packet.invoice_hash,scope.owner.name))
             _changed_once(owner.database)
+            if legacy_admission is not None:
+                from .legacy_correction_store import LegacyCorrectionStore
+                links=LegacyCorrectionStore(owner)
+                link=links.insert_link(legacy_admission.loaded,legacy_admission.rejected,header,
+                    legacy_admission.reason,chain=chain,unit_id=previous['unit_id'])
+                saved=links.rows('delivery_review=%s',(previous['record_id'],))
+                if len(saved)!=1 or links.opened(saved[0],runtime=runtime)!=link:
+                    raise NativeDispatchError('native_legacy_correction_link_readback')
+                links.native_family(link,runtime=runtime)
             owner.commit()
             return RetainedNativeIssuance(record_id,'PREPARED',False,doctype,invoice_name)
 

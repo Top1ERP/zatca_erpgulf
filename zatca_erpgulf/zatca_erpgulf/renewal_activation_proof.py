@@ -67,16 +67,18 @@ def validate_activation(header):
 
 
 def validate_delivery_review(review, proof):
-    """Read V1/V2 custody and exact legacy-prefix plus native-tail V3 evidence."""
+    """Read V1/V2 custody, V3 prefix/tail and V4 distinct correction counts."""
     fields = {'originals', 'requests', 'inventory_sha256', 'chain_version', 'scope'}
     if type(review) is not dict:
         raise DispatchStoreError('renewal_activation_delivery_binding')
     version = review.get('scope')
-    if version in ('LOCKED_NATIVE_CUSTODY_V2', 'LOCKED_LEGACY_AND_NATIVE_CUSTODY_V3'):
+    if version in ('LOCKED_NATIVE_CUSTODY_V2', 'LOCKED_LEGACY_AND_NATIVE_CUSTODY_V3', 'LOCKED_LEGACY_AND_NATIVE_CUSTODY_V4'):
         fields |= {'corrected_rejections_closed', 'dispositions_sha256'}
-        if version == 'LOCKED_LEGACY_AND_NATIVE_CUSTODY_V3':
+        if version in ('LOCKED_LEGACY_AND_NATIVE_CUSTODY_V3', 'LOCKED_LEGACY_AND_NATIVE_CUSTODY_V4'):
             fields |= {'native_originals', 'legacy_originals', 'legacy_attempts',
                 'legacy_dispositions_sha256', 'legacy_review_id'}
+            if version == 'LOCKED_LEGACY_AND_NATIVE_CUSTODY_V4':
+                fields.add('legacy_corrected_rejections_closed')
     elif version != 'LOCKED_NATIVE_CUSTODY_V1':
         raise DispatchStoreError('renewal_activation_delivery_binding')
     if (
@@ -87,7 +89,7 @@ def validate_delivery_review(review, proof):
     count = _counter(review['originals'], zero=True)
     _counter(review['requests'], zero=True)
     _fingerprint(review['inventory_sha256'])
-    if version == 'LOCKED_LEGACY_AND_NATIVE_CUSTODY_V3':
+    if version in ('LOCKED_LEGACY_AND_NATIVE_CUSTODY_V3', 'LOCKED_LEGACY_AND_NATIVE_CUSTODY_V4'):
         native = _counter(review['native_originals'], zero=True)
         legacy = _counter(review['legacy_originals'])
         if (native + legacy != count or _counter(review['legacy_attempts']) < legacy
@@ -95,6 +97,9 @@ def validate_delivery_review(review, proof):
             raise DispatchStoreError('renewal_activation_delivery_binding')
         _identifier(review['legacy_review_id'])
         _fingerprint(review['legacy_dispositions_sha256'])
+        if (version == 'LOCKED_LEGACY_AND_NATIVE_CUSTODY_V4'
+                and _counter(review['legacy_corrected_rejections_closed']) > legacy):
+            raise DispatchStoreError('renewal_activation_delivery_binding')
         count = native
     if version != 'LOCKED_NATIVE_CUSTODY_V1':
         if _counter(review['corrected_rejections_closed'], zero=True) > count:

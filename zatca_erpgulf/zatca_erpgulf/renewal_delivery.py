@@ -97,5 +97,7 @@ def require_native_delivery_closure(owner, runtime, target, store, chain, prepar
         result.update(scope='LOCKED_LEGACY_AND_NATIVE_CUSTODY_V3', native_originals=str(totals['checked']),
             legacy_originals=prefix['originals'], legacy_attempts=prefix['attempts'],
             legacy_dispositions_sha256=prefix['dispositions_sha256'], legacy_review_id=prefix['review_id'])
+        if prefix['corrected'] != '0':
+            result.update(scope='LOCKED_LEGACY_AND_NATIVE_CUSTODY_V4', legacy_corrected_rejections_closed=prefix['corrected'])
     return result
 

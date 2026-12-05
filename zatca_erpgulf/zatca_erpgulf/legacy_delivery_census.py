@@ -81,7 +81,7 @@ def inspect_legacy_prefix(store, chain, anchor, *, runtime, owner):
         locator['file_id'], runtime=runtime, owner=owner)
     repository = LegacyRecoveryStore(owner)
     digest = hashlib.sha256(b'zatca-legacy-prefix-delivery/v1\0')
-    checked = calls = unknown = unaccepted = 0
+    checked = calls = unknown = unaccepted = corrected = linked = 0
     # Reverse page traversal plus each page's numeric order is deterministic.
     # Fresh integrity checks authenticate the page chain/PIH/body/signatures too.
     for records in iter_checked_prefix(root.capture):
@@ -115,17 +115,28 @@ def inspect_legacy_prefix(store, chain, anchor, *, runtime, owner):
                 digest.update(b'0\0' if attempt['receipt'] is None else
                     b'1\0'+bytes.fromhex(sha(encode_record_header(attempt['receipt']))))
                 digest.update(encode_record_header(dict(outcome=attempt['outcome'], active=attempt['active'])))
+            from .legacy_correction import inspect_linked_correction
+            correction = inspect_linked_correction(loaded, history, chain=chain, runtime=runtime, owner=owner)
+            closed = history['closed']
+            if correction is not None:
+                linked += 1; corrected += correction['closed']; closed = correction['closed']
+                digest.update(bytes.fromhex(correction['header_sha256']))
+                digest.update(bytes.fromhex(correction['disposition_sha256']))
             checked += 1; calls += len(history['attempts']); unknown += history['unknown']
-            unaccepted += not history['closed']
+            unaccepted += not closed
     census = repository._sql('SELECT COUNT(*) AS total FROM `tabZATCA Legacy Delivery Review` '
         'WHERE unit_id=%s LOCK IN SHARE MODE NOWAIT', (unit['record_id'],))
     attempts = repository._sql('SELECT COUNT(*) AS total FROM `tabZATCA Legacy Delivery Attempt` a '
         'LEFT JOIN `tabZATCA Legacy Delivery Review` r ON r.record_id=a.delivery_review '
         'WHERE r.unit_id=%s OR a.owner_key=%s OR a.chain=%s OR r.record_id IS NULL '
         'LOCK IN SHARE MODE NOWAIT', (unit['record_id'], chain['owner_key'], chain['record_id']))
+    from .legacy_correction_store import LegacyCorrectionStore, TABLE as LINKS
+    link_count = LegacyCorrectionStore(owner)._sql('SELECT COUNT(*) AS total FROM '+LINKS+
+        ' WHERE unit_id=%s LOCK IN SHARE MODE NOWAIT', (unit['record_id'],))
     if (checked != int(proof['seed_icv']) or len(census) != 1 or census[0]['total'] != checked
-            or len(attempts) != 1 or attempts[0]['total'] != calls):
+            or len(attempts) != 1 or attempts[0]['total'] != calls
+            or len(link_count) != 1 or link_count[0]['total'] != linked):
         raise DispatchStoreError('legacy_delivery_prefix_census')
     owner.require_owner()
-    return dict(originals=str(checked), attempts=str(calls), unknown=str(unknown), unaccepted=str(unaccepted),
+    return dict(originals=str(checked), attempts=str(calls), unknown=str(unknown), unaccepted=str(unaccepted), corrected=str(corrected),
         dispositions_sha256=digest.hexdigest(), review_id=chain['record_id'], closed=not (unknown or unaccepted))

@@ -31,6 +31,15 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Legacy rejection2026-12-05 now has an internal linked native-preparation handoff
+with atomic original/head/source-output/link custody. Current historical readers
+retain the original identity through the authenticated link; the actual delivery
+census and renewal writer close only its exact accepted native family. V4 keeps
+legacy/native correction counts distinct. Ordinary sender/projection and actual
+renewal/first1 are qualified with intercepted transport; new operator/request/
+background adoption and full runtime/fleet closure remain open:
+[LEGACY_CORRECTION_LINK.md](LEGACY_CORRECTION_LINK.md).
+
 Legacy-prefix delivery2026-12-05 now has a fresh complete captured-page/original/
 recovery-response census adopted by actual internal Root reservation/preflight
 and the existing successor writer. Its positive prefix and native tail are

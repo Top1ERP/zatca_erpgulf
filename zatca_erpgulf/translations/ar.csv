@@ -1118,3 +1118,19 @@ Download exact captured XML for inspection. This does not confirm ZATCA acceptan
 "The captured XML could not be retrieved. Review the saved history, current invoice and attachment permissions and their bindings. Nothing was created or sent.",تعذر استرجاع XML المحفوظ. راجع السجل المحفوظ وصلاحيات الفاتورة والمرفق الحاليين وارتباطهما. لم يتم إنشاء أو إرسال أي مستند.
 Legacy ZATCA production issuance is disabled by this site policy. Complete the reviewed issuing-unit transition and use retained native issuance. No new legacy request was sent by this operation.,سياسة هذا الموقع تمنع الإصدار الإنتاجي عبر مسار زاتكا القديم. أكمل الانتقال الموثّق لوحدة الإصدار واستخدم سجل الإصدار الموحّد المحفوظ. لم تُرسل هذه العملية طلبًا جديدًا عبر المسار القديم.
 Legacy prefix review: {0} captured originals checked; {1} recorded recovery attempts; {2} originals requiring delivery review; {3} attempts without a retained response. The paused legacy counter and original documents were preserved.,مراجعة السلسلة القديمة: فُحصت {0} مستندات أصلية محفوظة؛ و{1} محاولات استعادة مسجلة؛ و{2} مستندات تحتاج إلى مراجعة الإرسال؛ و{3} محاولات دون رد محفوظ. حُفظ عداد السلسلة القديمة الموقوف ومستنداتها الأصلية.
+Legacy verified rejections closed by accepted linked corrections: {0}.,حالات الرفض المؤكدة القديمة التي أُغلقت بتصحيحات مرتبطة ومقبولة: {0}.
+ZATCA Legacy Correction,رابط تصحيح فاتورة زاتكا قديمة
+Legacy Delivery Review,مراجعة إرسال الفاتورة القديمة
+Source Identity Key,مفتاح هوية المصدر
+Logical EGS Unit,وحدة إصدار الفواتير المنطقية
+Legacy Issuing Chain,سلسلة الإصدار القديمة
+Native Issuing Chain,سلسلة الإصدار الجديدة
+Corrected Native Issuance,إصدار التصحيح الجديد
+Source DocType,نوع مستند المصدر
+Source Invoice,فاتورة المصدر
+Company,الشركة
+Legacy Source Unit,وحدة المصدر القديمة
+Original Invoice UUID,المعرّف الفريد للفاتورة الأصلية
+Original Invoice ICV,عداد إصدار الفاتورة الأصلية
+Correction Link Metadata,بيانات رابط التصحيح
+Encrypted Review Reason,سبب المراجعة المشفر

@@ -2,6 +2,53 @@
 
 ## Current: workstream2 in progress
 
+Verified captured legacy rejections now have an internal native-correction
+handoff adopted by actual native preparation/sending/projection, historical
+identity readers, delivery census and renewed-epoch activation. New append-only
+link custody commits with original/head/source-output handoff. Old XML and400
+remain unchanged; only the exact accepted native family closes that delivery
+requirement. Replay still requires the current fiscal source to match saved
+custody. V4 separates legacy/native corrected-rejection counts:
+[LEGACY_CORRECTION_LINK.md](LEGACY_CORRECTION_LINK.md).
+
+Final15-suite local selection:435 passed in1.80s. Final13-suite fixture-owned
+private SQL selection:383 passed in343.74s. Fixed81 issuer-binding profile:
+20,751 passed in114.96s. Logs:
+`/tmp/zatca-axis2-legacy-correction-local-final.log`,
+`/tmp/zatca-axis2-legacy-correction-private-final.log`,
+`/tmp/zatca-axis2-legacy-correction-contract81-final.log`.
+Five synthetic Desk suites140 cases and diff checks passed. Selections overlap;
+counts are not additive unique totals. Earlier171/361 local,6/74/43/47 private
+focused passes overlap. The final focused53 cases passed in108.02s before the
+broader final selection. No executable change followed the final selections.
+
+New28 local and53 private cases qualify exact link/domain/V4/Arabic contracts,
+Company/device/shared and Sales/POS, corrected first/tail captured sources,
+ordinary intercepted native dispatch/projection, actual Root/candidate/activation
+and successor first1, all six signed sample classifications with Reporting/
+Clearance, five atomic failure stages, lost commit ack, current rights/input/
+fiscal drift, link/index/native/output tamper, File-before-body privacy, pending
+parent work, physical contention, prior unknown/later400, matching old acceptance,
+a forged success label plus unrelated accepted invoice, and a rejected first
+native correction with an accepted linked descendant. No census/preparation/
+activation substitute is used in this new suite. Templates/CA/framework/amounts
+remain synthetic, so this is not installed ERP/SDK/remote acceptance. Fixture
+adapter and endpoint-specific response fixes preserved every rejection guard.
+
+Manifest281 local/121 private/81 fixed is not run in full. One protected new
+DocType and explicit purpose domain, with existing cipher formats preserved.
+Financial/tax/discount/currency/XML/signing/QR algorithms and the original
+financial24091/117/32 golden are unchanged. Live HEAD56e27b9, tooltip9dd987b and
+customer-address SHA witnesses are unchanged. No installed site/source/database/
+schema/configuration/service/credentials/invoice/counter or authority endpoint
+changed. New correction request/background/operator adoption, independent
+historical receipt import, normal historical fiscal publication/cancellation,
+controlled fleet/in-flight adoption and whole runtime closure remain open.
+Workstream2 stays active; workstream3 is not announced. Installed ERP15/16, SDK
+and fictional-company acceptance retain their separate authorization gates.
+
+## Earlier legacy-prefix delivery closure qualification
+
 Legacy-prefix delivery is now adopted by the actual internal Root reservation/
 preflight and local successor writer. A fresh complete captured-page integrity
 walk authenticates every original and recorded recovery response. Positive

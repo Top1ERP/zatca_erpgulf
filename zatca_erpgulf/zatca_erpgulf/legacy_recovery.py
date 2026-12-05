@@ -87,6 +87,8 @@ def _current(loaded, *, runtime, owner):
     if not native_mode_enabled(runtime) or not native_only_enabled(runtime):
         raise DispatchStoreError('legacy_recovery_policy_required')
     original=loaded.retained.header; source=loaded.captured.source; store=loaded.store
+    if source.get('custom_zatca_issuing_unit') != original['source_unit']:
+        raise DispatchStoreError('legacy_recovery_corrected_original')
     if source.get('docstatus')!=1 or original['source_docstatus']!=1:
         raise DispatchStoreError('legacy_recovery_submitted_source_required')
     target=_saved(runtime,original['owner_doctype'],original['owner_name'],owner.actor,write=True)
