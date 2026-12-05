@@ -1,5 +1,13 @@
 # Native dispatch integration design — workstream2, active
 
+Legacy corrected requests2026-12-05 adopt the actual parent-commit journal and
+fixed worker through a saved-review action. The new origin has no fake expected
+native original, no sending branch and no automatic unknown-worker reclaim.
+Link-bound saved-result recovery remains independent of current signing policy;
+other open requests require explicit review/retirement. Full fleet/runtime and
+historical fiscal publication remain open:
+[LEGACY_CORRECTED_REQUEST.md](LEGACY_CORRECTED_REQUEST.md).
+
 Legacy correction2026-12-05: an exact verified legacy rejection can now hand off
 atomically to a native correction with a retained different-origin link. The
 same native preparation/signing/sender and actual renewal census are reused;

@@ -73,7 +73,10 @@ def _process(runtime,translate,header,build,fence):
     company=runtime.get_doc('Company',source.company)
     with execution_context(runtime,header,fence):
         require_bound_source(runtime,source,_chain(runtime,source,company))
-        if header.get('request_kind')=='correction-v1':
+        if header.get('request_kind')=='legacy-correction-v1':
+            from .legacy_corrected_preparation import run_legacy_corrected_command
+            result=run_legacy_corrected_command(header,runtime=runtime,translate=translate,build=build)
+        elif header.get('request_kind')=='correction-v1':
             from .corrected_preparation import run_corrected_command
             result=run_corrected_command(header,runtime=runtime,translate=translate,build=build)
         else:

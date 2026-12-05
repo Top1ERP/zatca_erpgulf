@@ -1,6 +1,7 @@
 """Explicit reviewed test selection; no runtime/site discovery or broad pytest."""
 
 LOCAL_SUITES = (
+    "legacy_corrected_preparation",
     "legacy_correction",
     "legacy_delivery_census",
     "legacy_recovery",
@@ -246,6 +247,7 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    "legacy_corrected_preparation_mariadb",
     "legacy_correction_mariadb",
     "legacy_delivery_census_mariadb",
     "legacy_recovery_mariadb",

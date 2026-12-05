@@ -37,6 +37,7 @@ from .zatca_runtime import is_zatca_invoice_enabled, resolve_zatca_phase, PHASE_
 
 REVIEW = 'The saved legacy recovery operation needs review. Preserve the recorded attempts and responses before continuing. No invoice was regenerated and no invoice counter was changed.'
 SUMMARY = 'Recovery review: {0} attempts; {1} matching responses; {2} attempts without a retained response. Matching delivery without unresolved recorded attempts: {3}. This does not establish complete EGS or worker history.'
+LINKED_CORRECTION = 'A linked correction already exists. Review its preparation request or current invoice instead of registering another correction. The rejected original remains preserved.'
 
 
 class LegacyRecoveryError(RuntimeError):
@@ -213,13 +214,15 @@ def inspect_recovery_review(record_id,*,runtime,translate=str):
         loaded=load_delivery_review(record_id,runtime=runtime,owner=owner,store=store)
         history=store.history(loaded,runtime=runtime)
         last=history['attempts'][-1] if history['attempts'] else None
+        linked=loaded.captured.source.get('custom_zatca_issuing_unit') != loaded.retained.header['source_unit']
         return dict(record_id=record_id,attempt_count=len(history['attempts']),matching_responses=history['matched'],
+            linked_correction_present=linked,
             unknown_attempts=history['unknown'],recorded_delivery_closed=history['closed'],
             attempt_id=None if last is None else last['request']['record_id'],
             fence_token=None if last is None else last['request']['fence_token'],
             outcome='UNCONFIRMED' if last is None else last['outcome'] or 'OUTCOME_UNKNOWN',
             message=translate(SUMMARY).format(len(history['attempts']),history['matched'],history['unknown'],
-                translate('Yes' if history['closed'] else 'No')))
+                translate('Yes' if history['closed'] else 'No'))+(' '+translate(LINKED_CORRECTION) if linked else ''))
 
 
 def recover_legacy_delivery_review(record_id,reason,*,runtime,mode='initial',previous_attempt=None,previous_fence=None):

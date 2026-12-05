@@ -31,10 +31,13 @@ FIELDS = ('record_id','source_key','source_doctype','source_name','company','act
 COLLECTION_FIELDS = ('request_kind','active_key','expected_issuance_id')
 RETRY_FIELDS = ('retry_attempt_id','retry_fence_token')
 CORRECTION_FIELDS = ('rejected_attempt_id','rejected_fence_token')
-ATTEMPT_KINDS = {'retry-v1':('retry',RETRY_FIELDS),'correction-v1':('correction',CORRECTION_FIELDS)}
+LEGACY_CORRECTION_FIELDS = (*CORRECTION_FIELDS, 'legacy_delivery_review_id')
+ATTEMPT_KINDS = {'retry-v1':('retry',RETRY_FIELDS),'correction-v1':('correction',CORRECTION_FIELDS),
+    'legacy-correction-v1':('correction',LEGACY_CORRECTION_FIELDS)}
 COLLECTION_BODY = b'zatca-submitted-collection/v1'
 RETRY_BODY = b'zatca-explicit-exact-retry/v1'
 CORRECTION_BODY = b'zatca-explicit-corrected-preparation/v1'
+LEGACY_CORRECTION_BODY = b'zatca-explicit-legacy-corrected-preparation/v1'
 STAGE_BODY = b'zatca-unfinalized-source-request/v1'
 STAGE_FIELDS = ('record_id','source_key','source_doctype','source_name','actor',
     'intent','created_at_utc','request_kind')
@@ -79,7 +82,8 @@ def _chain(runtime,source,company):
 
 def validate_header(header):
     if type(header) is not dict or set(header) not in (set(FIELDS),set(FIELDS+COLLECTION_FIELDS),
-            set(FIELDS+COLLECTION_FIELDS+RETRY_FIELDS),set(FIELDS+COLLECTION_FIELDS+CORRECTION_FIELDS)):
+            set(FIELDS+COLLECTION_FIELDS+RETRY_FIELDS),set(FIELDS+COLLECTION_FIELDS+CORRECTION_FIELDS),
+            set(FIELDS+COLLECTION_FIELDS+LEGACY_CORRECTION_FIELDS)):
         raise SubmissionIntentError('submission_intent_header')
     _identifier(header['record_id']);_identifier(header['chain'])
     for key in ('company','actor'):saved_form_name(header[key])
@@ -104,7 +108,10 @@ def validate_header(header):
             _identifier(header['expected_issuance_id'])
         if header['active_key']!=collection_active_key(header):
             raise SubmissionIntentError('submission_intent_active_binding')
-        if header['intent'] in ('recovery','retry','correction') and header['expected_issuance_id'] is None:
+        legacy = header['request_kind'] == 'legacy-correction-v1'
+        if legacy and header['expected_issuance_id'] is not None:
+            raise SubmissionIntentError('submission_intent_legacy_origin')
+        if not legacy and header['intent'] in ('recovery','retry','correction') and header['expected_issuance_id'] is None:
             raise SubmissionIntentError('submission_intent_recovery_version')
     elif header['intent'] in ('recovery','retry','correction'):
         raise SubmissionIntentError('submission_intent_recovery_kind')
@@ -138,12 +145,14 @@ def envelope_kind(header):
     if header.get('request_kind')=='submit-stage-v1':return 'submission-stage'
     if header.get('request_kind')=='retry-v1':return 'retry-intent'
     if header.get('request_kind')=='correction-v1':return 'correction-intent'
+    if header.get('request_kind')=='legacy-correction-v1':return 'legacy-correction-intent'
     return 'collection-intent' if 'request_kind' in header else 'submission-intent'
 
 
 def envelope_body(header):
     if header.get('request_kind')=='submit-stage-v1':return STAGE_BODY
     if header.get('request_kind')=='correction-v1':return CORRECTION_BODY
+    if header.get('request_kind')=='legacy-correction-v1':return LEGACY_CORRECTION_BODY
     return RETRY_BODY if header.get('request_kind')=='retry-v1' else COLLECTION_BODY if 'request_kind' in header else BODY
 
 
@@ -170,7 +179,7 @@ def request_header_bytes(header):
 def open_intent(owner,record_id,*,lock=False,allow_staged=False):
     _identifier(record_id);owner.require_owner()
     rows=owner.database.sql('SELECT record_id,source_key,source_doctype,source_name,actor,state,fence_token,'
-        'active_key,expected_issuance_id,operation,retry_attempt_id,retry_fence_token,rejected_attempt_id,rejected_fence_token,'
+        'active_key,expected_issuance_id,operation,retry_attempt_id,retry_fence_token,rejected_attempt_id,rejected_fence_token,legacy_delivery_review_id,'
         'SUBSTRING(resolution_header,1,8193) AS resolution_header,'
         'SUBSTRING(resolution_ciphertext,1,8193) AS resolution_ciphertext,'
         'SUBSTRING(intent_header,1,8193) AS intent_header,SUBSTRING(intent_ciphertext,1,8193) AS intent_ciphertext '
@@ -201,8 +210,9 @@ def open_intent(owner,record_id,*,lock=False,allow_staged=False):
             raise SubmissionIntentError('submission_intent_collection_index')
     elif any(row[key] is not None for key in ('active_key','expected_issuance_id','operation')):
         raise SubmissionIntentError('submission_intent_collection_index')
-    for kind,(_operation,fields) in ATTEMPT_KINDS.items():
-        if any(row[field]!=(header[field] if header.get('request_kind')==kind else None) for field in fields):
+    expected_fields=ATTEMPT_KINDS.get(header.get('request_kind'), ('', ()))[1]
+    for field in set(RETRY_FIELDS+LEGACY_CORRECTION_FIELDS):
+        if row[field] != (header[field] if field in expected_fields else None):
             raise SubmissionIntentError('submission_intent_attempt_index')
     if owner.cipher.open(record_id,envelope_kind(header),encoded,row['intent_ciphertext'])!=envelope_body(header):
         raise SubmissionIntentError('submission_intent_integrity')

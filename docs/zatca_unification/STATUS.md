@@ -2,6 +2,60 @@
 
 ## Current: workstream2 in progress
 
+Legacy correction now has a real saved-review prepare-only action, distinct
+durable origin/actor/fiscal/rejection command, parent-before/after-commit adoption
+and actual fixed worker. Registration never generates or sends; the worker
+uses the existing linked native engine and returns PREPARED, not acceptance.
+Unknown completion needs explicit link-bound saved-result reconciliation, which
+does not depend on current generation policy/keys. Other open source commands
+hold new approval until explicit unissued retirement. The UI provides a safe
+request link and explains an existing correction without prompting a duplicate:
+[LEGACY_CORRECTED_REQUEST.md](LEGACY_CORRECTED_REQUEST.md).
+
+Final10-suite local selection:274 passed in1.02s. Broad10-suite fixture-owned
+private SQL selection:353 passed in204.90s. It preceded the final separation of
+retained-result verification from current generation policy; the affected file
+was then rerun under that final policy with three additional recovery cases:
+24 passed in29.54s. The other332 broad cases exercise unchanged shared source.
+These are separate overlapping selections, not a relabelled single356-case run.
+Fixed81 issuer-binding profile:20,751 passed in123.56s. Logs:
+`/tmp/zatca-axis2-legacy-command-local-final.log`,
+`/tmp/zatca-axis2-legacy-command-private-final.log`,
+`/tmp/zatca-axis2-legacy-command-recovery-final.log`,
+`/tmp/zatca-axis2-legacy-command-contract81-final.log`.
+Five synthetic Desk suites162 cases, asset syntax and diff checks passed. One
+initial UI invocation named a nonexistent file; the actual combined retirement/
+reconciliation suite subsequently passed36 cases. Earlier14/177 local and7/49/21
+private focused passes overlap with later evidence; counts are not unique totals.
+
+New14 local and24 private cases cover typed command/cipher/header/slot/Arabic
+contracts, actual Company/device/shared and Sales/POS parent-commit/worker/native
+preparation without transport, rollback, idempotency, fiscal/policy/permission/
+actor drift, unknown completion, missing-link reconciliation refusal, unissued
+retirement before changed reapproval and saved recovery with disabled rollout/
+Phase1/invalid signing key. The new Desk suite44 English/Arabic cases covers
+confirmation/cancel, busy/stale/dirty/role/response boundaries, existing correction
+and canonical-UUID-only request links. Existing native correction, exact retry,
+submit/collection/reconciliation/retirement and legacy paths remain exercised.
+Synthetic source adapters/indexes were completed without weakening any native
+observation, storage or permission guard. Installed ERP/queue services/authority
+acceptance are not claimed. No executable change followed the final local and
+affected-private selections.
+
+Manifest282 local/122 private/81 fixed is not run in full. One nullable journal
+origin field and one explicit command domain; old header/cipher contracts remain
+readable. Financial/tax/discount/currency/XML/signing/QR algorithms and original
+financial24091/117/32 golden are unchanged. Live HEAD56e27b9, tooltip9dd987b and
+customer-address SHA witnesses are unchanged. No installed site/source/database/
+schema/configuration/service/credentials/invoice/counter or authority endpoint
+changed. Independent historical receipt import, normal historical fiscal
+publication/cancellation, controlled fleet/in-flight adoption and whole runtime
+closure remain open. Workstream2 stays active; workstream3 is not announced.
+Installed ERP15/16, SDK and fictional-company acceptance retain their separate
+authorization gates.
+
+## Earlier captured legacy rejection correction qualification
+
 Verified captured legacy rejections now have an internal native-correction
 handoff adopted by actual native preparation/sending/projection, historical
 identity readers, delivery census and renewed-epoch activation. New append-only

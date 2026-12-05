@@ -1,5 +1,10 @@
 # Captured legacy rejection to native correction — 2026-12-05
 
+Subsequent real saved-review approval, parent-commit journal, fixed prepare-only
+worker and linked saved-result recovery are qualified in
+[LEGACY_CORRECTED_REQUEST.md](LEGACY_CORRECTED_REQUEST.md). The earlier scope
+below retains its original qualification and limits.
+
 Workstream2 remains active. An internal service now prepares a native correction
 of a verified captured legacy rejection, retains their exact link and adopts it
 in historical reads, delivery census and actual renewed-epoch activation. The

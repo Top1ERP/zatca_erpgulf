@@ -1134,3 +1134,11 @@ Original Invoice UUID,المعرّف الفريد للفاتورة الأصلي�
 Original Invoice ICV,عداد إصدار الفاتورة الأصلية
 Correction Link Metadata,بيانات رابط التصحيح
 Encrypted Review Reason,سبب المراجعة المشفر
+"The legacy correction request could not be registered safely. Review the saved rejection, current invoice, permissions and existing requests. Nothing was generated or sent by this action.",تعذر تسجيل طلب تصحيح الفاتورة القديمة بأمان. راجع الرفض المحفوظ والفاتورة الحالية والصلاحيات والطلبات الموجودة. لم يُنشأ أو يُرسل شيء بهذا الإجراء.
+"A request to prepare the legacy correction locally was registered for the background worker after commit. It uses the approved saved data, a new UUID and the next invoice counter. The rejected original stays preserved. No invoice or customer was created and this action does not authorize sending.",سُجل طلب لتجهيز تصحيح الفاتورة القديمة محليًا في الخلفية بعد حفظ المعاملة. سيستخدم البيانات المحفوظة المعتمدة ومعرّفًا فريدًا جديدًا والعدد التالي في تسلسل الإصدار. يبقى الأصل المرفوض محفوظًا. لم تُنشأ فاتورة أو عميل، ولا يجيز هذا الإجراء الإرسال.
+Prepare Legacy Correction Locally,تجهيز تصحيح الفاتورة القديمة محليًا
+Legacy Corrected XML Preparation,تجهيز XML لتصحيح الفاتورة القديمة
+Review a confirmed rejection with no unresolved attempts before preparing its correction. No request was registered.,راجع رفضًا مؤكدًا دون محاولات مجهولة النتيجة قبل تجهيز تصحيحه. لم يُسجل أي طلب.
+Register a background request to prepare corrected XML from the current saved invoice data? The rejected original will be preserved. This does not send anything to ZATCA.,هل تريد تسجيل طلب في الخلفية لتجهيز XML مصحح من بيانات الفاتورة المحفوظة حاليًا؟ سيبقى الأصل المرفوض محفوظًا. لا يرسل هذا الإجراء أي شيء إلى هيئة الزكاة والضريبة والجمارك.
+View Preparation Request,عرض طلب التجهيز
+A linked correction already exists. Review its preparation request or current invoice instead of registering another correction. The rejected original remains preserved.,يوجد تصحيح مرتبط بالفعل. راجع طلب تجهيزه أو الفاتورة الحالية بدلًا من تسجيل تصحيح آخر. يبقى الأصل المرفوض محفوظًا.

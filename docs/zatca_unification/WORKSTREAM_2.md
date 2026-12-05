@@ -31,6 +31,14 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Legacy correction requests2026-12-05 now have a saved-review prepare-only action,
+distinct encrypted origin/fiscal/actor/rejection custody, borrowed parent commit
+callbacks and actual fixed worker adoption. Explicit saved-result reconciliation
+requires the link and is independent of current generation policy/keys. Other
+open work holds new approval until explicit unissued retirement; no sender is
+called by the command. Historical/fleet/runtime closure remains open:
+[LEGACY_CORRECTED_REQUEST.md](LEGACY_CORRECTED_REQUEST.md).
+
 Legacy rejection2026-12-05 now has an internal linked native-preparation handoff
 with atomic original/head/source-output/link custody. Current historical readers
 retain the original identity through the authenticated link; the actual delivery

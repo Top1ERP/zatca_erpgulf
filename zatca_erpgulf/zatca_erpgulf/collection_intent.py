@@ -165,14 +165,15 @@ class CollectionIntent(ParentIntent):
         encoded=validate_header(self.header)
         cipher=self.cipher.seal(self.record_id,envelope_kind(self.header),encoded,envelope_body(self.header))
         self.sql('INSERT INTO '+TABLE+' (name,record_id,source_key,source_doctype,source_name,actor,active_key,'
-            'expected_issuance_id,operation,retry_attempt_id,retry_fence_token,rejected_attempt_id,rejected_fence_token,'
+            'expected_issuance_id,operation,retry_attempt_id,retry_fence_token,rejected_attempt_id,rejected_fence_token,legacy_delivery_review_id,'
             'state,intent_header,intent_ciphertext,'
             'state_version,owner,modified_by,creation,modified,docstatus) '
-            'VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,0,%s,%s,%s,%s,0)'+
+            'VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,0,%s,%s,%s,%s,0)'+
             (' ON DUPLICATE KEY UPDATE name=name' if noop_duplicate else ''),
             (self.record_id,self.record_id,self.header['source_key'],*self.source,self.actor,self.slot,
              self.header['expected_issuance_id'],self.intent,self.header.get('retry_attempt_id'),self.header.get('retry_fence_token'),
              self.header.get('rejected_attempt_id'),self.header.get('rejected_fence_token'),
+             self.header.get('legacy_delivery_review_id'),
              'STAGED',encoded.decode(),cipher,self.actor,self.actor,stamp,stamp))
 
     def finalize(self,*,translate):
