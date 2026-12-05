@@ -350,15 +350,19 @@ class DispatchStore:
         # Generation and attempt reservation share this floor, including callers
         # which deliberately opened recorded custody rather than the active slot.
         # A pause takes this same chain lock; no token/timeout bypass is inferred.
-        rows = self._sql('SELECT c.renewal_hold,r.name AS paused_renewal FROM '+TABLE_CHAIN+' c '
+        rows = self._sql('SELECT c.renewal_hold,r.name AS paused_renewal,c.legacy_recovery_attempt,'
+            'a.name AS recovering_attempt FROM '+TABLE_CHAIN+' c '
+            'LEFT JOIN `tabZATCA Legacy Delivery Attempt` a ON a.active_owner_key=c.owner_key '
             'LEFT JOIN `tabZATCA CSID Renewal` r ON r.pending_owner_key=c.owner_key '
             'AND r.old_chain=c.record_id AND (r.state=%s OR COALESCE(r.pause_header,\'\')<>\'\' '
             'OR COALESCE(r.pause_ciphertext,\'\')<>\'\') WHERE c.name=%s LOCK IN SHARE MODE NOWAIT',
             ('PAUSED_LOCAL', chain['record_id']))
-        if len(rows) != 1 or set(rows[0]) != {'renewal_hold', 'paused_renewal'}:
+        if len(rows) != 1 or set(rows[0]) != {'renewal_hold', 'paused_renewal', 'legacy_recovery_attempt', 'recovering_attempt'}:
             raise DispatchStoreError('dispatch_chain_hold_storage')
         if rows[0]['renewal_hold'] not in (None, '') or rows[0]['paused_renewal'] is not None:
             raise DispatchStoreError('dispatch_chain_renewal_hold')
+        if rows[0]['legacy_recovery_attempt'] is not None or rows[0]['recovering_attempt'] is not None:
+            raise DispatchStoreError('dispatch_chain_legacy_recovery_hold')
         from .epoch_activation import active_epoch_proof
         active_epoch_proof(self, chain)
 

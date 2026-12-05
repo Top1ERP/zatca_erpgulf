@@ -1076,6 +1076,22 @@ Allocation Resume Custody,سجل استئناف تخصيص العداد المح
 Legacy Allocation Hold Reference,مرجع إيقاف تخصيص العداد القديم
 PAUSED,موقوف
 RESUMED,مستأنف
+Inspect Recovery History,فحص سجل الاسترداد
+Saved Recovery History,سجل الاسترداد المحفوظ
+The saved legacy recovery operation needs review. Preserve the recorded attempts and responses before continuing. No invoice was regenerated and no invoice counter was changed.,تحتاج عملية الاسترداد القديمة المحفوظة إلى مراجعة. احتفظ بالمحاولات والردود المسجلة قبل المتابعة. لم تتم إعادة إنشاء الفاتورة أو تغيير عدادها.
+Recovery review: {0} attempts; {1} matching responses; {2} attempts without a retained response. Matching delivery without unresolved recorded attempts: {3}. This does not establish complete EGS or worker history.,مراجعة الاسترداد: {0} محاولة؛ {1} رد مطابق؛ {2} محاولة دون رد محفوظ. وجود إرسال مطابق دون محاولات مسجلة غير محسومة: {3}. لا يثبت ذلك اكتمال سجل وحدة الإصدار أو المهام العاملة.
+ZATCA Legacy Delivery Attempt,محاولة استرداد إرسال زاتكا القديم
+Local Delivery Review,مراجعة الإرسال المحلية
+Recovery Attempt Key,مفتاح محاولة الاسترداد
+Previous Recovery Attempt,محاولة الاسترداد السابقة
+Active Recovery Owner,مالك الاسترداد النشط
+Authenticated Recovery Attempt Header,بيانات محاولة الاسترداد الموثّقة
+Recovery Attempt Reason Custody,سبب محاولة الاسترداد المحمي
+Authenticated Recovery Receipt Header,بيانات رد الاسترداد الموثّقة
+Recovery Receipt Custody,سجل رد الاسترداد المحمي
+Last Recovery Attempt,آخر محاولة استرداد
+Active Recovery Attempt,محاولة الاسترداد النشطة
+Legacy Recovery Attempt Hold,حجز محاولة الاسترداد القديمة
 Prepare Legacy Delivery Review,إعداد مراجعة الإرسال القديم
 Legacy Delivery Review Reason,سبب مراجعة الإرسال القديم
 Save Local Review,حفظ المراجعة المحلية

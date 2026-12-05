@@ -1,0 +1,155 @@
+{
+ "actions": [],
+ "autoname": "field:record_id",
+ "creation": "2026-12-05 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "record_id",
+  "delivery_review",
+  "attempt_key",
+  "previous_attempt",
+  "attempt_number",
+  "fence_token",
+  "owner_key",
+  "chain",
+  "endpoint",
+  "active_owner_key",
+  "header",
+  "reason_ciphertext",
+  "receipt_header",
+  "receipt_ciphertext"
+ ],
+ "fields": [
+  {
+   "fieldname": "record_id",
+   "label": "Record ID",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "delivery_review",
+   "label": "Local Delivery Review",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "attempt_key",
+   "label": "Recovery Attempt Key",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "previous_attempt",
+   "label": "Previous Recovery Attempt",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "attempt_number",
+   "label": "Attempt Number",
+   "fieldtype": "Int",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "fence_token",
+   "label": "Fence Token",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "owner_key",
+   "label": "Owner Key",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "chain",
+   "label": "Issuing Chain",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "endpoint",
+   "label": "Endpoint",
+   "fieldtype": "Select",
+   "read_only": 1,
+   "reqd": 1,
+   "options": "invoices/reporting/single\ninvoices/clearance/single"
+  },
+  {
+   "fieldname": "active_owner_key",
+   "label": "Active Recovery Owner",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "header",
+   "label": "Authenticated Recovery Attempt Header",
+   "fieldtype": "Long Text",
+   "read_only": 1,
+   "reqd": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  },
+  {
+   "fieldname": "reason_ciphertext",
+   "label": "Recovery Attempt Reason Custody",
+   "fieldtype": "Long Text",
+   "read_only": 1,
+   "reqd": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  },
+  {
+   "fieldname": "receipt_header",
+   "label": "Authenticated Recovery Receipt Header",
+   "fieldtype": "Long Text",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  },
+  {
+   "fieldname": "receipt_ciphertext",
+   "label": "Recovery Receipt Custody",
+   "fieldtype": "Long Text",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-05 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Zatca Erpgulf",
+ "name": "ZATCA Legacy Delivery Attempt",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "track_changes": 0,
+ "allow_import": 0,
+ "allow_rename": 0
+}

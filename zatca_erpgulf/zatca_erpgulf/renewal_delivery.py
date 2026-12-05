@@ -22,6 +22,11 @@ def require_native_delivery_closure(owner, runtime, target, store, chain, prepar
     The lock lifetime includes every page and the subsequent local CAS.
     """
     require_range_isolation(owner)
+    recovery = store._sql('SELECT c.legacy_recovery_attempt,a.name AS recovering_attempt '
+        'FROM `tabZATCA Issuing Chain` c LEFT JOIN `tabZATCA Legacy Delivery Attempt` a '
+        'ON a.active_owner_key=c.owner_key WHERE c.name=%s LOCK IN SHARE MODE NOWAIT', (chain['record_id'],))
+    if len(recovery) != 1 or any(value is not None for value in recovery[0].values()):
+        raise NativeRenewalError('renewal_activation_legacy_recovery_open')
     inventory = require_distinct_new_declaration(runtime, owner, target, preparation['egs_identity_key'])
     related = tuple(row for row in inventory.owners if (row.doctype, row.name) == (target.doctype, target.name)
         or target.doctype == 'Company' and row.delegates_to_company and row.linked_company == target.name)

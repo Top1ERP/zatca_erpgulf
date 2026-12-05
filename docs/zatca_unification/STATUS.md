@@ -2,6 +2,54 @@
 
 ## Current: workstream2 in progress
 
+Legacy recovery now has an internal exact-request reserve/preflight/transport/
+raw-retain/settle/inspect coordinator. Every test intercepts the HTTP exchange.
+Only the read-only inspector is public; no sender RPC/form/scheduler/worker is
+adopted. The common native and renewal admission floors honor both chain and
+unique active-owner recovery slots. Raw receipts commit before local settlement;
+late responses cannot release a replacement, and matching responses cannot
+erase another recorded unknown call. Prior receipt knowledge is an authenticated
+reservation snapshot, independent of receipt-clock order:
+[LEGACY_RECOVERY_PROTOCOL.md](LEGACY_RECOVERY_PROTOCOL.md).
+
+Final14-suite local selection:464 cases in2.02s. Final12-suite fixture-owned
+private SQL selection:397 cases in248.66s. Fixed81 issuer-binding profile:20,751
+cases in118.68s. Logs:
+`/tmp/zatca-axis2-legacy-recovery-local-final.log`,
+`/tmp/zatca-axis2-legacy-recovery-private-final.log`,
+`/tmp/zatca-axis2-legacy-recovery-contract81-final.log`.
+Six synthetic Desk suites176 cases and inspector-asset syntax/diff checks passed.
+Selections overlap; counts are not additive unique totals. Earlier195 local,
+21/37 private and463/397/20,751 intermediate broader cases overlap. The earlier
+clock-only reproduction failed as expected; all three broader selections were
+repeated after fixing raw receipt retention and prior-receipt snapshots. No
+executable change followed the final selections.
+
+New24 local and39 private cases qualify custody/shape/privacy, all three owner
+kinds and Sales/POS, actual native adapter with intercepted exchange, official-
+base409, Standard303/208/wrong returned identity, explicit technical/unknown
+retry, late responses with backward UTC correction, lost reservation/receipt
+acks, settlement failure, current permission/policy/route/authentication/phase
+drift, absent signing key, pending parent state, semantic rejection, tamper and
+conflicting responses/native holds. The new inspector has20 synthetic English/
+Arabic cases. CA/framework/metadata/amount inputs remain synthetic; no installed
+or remote acceptance is claimed. Initial fixture/empty-SQL/namespace replacement
+failures were corrected without weakening current permissions/identity checks.
+
+Manifest279 local/119 private/81 fixed is not run in full. One new protected
+attempt DocType, review/chain reservation metadata and two explicit cipher
+domains; existing cipher formats and fiscal/signing/QR algorithms/goldens are
+unchanged. Original financial24091/117/32 remains retained. Live HEAD56e27b9,
+tooltip9dd987b and customer-address SHA witnesses are unchanged. No installed
+source/site/schema/configuration/service/invoice/counter/credential or authority
+endpoint was changed. Full legacy-prefix/correction/renewal reconciliation,
+normal historical fiscal publication/cancellation, controlled fleet/in-flight
+adoption and whole runtime closure remain open. Workstream2 stays active;
+workstream3 is not announced. Installed ERP15/16, SDK and fictional-company
+acceptance retain their separate later authorization gates.
+
+## Earlier captured legacy recovery-review qualification
+
 Captured legacy recovery requests now have actual saved-chain local preparation
 and immutable service-owned custody/readback. The new JSON envelope preserves
 exact captured XML/UUID/hash/ICV; it does not pretend to be the old HTTP envelope.

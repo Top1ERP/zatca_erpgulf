@@ -89,7 +89,7 @@ class LegacyDeliveryReviewStore(DispatchStore):
         if where not in ('name=%s', 'delivery_key=%s OR invoice_key=%s'):
             raise DispatchStoreError('legacy_delivery_lookup')
         return self._sql('SELECT name,'+','.join('`'+f+'`' for f in INDEX_FIELDS)+
-            ',SUBSTRING(header,1,32769) AS header,SUBSTRING(request_ciphertext,1,%s) AS ciphertext '
+            ',last_attempt,active_attempt,state_version,SUBSTRING(header,1,32769) AS header,SUBSTRING(request_ciphertext,1,%s) AS ciphertext '
             'FROM '+TABLE+' WHERE '+where+' LIMIT 2 FOR UPDATE NOWAIT', (MAX_CIPHERTEXT_CHARS+1, *values))
 
     def header(self, row):
@@ -114,7 +114,7 @@ class LegacyDeliveryReviewStore(DispatchStore):
         open_request(header, payload)
         clock = owner.utc_now()
         values = {field: header[field] for field in INDEX_FIELDS}
-        values.update(name=header['record_id'], header=encoded.decode(),
+        values.update(name=header['record_id'], last_attempt=None, active_attempt=None, state_version=0, header=encoded.decode(),
             request_ciphertext=self._cipher.seal(header['record_id'], DOMAIN, encoded, payload),
             owner=owner.actor, modified_by=owner.actor, creation=clock, modified=clock, docstatus=0)
         fields = tuple(values)
@@ -225,22 +225,39 @@ def prepare_delivery_review(review_id, doctype, invoice_name, file_id, reason, *
         return _result(header, reused=False, translate=translate)
 
 
+@dataclass(frozen=True, repr=False)
+class LoadedDeliveryReview:
+    store: object
+    row: object
+    captured: object
+    retained: RetainedLegacyDeliveryReview
+
+    def __reduce_ex__(self, protocol):
+        raise TypeError('loaded_delivery_review_not_serializable')
+
+
+def load_delivery_review(record_id, *, runtime, owner, require_source_write=False, store=None):
+    """Authorize and open immutable custody inside the caller's owned scope."""
+    _identifier(record_id); owner.require_owner(); _require_manager(runtime, owner)
+    _saved(runtime, DOCTYPE, record_id, owner.actor)
+    store = LegacyDeliveryReviewStore(owner) if store is None else store
+    rows = store.rows('name=%s', (record_id,))
+    if len(rows) != 1:
+        raise DispatchStoreError('legacy_delivery_record_missing')
+    header = store.header(rows[0])
+    captured = load_captured_source(header['review_id'], header['source_doctype'], header['source_name'],
+        header['file_id'], runtime=runtime, owner=owner, require_source_write=require_source_write)
+    binding = _binding(captured, runtime=runtime); binding['file_id'] = header['file_id']
+    if any(header[field] != value for field, value in binding.items() if field != 'source_docstatus'):
+        raise DispatchStoreError('legacy_delivery_capture_changed')
+    return LoadedDeliveryReview(store, rows[0], captured, store.open(rows[0], header, captured))
+
+
 def read_delivery_review(record_id, *, runtime):
     """Authorize saved capture and Unit before decrypting request/reason custody."""
     _identifier(record_id)
     with owned_worker_transaction(runtime) as owner:
-        _require_manager(runtime, owner)
-        _saved(runtime, DOCTYPE, record_id, owner.actor)
-        store = LegacyDeliveryReviewStore(owner); rows = store.rows('name=%s', (record_id,))
-        if len(rows) != 1:
-            raise DispatchStoreError('legacy_delivery_record_missing')
-        header = store.header(rows[0])
-        captured = load_captured_source(header['review_id'], header['source_doctype'], header['source_name'],
-            header['file_id'], runtime=runtime, owner=owner)
-        binding = _binding(captured, runtime=runtime); binding['file_id'] = header['file_id']
-        if any(header[field] != value for field, value in binding.items() if field != 'source_docstatus'):
-            raise DispatchStoreError('legacy_delivery_capture_changed')
-        return store.open(rows[0], header, captured)
+        return load_delivery_review(record_id, runtime=runtime, owner=owner).retained
 
 
 @frappe.whitelist(methods=['POST'])

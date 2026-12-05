@@ -1,5 +1,10 @@
 # Captured legacy delivery review — 2026-12-05
 
+The subsequent internal attempt/receipt/settlement implementation is documented
+in [LEGACY_RECOVERY_PROTOCOL.md](LEGACY_RECOVERY_PROTOCOL.md). The original
+review-only increment's scope is retained below; full prefix/fleet adoption and
+authority sending remain separate and the sender has no public entrypoint.
+
 Workstream2 remains active. A real chain-form action now prepares a durable local
 recovery review from captured legacy XML. **There is no sender or acceptance
 writer in this increment.** The previous HTTP outcome stays UNCONFIRMED and the

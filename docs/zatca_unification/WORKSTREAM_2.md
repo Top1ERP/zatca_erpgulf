@@ -31,6 +31,14 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Legacy recovery2026-12-05 now has an internal exact-request reservation/preflight/
+intercepted-transport/raw-response/settlement/history cycle. Native admission
+shares its local owner/chain hold. Explicit unknown retry and303 fallback retain
+all prior observations; receipt snapshots survive late responses/clock changes.
+Only inspection is public; no sender RPC/form/worker is adopted. Complete legacy
+prefix/correction/renewal reconciliation and fleet/runtime adoption remain open:
+[LEGACY_RECOVERY_PROTOCOL.md](LEGACY_RECOVERY_PROTOCOL.md).
+
 Legacy delivery review2026-12-05 now freezes a new local recovery envelope over
 exact captured original XML, UUID/hash/ICV and retained Unit identity. A real
 saved-chain action adopts permission-checked atomic custody/readback, uncertain-

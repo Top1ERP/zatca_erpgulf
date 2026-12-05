@@ -45,7 +45,8 @@
   "previous_epoch_chain",
   "epoch_certificate_key",
   "activation_header",
-  "activation_ciphertext"
+  "activation_ciphertext",
+  "legacy_recovery_attempt"
  ],
  "fields": [
   {
@@ -388,6 +389,16 @@
    "hidden": 1,
    "no_copy": 1,
    "print_hide": 1
+  },
+  {
+   "fieldname": "legacy_recovery_attempt",
+   "label": "Legacy Recovery Attempt Hold",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "print_hide": 1,
+   "unique": 1
   }
  ],
  "index_web_pages_for_search": 0,
