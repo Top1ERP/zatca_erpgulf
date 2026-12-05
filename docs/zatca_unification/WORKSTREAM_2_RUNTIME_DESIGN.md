@@ -1,5 +1,12 @@
 # Native dispatch integration design — workstream2, active
 
+Native PDF2026-12-05: the existing Sales PDF command now returns a protected
+native export URL, while the shared form provides a Sales/POS PDF action. Exact
+publication/print/version checks, frozen transient parties and in-memory XML
+attachment replace guessed File/disk handling only for native custody. Actual
+templates, Letter Head text, generic File/direct consumers and installed engine/
+PDF/A acceptance remain open: [NATIVE_PDF_EXPORT.md](NATIVE_PDF_EXPORT.md).
+
 Positive-head admission2026-12-05: common native generation/reservation now
 authenticates a distinct same-certificate legacy continuity proof, bound to the
 saved Unit/review/capture/integrity audit and frozen allocator pause/counter.

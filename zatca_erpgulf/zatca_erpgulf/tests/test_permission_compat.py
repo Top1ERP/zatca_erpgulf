@@ -7,7 +7,7 @@ from unittest.mock import Mock
 import pytest
 
 from zatca_erpgulf.zatca_erpgulf.permission_compat import (
-    saved_row_has_permission, doctype_has_create_permission, PermissionCompatibilityError,
+    saved_row_has_permission, doctype_has_create_permission, document_has_print_permission, PermissionCompatibilityError,
 )
 
 
@@ -91,3 +91,16 @@ def test_create_acl_internal_fault_never_tries_another_signature(version):
     with pytest.raises(TypeError):
         doctype_has_create_permission(v15 if version == 15 else v16, "ZATCA ERPGulf Event Log", user="manager")
     assert calls == [False]
+
+
+@pytest.mark.parametrize('version', [15, 16])
+@pytest.mark.parametrize('value', [True, False, 1, None, 'yes'])
+def test_print_is_a_distinct_saved_row_grant_with_one_quiet_engine_call(version, value):
+    calls = []; document = object()
+    def v15(dt, operation, *, doc, user, raise_exception):
+        calls.append((dt, operation, doc, user, raise_exception)); return value
+    def v16(dt, operation, *, doc, user, print_logs):
+        calls.append((dt, operation, doc, user, print_logs)); return value
+    assert document_has_print_permission(v15 if version == 15 else v16, 'Sales Invoice',
+        doc=document, user='manager') is (value is True)
+    assert calls == [('Sales Invoice', 'print', document, 'manager', False)]

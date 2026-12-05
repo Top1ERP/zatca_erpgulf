@@ -4,6 +4,11 @@ Workstream2 development,2026-11-19. This is the first actual Desk/print adoption
 of the retained reader, not publication/workstream2 closure. No live app/site/
 schema/service operation, chain activation or authority API was used.
 
+The later compatible Sales PDF consumer and shared Sales/POS PDF action now
+adopt exact publication custody, current print permissions and in-memory XML
+attachment: [NATIVE_PDF_EXPORT.md](NATIVE_PDF_EXPORT.md). Generic File/Letter
+Head/custom template and installed print-engine/PDF/A acceptance remain separate.
+
 ## Source of truth and authorization
 
 `native_publication` exposes three authenticated GET-only methods: `preview`,

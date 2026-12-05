@@ -225,7 +225,12 @@ def before_print(doc, method=None, print_settings=None):
                 raise NativePublicationError('native_publication_unissued', UNISSUED)
             return
         artifact, image = load_publication(doc.doctype, doc.name, runtime=frappe, render_document=doc)
-        apply_issued_parties(doc,artifact.issued_parties,runtime=frappe,issuance_id=artifact.issuance_id)
-        doc.ksa_einv_qr = image
-        doc.custom_zatca_status = artifact.state if artifact.accepted else 'Not Submitted'
+        apply_publication(doc, artifact, image, runtime=frappe)
     return _reviewed(operation, runtime=frappe, translate=_)
+
+
+def apply_publication(document, artifact, image, *, runtime):
+    """Shared transient projection after strict print admission, without saving."""
+    apply_issued_parties(document, artifact.issued_parties, runtime=runtime, issuance_id=artifact.issuance_id)
+    document.ksa_einv_qr = image
+    document.custom_zatca_status = artifact.state if artifact.accepted else 'Not Submitted'

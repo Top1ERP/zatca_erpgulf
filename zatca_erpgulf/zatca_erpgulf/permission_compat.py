@@ -51,3 +51,9 @@ def doctype_has_create_permission(engine, doctype, *, user):
     """
     keyword = _quiet_keyword(engine)
     return engine(doctype, "create", doc=None, user=user, **{keyword: False}) is True
+
+
+def document_has_print_permission(engine, doctype, *, doc, user):
+    """Quiet saved-row PRINT check, independent of fiscal READ/WRITE grants."""
+    keyword = _quiet_keyword(engine)
+    return engine(doctype, "print", doc=doc, user=user, **{keyword: False}) is True

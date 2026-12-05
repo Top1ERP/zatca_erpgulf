@@ -31,6 +31,14 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Native PDF2026-12-05 adopts the actual Sales PDF consumer plus a shared Sales/
+POS download into exact current publication custody. Source READ/PRINT, transient
+issued parties and post-render version/source checks precede in-memory embedding.
+The native route uses no guessed File or tenant output path and makes no PDF/A
+certification claim. Current templates/Letter Head/direct File and installed
+engine acceptance remain separate:
+[NATIVE_PDF_EXPORT.md](NATIVE_PDF_EXPORT.md).
+
 Positive-head admission2026-12-05 adds a distinct same-certificate legacy
 activation reader to common native generation/reservation. It authenticates
 the observed Unit, saved review/capture/completed V2 audit and frozen allocation
@@ -376,3 +384,6 @@ same-object reprint preserves the current saved fiscal/render guard without
 weakening stored profiles. No template, source, amount or counter is rewritten.
 Letter Head/direct custom lookups and other print/File/engine gates remain open:
 [ISSUED_PRINT_PARTIES.md](ISSUED_PRINT_PARTIES.md).
+The subsequent actual PDF-consumer adoption is described in
+[NATIVE_PDF_EXPORT.md](NATIVE_PDF_EXPORT.md); it does not supply installed print
+engine or PDF/A qualification.

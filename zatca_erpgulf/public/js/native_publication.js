@@ -3,7 +3,7 @@
     if (frappe.zatca_native_publication) return;
     const views = new WeakMap();
     const group = () => __("ZATCA Phase-2");
-    const labels = ["Download issued ZATCA XML", "Download original ZATCA XML", "Refresh issued ZATCA document"];
+    const labels = ["Download issued ZATCA XML", "Download original ZATCA XML", "Refresh issued ZATCA document", "Download PDF with issued XML"];
     const review = "The saved ZATCA document cannot be displayed or printed safely. Review its issuance, response and saved invoice data. No document was regenerated or sent.";
     const save = "Save or discard invoice changes before viewing the issued ZATCA document.";
     const unissued = "This invoice uses the native ZATCA issuance path, but no verified saved print document is available yet. Review its saved preparation request and issuing unit, then refresh after preparation. Printing did not generate or send a document.";
@@ -52,12 +52,13 @@
             typeof result.qr_data_uri === "string" && result.qr_data_uri.length <= 2 * 1024 * 1024 &&
             /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(result.qr_data_uri);
     }
-    function download(frm, token, result, original) {
+    function download(frm, token, result, original, pdf = false) {
         if (!active(frm, token) || !clean(frm)) return;
-        const method = original ? "download_original" : "download_xml";
+        const method = pdf ? "download_pdf" : original ? "download_original" : "download_xml";
         const args = { doctype: token.doc.doctype, invoice_name: token.doc.name, issuance_id: result.issuance_id };
         const query = Object.entries(args).map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join("&");
-        window.open(`/api/method/zatca_erpgulf.zatca_erpgulf.native_publication.${method}?${query}`, "_blank", "noopener");
+        const module = pdf ? "native_pdf" : "native_publication";
+        window.open(`/api/method/zatca_erpgulf.zatca_erpgulf.${module}.${method}?${query}`, "_blank", "noopener");
     }
     async function refresh(frm) {
         clear(frm);
@@ -115,6 +116,7 @@
         section(frm, token, __(message), result.qr_data_uri);
         frm.add_custom_button(__(labels[0]), () => download(frm, token, result, false), group());
         frm.add_custom_button(__(labels[1]), () => download(frm, token, result, true), group());
+        frm.add_custom_button(__(labels[3]), () => download(frm, token, result, false, true), group());
     }
     frappe.zatca_native_publication = { refresh };
     for (const doctype of ["Sales Invoice", "POS Invoice"]) frappe.ui.form.on(doctype, { refresh });

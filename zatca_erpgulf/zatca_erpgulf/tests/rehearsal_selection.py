@@ -1,6 +1,7 @@
 """Explicit reviewed test selection; no runtime/site discovery or broad pytest."""
 
 LOCAL_SUITES = (
+    "native_pdf",
     "legacy_epoch_proof",
     "native_only_policy",
     "legacy_allocation_hold",
@@ -238,6 +239,7 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    "native_pdf_mariadb",
     "legacy_epoch_proof_mariadb",
     "native_only_policy_mariadb",
     "legacy_allocation_hold_mariadb",

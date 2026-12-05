@@ -392,10 +392,10 @@ frappe.ui.form.on("Sales Invoice", {
         }
    
 
-        frm.page.add_menu_item(__('Print PDF-A3'), function () {
+        frm.page.add_menu_item(__('Print PDF with XML'), function () {
             // Create a dialog box with fields for Print Format, Letterhead, and Language
             const dialog = new frappe.ui.Dialog({
-                title: __('Generate PDF-A3'),
+                title: __('Generate PDF with XML'),
                 fields: [
                     {
                         fieldtype: 'Link',
@@ -428,7 +428,7 @@ frappe.ui.form.on("Sales Invoice", {
                         reqd: 1
                     }
                 ],
-                primary_action_label: __('Generate PDF-A3'),
+                primary_action_label: __('Generate PDF with XML'),
                 primary_action: function () {
                     const values = dialog.get_values();
                     frappe.call({
@@ -448,7 +448,7 @@ frappe.ui.form.on("Sales Invoice", {
                                 frm.reload_doc();
 
                             } else {
-                                frappe.msgprint(__('Failed to generate PDF-A3'));
+                                frappe.msgprint(__('Failed to generate PDF with XML'));
                             }
                         }
 

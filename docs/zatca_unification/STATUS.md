@@ -2,6 +2,53 @@
 
 ## Current: workstream2 in progress
 
+Native PDF export now adopts the actual Sales PDF command and a shared Sales/
+POS download into current exact publication custody. It checks READ/PRINT and
+layout/head READ, projects issued parties/QR transiently, restores language and
+rechecks source/render/version/context after the engine. Real in-memory pikepdf
+embedding replaces guessed File/disk handling only for native custody. Labels
+say PDF with XML rather than imply unperformed PDF/A-3 certification:
+[NATIVE_PDF_EXPORT.md](NATIVE_PDF_EXPORT.md).
+
+Final15-suite local selection:838 cases in5.83s. Final7-suite fixture-owned
+private SQL selection:223 cases in47.45s. Fixed81 issuer-binding profile:20,751
+cases in125.23s. Native-publication synthetic Desk VM:172 cases, including all
+three download routes in English/Arabic Sales/POS; both changed JS assets pass
+syntax checks. Logs:
+`/tmp/zatca-axis2-native-pdf-local-final.log`,
+`/tmp/zatca-axis2-native-pdf-private-final.log`,
+`/tmp/zatca-axis2-native-pdf-contract81.log`.
+Selections overlap; counts are not additive unique totals. Earlier26/75/52
+local,42/223 private and836 local checks overlap the final runs. The final
+source includes associated-only/annotation-only attachment refusal; no runtime
+change followed those final local/private checks.
+
+New52 local PDF cases cover real attachment extraction, document codes388/381/
+383/386, publication/ACL/layout/head/version/state/source/context holds, actual
+compatible RPC bridging, language restoration, PDF size and ambiguous attachment
+inputs. Ten additional common ACL cases verify literal print grants with quiet
+15/16 signature shapes. New43 private cases comprise38 supported six-entry
+Company/device/linked/Batches/Live flows and5 actual custody/permission/render/
+concurrent-source/foreign-pending-write refusals. The CA/registration/metadata/
+financial/transport and print-engine inputs remain synthetic; actual pikepdf
+10.5.1 produces, reopens and extracts the PDF XML. No installed ERP or PDF/A
+validator/renderer was executed. Early local failures exposed misuse of the
+READ/WRITE-only ACL helper and generic fixture ACL signatures; PRINT now has a
+separate narrow helper without weakening READ/WRITE or offline guards.
+
+Manifest274 local/113 private/81 fixed, not run in full. Four new Arabic display
+labels; no schema/DocType/cipher/configuration/financial/tax/currency/XML/QR/
+signature algorithm or golden change. Original financial24091/117/32 remains
+the retained comparison, not a new financial qualification. No source/File/
+counter/credential on an installed site or authority API was touched. Live
+HEAD/tooltip/customer-address witnesses remain unchanged. Current layout/
+Letter Head fiscal text, arbitrary master lookups, direct File/sidebar/engine
+consumers and installed15/16/PDF/A acceptance remain open. Real legacy activation,
+pending/unknown delivery/fleet and the other runtime closure items remain
+workstream2 work; workstream3 is not announced.
+
+## Earlier workstream2 increments — retained evidence
+
 Same-certificate legacy admission now has a distinct authenticated positive-head
 reader in common native generation/reservation. It binds the actual legacy
 Unit origin, current reviewed seed, protected capture/completed V2 integrity

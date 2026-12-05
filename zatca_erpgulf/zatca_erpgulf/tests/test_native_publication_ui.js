@@ -81,11 +81,13 @@ async function main() {
             assert.equal(b.visible()[0].body.children[1].attrs.src, b.ready().qr_data_uri);
             assert.equal(JSON.stringify(b.frm.doc), original);
             for (const [label, method] of [["Download issued ZATCA XML", "download_xml"],
-                ["Download original ZATCA XML", "download_original"]]) {
+                ["Download original ZATCA XML", "download_original"],
+                ["Download PDF with issued XML", "download_pdf"]]) {
                 b.buttons.get(b.t(label))();
                 const opened = b.opened.at(-1);
                 const url = new URL(opened[0], "https://fictional.invalid");
-                assert.equal(url.pathname, "/api/method/zatca_erpgulf.zatca_erpgulf.native_publication." + method);
+                const module = method === "download_pdf" ? "native_pdf" : "native_publication";
+                assert.equal(url.pathname, "/api/method/zatca_erpgulf.zatca_erpgulf." + module + "." + method);
                 assert.equal(url.searchParams.get("invoice_name"), b.frm.doc.name);
                 assert.equal(url.searchParams.get("issuance_id"), uuid);
                 assert.equal(opened[2], "noopener");

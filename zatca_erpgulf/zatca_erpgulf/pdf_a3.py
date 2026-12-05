@@ -173,6 +173,11 @@ def embed_file_in_pdf(invoice_name, print_format=None, letterhead=None, language
     """
     Embed XML into a PDF using pikepdf.
     """
+    from .native_pdf import download_link
+    native = download_link(invoice_name, runtime=frappe, translate=_,
+        print_format=print_format, letterhead=letterhead, language=language)
+    if native is not None:
+        return native
     try:
 
         # frappe.throw(app_path)/opt/zatca/frappe-bench/apps/zatca_erpgulf/zatca_erpgulf
