@@ -9,6 +9,7 @@ frappe.ui.form.on("ZATCA Issuing Chain", {
         actions.forEach(([label]) => frm.remove_custom_button(__(label)));
         const token = (frm.__zatca_history_token || 0) + 1;
         frm.__zatca_history_token = token;
+        add_captured_xml_download(frm, token);
         add_native_renewal_preparation(frm, token);
         add_initial_epoch_activation(frm, token);
         if (frm.is_new() || !(frappe.user_roles || []).includes("System Manager") ||
@@ -46,6 +47,41 @@ frappe.ui.form.on("ZATCA Issuing Chain", {
         }
     }
 });
+
+function add_captured_xml_download(frm, token) {
+    const label = __("Download Captured Legacy XML");
+    frm.remove_custom_button(label);
+    if (frm.is_new() || !(frappe.user_roles || []).includes("System Manager") ||
+        frm.doc.registration_kind !== "LEGACY_REVIEWED") return;
+    const review_id = frm.doc.name, version = frm.doc.state_version;
+    const current = () => frm.__zatca_history_token === token && frm.doc.name === review_id &&
+        native_chain_route_is_current(review_id) && !frm.is_dirty() &&
+        frm.doc.registration_kind === "LEGACY_REVIEWED" && frm.doc.state_version === version;
+    frm.add_custom_button(label, () => {
+        if (!current()) return;
+        const dialog = new frappe.ui.Dialog({title: label, fields: [
+            {fieldname: "invoice_type", fieldtype: "Select", reqd: 1,
+                label: __("Invoice Type"), options: ["Sales Invoice", "POS Invoice"]},
+            {fieldname: "invoice_name", fieldtype: "Dynamic Link", options: "invoice_type", reqd: 1,
+                label: __("Invoice"), description: __("Download exact captured XML for inspection. This does not confirm ZATCA acceptance.")},
+            {fieldname: "file_id", fieldtype: "Link", options: "File", reqd: 1,
+                label: __("Captured XML Attachment"),
+                get_query: () => ({filters: {attached_to_doctype: dialog.get_value("invoice_type"),
+                    attached_to_name: dialog.get_value("invoice_name"), is_private: 1}})}
+        ], primary_action_label: __("Download"), primary_action(values) {
+            if (!current() || !["Sales Invoice", "POS Invoice"].includes(values.invoice_type) ||
+                !values.invoice_name || !values.file_id) return;
+            const args = {review_id, doctype: values.invoice_type,
+                invoice_name: values.invoice_name, file_id: values.file_id};
+            const query = Object.entries(args).map(([key, value]) =>
+                encodeURIComponent(key) + "=" + encodeURIComponent(value)).join("&");
+            window.open("/api/method/zatca_erpgulf.zatca_erpgulf.legacy_archive.download_captured_xml?" +
+                query, "_blank", "noopener,noreferrer");
+            dialog.hide();
+        }});
+        dialog.show();
+    });
+}
 
 function add_native_renewal_preparation(frm, token) {
     const label = __("Prepare Certificate Renewal");

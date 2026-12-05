@@ -31,6 +31,14 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Captured legacy XML2026-12-05 now has an explicit saved-chain diagnostic download
+before/after activation and supersession. The reader authenticates saved review/
+capture custody and current Source/File/page permissions, preserves exact bytes
+after original File loss and requires no current signing settings. It grants no
+accepted/fiscal-print status, complete-history approval or issuance capability.
+Full historical publication and pending/unknown delivery remain open:
+[LEGACY_CAPTURE_RETRIEVAL.md](LEGACY_CAPTURE_RETRIEVAL.md).
+
 Renewal Company2026-12-05 now comes from authenticated Unit custody rather
 than the owner's Company/current device link. The actual owner still supplies
 credentials/configuration. Shared-owner payload classification is corrected

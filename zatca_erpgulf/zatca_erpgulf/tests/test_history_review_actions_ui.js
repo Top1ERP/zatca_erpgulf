@@ -38,7 +38,7 @@ for (const lang of ["en", "ar"]) {
     for (const [label, operation] of [["Capture Next History Page", "capture"],
         ["Audit Captured History", "audit"], ["Restart Captured History Audit", "restart-audit"]]) {
         const c = setup(lang); c.refresh();
-        assert.equal(c.calls.length, 0); assert.equal(c.buttons.size, 3);
+        assert.equal(c.calls.length, 0); assert.equal(c.buttons.size, 4);
         c.click(label);
         if (operation === "restart-audit") {assert.equal(c.calls.length, 0); c.confirm();}
         assert.equal(c.calls.length, 1); const call = c.calls[0];
@@ -58,7 +58,10 @@ for (const lang of ["en", "ar"]) {
         if (reason === "version") c.frm.doc.state_version = 1;
         if (reason === "kind") c.frm.doc.registration_kind = "NEW_EGS";
         if (reason === "slot") c.frm.doc.registration_review_key = null;
-        c.refresh(); assert.equal(c.buttons.size, 0); assert.equal(c.calls.length, 0); count++;
+        c.refresh(); assert.equal(c.buttons.size, ["active", "version", "slot"].includes(reason) ? 1 : 0);
+        assert.equal(c.buttons.has((lang === "ar" ? catalog.get("Download Captured Legacy XML") : "Download Captured Legacy XML")),
+            ["active", "version", "slot"].includes(reason));
+        assert.equal(c.calls.length, 0); count++;
     }
     for (const reason of ["dirty", "navigate", "route", "refresh", "active", "wrong-review", "wrong-status"]) {
         const c = setup(lang); c.refresh(); c.click("Audit Captured History");

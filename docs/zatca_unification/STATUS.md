@@ -2,6 +2,45 @@
 
 ## Current: workstream2 in progress
 
+Captured legacy XML now has an actual diagnostic download from saved Chain
+forms, including active and superseded reviews. It preserves exact encrypted
+capture bytes after original/root File loss, with current Chain/Company/root/
+target/page/all-page Source and File READ before private XML decryption. It
+does not reuse inactive-only history write actions, require current signing
+settings or project acceptance/print permission. Numeric page selection excludes
+the repeated boundary; source/File binding drift, corrupted custody and foreign
+pending work hold without repair. Arabic display and static English logging are
+included: [LEGACY_CAPTURE_RETRIEVAL.md](LEGACY_CAPTURE_RETRIEVAL.md).
+
+Final13-suite local selection:473 cases in3.87s. Final8-suite fixture-owned
+private SQL selection:267 cases in165.75s. Fixed81 issuer-binding profile:20,751
+cases in116.51s. Logs:
+`/tmp/zatca-axis2-archive-local-release.log`,
+`/tmp/zatca-axis2-archive-private-release.log`,
+`/tmp/zatca-axis2-archive-contract81.log`.
+Four synthetic Desk suites126 cases plus chain-asset syntax/diff checks passed.
+Selections overlap; counts are not additive unique totals. Earlier122 local/
+44 private focused runs overlap. An initial local command named a nonexistent
+operation_messages suite and was refused by the offline allowlist before any
+test ran; the corrected13-file command passed without weakening that boundary.
+No runtime change followed the final selections.
+
+New16 local and45 private cases qualify the read/export contract and actual
+capture/activation integration with synthetic CA/framework/metadata/amount
+inputs. The new archive Desk suite has28 synthetic English/Arabic cases. These
+are neither installed ERP15/16 nor authority/SDK/fictional-company acceptance.
+Manifest277 local/116 private/81 fixed is not run in full. No new schema/cipher
+format/configuration, financial/tax/currency/XML/QR/signing algorithm or golden
+was introduced. Original financial24091/117/32 remains retained. Live HEAD
+56e27b9 and the existing tooltip/customer-address witnesses are unchanged.
+No installed source/site/schema/configuration/service/invoice/counter/
+credential or authority endpoint was changed. Normal historical fiscal
+publication, old pending/unknown delivery, full legacy-origin renewal,
+controlled fleet/in-flight adoption and whole runtime closure remain open.
+Workstream2 stays active; workstream3 is not announced.
+
+## Earlier renewal Company qualification
+
 Renewal now uses the authenticated logical Unit's Company for current settings
 and keeps its credential owner separate. It refuses missing/changed Unit,
 source tax/environment/rights or selector/cipher context rather than substitute
