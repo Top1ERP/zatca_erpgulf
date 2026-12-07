@@ -31,6 +31,17 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Reconciled historical publication2026-12-07 now adopts ordinary Sales/POS
+preview/print/XML/PDF through an explicit Source-WRITE review and independent
+exact XML custody. It repeats canonical financial comparison and freezes the
+current full reconciled Source profile, distinctly from original generation
+provenance. Ordinary Source/Company readers need no private operator-record
+permissions; actual retained receipt assessment determines acceptance and
+Standard eligibility on every read. No QR/signing/financial path is duplicated.
+Independent historical receipts, controlled legacy sender/projection/fleet and
+whole runtime closure remain open:
+[HISTORICAL_PUBLICATION.md](HISTORICAL_PUBLICATION.md).
+
 Historical financial comparison2026-12-07 now replays current canonical Sales/
 POS financial fragments in an owned read-only view against exact captured XML.
 An actual saved-chain inspector distinguishes decimal-format equivalence from

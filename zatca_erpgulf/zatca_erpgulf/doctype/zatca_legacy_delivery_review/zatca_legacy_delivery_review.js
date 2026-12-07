@@ -3,8 +3,10 @@ frappe.ui.form.on("ZATCA Legacy Delivery Review", {
     refresh(frm) {
         const label = __("Inspect Recovery History");
         const prepareLabel = __("Prepare Legacy Correction Locally");
+        const printLabel = __("Review Historical Print Source");
         frm.remove_custom_button(label);
         frm.remove_custom_button(prepareLabel);
+        frm.remove_custom_button(printLabel);
         const token = (frm.__zatca_recovery_token || 0) + 1;
         frm.__zatca_recovery_token = token;
         if (frm.is_new() || !(frappe.user_roles || []).includes("System Manager")) return;
@@ -17,6 +19,25 @@ frappe.ui.form.on("ZATCA Legacy Delivery Review", {
                 route[1] === "ZATCA Legacy Delivery Review" && route[2] === record_id;
         };
         let busy = false;
+        frm.add_custom_button(printLabel, () => {
+            if (!current() || busy) return;
+            frappe.prompt([{fieldname: "reason", fieldtype: "Small Text", reqd: 1,
+                label: __("Historical Print Review Reason"),
+                description: __("Review the current saved invoice against its captured XML before approving. The captured XML will be retained as its print copy for users allowed to read the invoice. Acceptance still requires the saved response evidence. Nothing will be sent.")}], values => {
+                if (!current() || busy || typeof values.reason !== "string" || !values.reason.trim()) return;
+                busy = true;
+                frappe.call({method: "zatca_erpgulf.zatca_erpgulf.legacy_publication.review_saved_historical_publication",
+                    type: "POST", freeze: true, args: {record_id, reason: values.reason}, callback(r) {
+                        if (!current() || !r.message || r.message.record_id !== record_id ||
+                            r.message.status !== "REVIEWED" || r.message.accepted !== false ||
+                            !Number.isInteger(r.message.version) || r.message.version < 1 || r.message.version > 64 ||
+                            typeof r.message.publication_id !== "string" ||
+                            !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(r.message.publication_id)) return;
+                        frappe.msgprint({title: printLabel, message: r.message.message, indicator: "blue"});
+                        frm.reload_doc();
+                    }, always() {busy = false;}});
+            }, printLabel, __("Review and Retain"));
+        });
         frm.add_custom_button(label, () => {
             if (!current() || busy) return;
             busy = true;

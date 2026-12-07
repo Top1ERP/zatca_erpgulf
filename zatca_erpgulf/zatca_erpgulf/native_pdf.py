@@ -1,4 +1,4 @@
-"""Read-only PDF export with the exact publishable native XML in memory.
+"""Read-only PDF export with the exact publishable retained XML in memory.
 
 No persisted File, guessed attachment name, temporary tenant path or XML rebuild
 is used. PDF/A conformance and installed print-engine/template acceptance are
@@ -49,19 +49,22 @@ def _source(doctype, name, runtime):
 
 
 def download_link(invoice_name, *, runtime, translate, print_format=None, letterhead=None, language=None):
-    """Existing Sales PDF entry: return a protected URL only for native custody.
+    """Existing Sales PDF entry for native or reviewed historical custody.
 
-    A legacy source returns None to its existing adapter. An unissued native
-    source or broken native custody raises; neither can select a guessed File.
-    The eventual GET repeats admission instead of trusting this preflight.
+    An unmanaged legacy source returns None to its existing adapter. Unissued
+    native or broken managed custody raises rather than selecting a guessed
+    File. The eventual GET repeats admission instead of trusting this preflight.
     """
     def operation():
         document = _read(runtime, 'Sales Invoice', invoice_name)
         marker = document.get('custom_zatca_issuing_unit')
         if type(marker) is not str or not marker.startswith('egs:'):
-            if publication._unissued_native_selected(document, runtime=runtime):
-                raise publication.NativePublicationError('native_publication_unissued', publication.UNISSUED)
-            return None
+            from .legacy_publication import read_historical_artifact
+            historical = read_historical_artifact('Sales Invoice', invoice_name, runtime=runtime)
+            if historical is None:
+                if publication._unissued_native_selected(document, runtime=runtime):
+                    raise publication.NativePublicationError('native_publication_unissued', publication.UNISSUED)
+                return None
         _source('Sales Invoice', invoice_name, runtime)
         artifact, _image = publication.load_publication('Sales Invoice', invoice_name, runtime=runtime)
         values = dict(doctype='Sales Invoice', invoice_name=invoice_name, issuance_id=artifact.issuance_id)

@@ -1175,3 +1175,16 @@ Pricing Exchange Rate,سعر صرف التسعير
 Payment Exchange Rate,سعر صرف الدفع
 Alternative Payment Exchange Rate,سعر صرف الدفع البديل
 Financial Section Order,ترتيب الأقسام المالية
+Review Historical Print Source,مراجعة بيانات طباعة الفاتورة القديمة
+Historical Print Review Reason,سبب مراجعة الطباعة التاريخية
+Review the current saved invoice against its captured XML before approving. The captured XML will be retained as its print copy for users allowed to read the invoice. Acceptance still requires the saved response evidence. Nothing will be sent.,راجع الفاتورة الحالية المحفوظة مقابل ملف XML المحفوظ قبل الاعتماد. سيُحفظ XML بوصفه نسخة الطباعة للمستخدمين المخوّلين بقراءة الفاتورة. يظل إثبات القبول معتمدًا على الردود المحفوظة. لن يُرسل شيء.
+Review and Retain,مراجعة وحفظ
+"The historical print review could not be confirmed. Review its captured XML, current invoice, financial comparison and saved responses. No invoice or counter was changed and nothing was sent.",تعذّر تأكيد مراجعة الطباعة التاريخية. راجع XML المحفوظ والفاتورة الحالية والمقارنة المالية والردود المحفوظة. لم تتغير أي فاتورة أو عدّاد ولم يُرسل شيء.
+"The historical print source was reviewed and retained. Printing will recheck the saved source and response evidence. No invoice, XML or counter was changed and nothing was sent.",تمت مراجعة بيانات الطباعة التاريخية وحفظها. ستتحقق الطباعة مجددًا من الفاتورة وأدلة الردود المحفوظة. لم تتغير أي فاتورة أو ملف XML أو عدّاد ولم يُرسل شيء.
+Historical Publication Review,مراجعة نشر الفاتورة القديمة
+Historical Publication Version,إصدار مراجعة الفاتورة القديمة
+Publication Version,إصدار مراجعة الطباعة
+Previous Publication Review,مراجعة الطباعة السابقة
+Publication Review Header,بيانات مراجعة الطباعة
+Publication XML Custody,ملف XML المحفوظ للطباعة
+ZATCA Legacy Publication,مراجعة طباعة فاتورة زاتكا قديمة

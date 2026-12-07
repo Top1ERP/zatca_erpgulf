@@ -44,7 +44,7 @@ def tables(isolated_server):
             for doctype in ('zatca_issuing_chain','zatca_issuance','zatca_dispatch_attempt','zatca_onboarding_attempt',
                     'zatca_submission_intent','zatca_legacy_history_page','zatca_csid_renewal','zatca_egs_unit',
                     'zatca_legacy_allocation_hold','zatca_legacy_delivery_review','zatca_legacy_delivery_attempt','zatca_legacy_correction',
-                    'zatca_legacy_source_reference'):
+                    'zatca_legacy_source_reference', 'zatca_legacy_publication'):
                 body=json.loads((ROOT/doctype/(doctype+'.json')).read_text())
                 columns=['`name` VARCHAR(140) PRIMARY KEY','`owner` VARCHAR(140)','`creation` DATETIME(6)',
                          '`modified` DATETIME(6)','`modified_by` VARCHAR(140)','`docstatus` INT DEFAULT 0']
@@ -57,6 +57,10 @@ def tables(isolated_server):
                 if doctype == 'zatca_legacy_source_reference':
                     for field in ('source_name', 'capture_id', 'review_id'):
                         cursor.execute('CREATE INDEX `'+field+'` ON `tabZATCA Legacy Source Reference` (`'+field+'`)')
+                if doctype in ('zatca_legacy_delivery_review', 'zatca_legacy_publication'):
+                    cursor.execute('CREATE INDEX source_name ON `tab'+body['name']+'` (source_name)')
+                if doctype == 'zatca_legacy_publication':
+                    cursor.execute('CREATE INDEX delivery_review ON `tabZATCA Legacy Publication` (delivery_review)')
         yield
     finally:connection.close()
 

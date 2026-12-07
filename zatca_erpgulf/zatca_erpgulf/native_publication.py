@@ -1,4 +1,4 @@
-"""Authenticated, on-demand native XML/QR views from immutable custody.
+"""Authenticated native and reconciled historical XML/QR publication.
 
 No File insertion, source save, status projection, signing or transport occurs.
 The print hook changes only its transient render document. Diagnostic original
@@ -73,16 +73,31 @@ def load_publication(doctype, invoice_name, *, runtime, render_document=None):
     the native observer. No current signing credential is required.
     """
     _identity(doctype, invoice_name)
-    artifact = read_native_artifact(doctype, invoice_name, runtime=runtime, for_publication=True,
-        **({'for_print':True} if render_document is not None else {}))
+    artifact = read_publication_artifact(doctype, invoice_name, runtime=runtime, for_print=render_document is not None)
     if artifact is None:
         raise NativePublicationError('native_publication_not_native')
+    return _render_artifact(artifact, doctype, invoice_name, runtime=runtime, render_document=render_document)
+
+
+def read_publication_artifact(doctype, invoice_name, *, runtime, for_print=False):
+    """Select authenticated publication bytes without constructing a QR image."""
+    artifact = read_native_artifact(doctype, invoice_name, runtime=runtime, for_publication=True,
+        **({'for_print':True} if for_print else {}))
+    if artifact is None:
+        from .legacy_publication import read_historical_artifact
+        artifact = read_historical_artifact(doctype, invoice_name, runtime=runtime)
+    return artifact
+
+
+def _render_artifact(artifact, doctype, invoice_name, *, runtime, render_document=None):
+    """One current saved artifact's render binding, including reviewed history."""
     if render_document is not None:
         if (render_document.doctype, render_document.name) != (doctype, invoice_name):
             raise NativePublicationError('native_publication_render_identity')
         # Output fields are excluded from the business digest. Compare them to
         # this same custody view, not a source read preceding a version change.
-        if (render_document.get('custom_zatca_issuing_unit') != 'egs:' + artifact.chain_id
+        expected_unit = artifact.source_unit or 'egs:' + artifact.chain_id
+        if (render_document.get('custom_zatca_issuing_unit') != expected_unit
                 or render_document.get('custom_uuid') != artifact.invoice_uuid
                 or type(render_document.get('custom_zatca_icv')) not in (str, int)
                 or str(render_document.get('custom_zatca_icv')) != artifact.icv):
@@ -109,7 +124,10 @@ def _reviewed(operation, *, runtime, translate, return_review=False):
             DispatchStoreError, WorkerTransactionError,IssuedPartiesError)) else 'native_publication_unavailable'
         if code == 'native_publication_unissued':
             message = UNISSUED
-    runtime.log_error(title='Native ZATCA publication review', message=f'{code}: {message}')
+    try:
+        runtime.log_error(title='Native ZATCA publication review', message=f'{code}: {message}')
+    except Exception:
+        pass  # A failed diagnostic must not replace the controlled print error.
     if return_review:
         return {'status': 'REVIEW', 'message': translate(message)}
     # Outside except: no protected driver/XML exception context is exported.
@@ -127,14 +145,23 @@ def preview_result(doctype, invoice_name, *, runtime, translate):
         _permitted(runtime, saved)
         marker = saved.get('custom_zatca_issuing_unit')
         if type(marker) is not str or not marker.startswith('egs:'):
-            if _unissued_native_selected(saved, runtime=runtime):
-                return {'status': 'UNISSUED', 'message': translate(UNISSUED)}
-            return {'status': 'LEGACY'}
-        artifact, image = load_publication(doctype, invoice_name, runtime=runtime)
-        return {'status': 'READY', 'issuance_id': artifact.issuance_id,
+            from .legacy_publication import read_historical_artifact
+            artifact = read_historical_artifact(doctype, invoice_name, runtime=runtime)
+            if artifact is None:
+                if _unissued_native_selected(saved, runtime=runtime):
+                    return {'status': 'UNISSUED', 'message': translate(UNISSUED)}
+                return {'status': 'LEGACY'}
+            image = _qr_image(artifact.qr_payload)
+        else:
+            artifact, image = load_publication(doctype, invoice_name, runtime=runtime)
+        result = {'status': 'READY', 'issuance_id': artifact.issuance_id,
             'state': artifact.state, 'accepted': artifact.accepted,
             'source_kind': artifact.source_kind, 'qr_data_uri': image,
             'message': translate(ACCEPTED if artifact.accepted else PENDING)}
+        if artifact.source_unit is not None:
+            result.update(publication_origin='RECONCILED_LEGACY', source_unit=artifact.source_unit,
+                invoice_uuid=artifact.invoice_uuid, icv=artifact.icv, source_modified=artifact.source_modified)
+        return result
     return _reviewed(operation, runtime=runtime, translate=translate, return_review=True)
 
 
@@ -163,11 +190,18 @@ def xml_response(doctype, invoice_name, issuance_id, *, original=False, runtime,
         _identifier(issuance_id)
         if original:
             view = read_retained_invoice(doctype, invoice_name, runtime=runtime)
-            if view is None or view.issuance_id != issuance_id:
-                raise NativePublicationError('native_publication_version_changed')
-            content, prefix = view.original_xml, 'ORIGINAL'
+            if view is None:
+                from .legacy_publication import read_historical_original
+                historical = read_historical_original(doctype, invoice_name, runtime=runtime)
+                if historical is None or historical[0] != issuance_id:
+                    raise NativePublicationError('native_publication_version_changed')
+                content, prefix = historical[1], 'ORIGINAL'
+            else:
+                if view.issuance_id != issuance_id:
+                    raise NativePublicationError('native_publication_version_changed')
+                content, prefix = view.original_xml, 'ORIGINAL'
         else:
-            artifact = read_native_artifact(doctype, invoice_name, runtime=runtime, for_publication=True)
+            artifact = read_publication_artifact(doctype, invoice_name, runtime=runtime)
             if artifact is None or artifact.issuance_id != issuance_id:
                 raise NativePublicationError('native_publication_version_changed')
             content, prefix = artifact.xml_bytes, artifact.source_kind
@@ -221,10 +255,15 @@ def before_print(doc, method=None, print_settings=None):
         saved = frappe.get_doc(doc.doctype, doc.name)
         marker = saved.get('custom_zatca_issuing_unit')
         if type(marker) is not str or not marker.startswith('egs:'):
-            if _unissued_native_selected(saved, runtime=frappe):
-                raise NativePublicationError('native_publication_unissued', UNISSUED)
-            return
-        artifact, image = load_publication(doc.doctype, doc.name, runtime=frappe, render_document=doc)
+            from .legacy_publication import read_historical_artifact
+            artifact = read_historical_artifact(doc.doctype, doc.name, runtime=frappe)
+            if artifact is None:
+                if _unissued_native_selected(saved, runtime=frappe):
+                    raise NativePublicationError('native_publication_unissued', UNISSUED)
+                return
+            artifact, image = _render_artifact(artifact, doc.doctype, doc.name, runtime=frappe, render_document=doc)
+        else:
+            artifact, image = load_publication(doc.doctype, doc.name, runtime=frappe, render_document=doc)
         apply_publication(doc, artifact, image, runtime=frappe)
     return _reviewed(operation, runtime=frappe, translate=_)
 

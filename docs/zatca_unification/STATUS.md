@@ -2,6 +2,62 @@
 
 ## Current: workstream2 in progress
 
+Ordinary reconciled historical publication now uses the actual Sales/POS
+preview/before-print/XML/PDF consumers. An explicit saved-review action requires
+current Source WRITE and archive permissions, repeats canonical financial
+comparison, retains an independent exact original and appends the current full
+reconciled Source profile. This profile is not original generation provenance.
+Ordinary Source/Company readers can use the copy without operator-record access;
+PDF also requires Source PRINT. Saved receipts are reassessed on every read,
+including Standard clearance/303 fallback and duplicate semantics. Reasons and
+Source statuses cannot turn financial differences into approval or acceptance:
+[HISTORICAL_PUBLICATION.md](HISTORICAL_PUBLICATION.md).
+
+Final ten-suite local selection:440 passed in3.54s. Fixed81 issuer-binding
+profile:20,751 passed in117.39s. Four actual-asset JS VM suites:290 synthetic
+cases passed (historical review30, ordinary publication196, recovery20, corrected
+preparation44); both changed assets passed syntax checks.
+
+Final two-file fixture-owned SQL selection:114 passed in154.36s (74 new
+publication cases plus40 delivery-review regressions). The earlier eight-file
+broad selection had353 passes and4 failures in409.55s: three new PDF tests had a
+misplaced mock assertion, and one existing renewal test expected the obsolete
+general-history refusal instead of the precise unresolved-delivery refusal.
+Only test expectations/coverage changed afterward, with the two affected files
+rerun successfully and10 additional owner/Sales/POS PDF/303 cases. The other253
+unchanged broad cases passed. These are overlapping runs, not a relabelled
+single367-case run. No executable production change followed qualification.
+
+Logs:
+`/tmp/zatca-axis2-historical-publication-local-final.log`,
+`/tmp/zatca-axis2-historical-publication-private-final.log`,
+`/tmp/zatca-axis2-historical-publication-private-affected-final.log`,
+`/tmp/zatca-axis2-historical-publication-contract81-final.log`.
+New cases cover actual Company/device/shared and Sales/POS review/custody,
+invoice/item mixed-rate templates, SAR/USD, ordinary READ-only print/XML,
+Standard200/208 clearance and bound303 fallback, real in-memory PDF embedding,
+current keys/phase/original-file independence, explicit full-Source revision,
+collection/render differences, exact denied permissions, lost commit replay,
+failed CAS rollback, tampered custody and post-render Source/review/rejection
+changes. Publication operations performed no Source save, counter update, File
+write or authority call; fixtures created their own synthetic starting data.
+The reviewed manifest is286 local/125 private/81 fixed files; it was not run
+in full. Live HEAD56e27b97dd5b309205a09bfb2b05268e02632f12 and the existing dirty
+tooltip hash9dd987bdbfab9901cb24bff311af4822dfe4df85 remain unchanged; the live
+customer-address SHA256 remains
+`d4360df7195ac4e3e63d74f005c000a3adadaa55caa7681cd1de1b058d4f7f01`.
+
+The original financial240 classification91 identical/117 review/32 blocked
+remains unchanged. Different/blocked canonical finances cannot be approved for
+historical fiscal publication by the new action. Current full custom-field
+drift requires explicit reconciliation; collection exceptions remain unchanged.
+No installed ERP, print engine, SDK, authority, fleet or dummy-company acceptance
+is claimed. Independent historical receipt reconciliation, controlled legacy
+sender/status projection/fleet adoption and whole runtime closure remain open.
+Workstream2 stays active; workstream3 has not begun.
+
+## Earlier captured financial comparison qualification
+
 Captured financial replay now has a shared exact decimal/structure comparator,
 actual canonical Sales/POS financial builders and a permissioned saved-chain
 English/Arabic inspector. It uses retained encrypted XML and the existing owned

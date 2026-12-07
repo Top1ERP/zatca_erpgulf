@@ -1,5 +1,16 @@
 # Native dispatch integration design — workstream2, active
 
+Reconciled historical publication2026-12-07 adopts the ordinary Sales/POS
+preview, before-print, issued/original XML and shared PDF adapters. Explicit
+current Source-WRITE reconciliation repeats the canonical financial comparison,
+retains an independent authenticated original and appends the full current
+Source profile; it does not invent generation-time provenance or acceptance.
+Normal Source/Company READ authorizes the reviewed print copy, actual Source
+PRINT authorizes PDF, and receipt custody is reassessed independently on every
+read. Independent historical receipts, controlled legacy sender/projection/fleet
+and whole runtime closure remain open:
+[HISTORICAL_PUBLICATION.md](HISTORICAL_PUBLICATION.md).
+
 Historical financial replay2026-12-07 uses exact captured custody and current
 canonical Sales/POS money/line builders in the owned read-only preparation view.
 Its shared comparison preserves exact decimal values and structural differences;

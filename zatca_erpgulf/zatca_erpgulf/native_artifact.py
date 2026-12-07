@@ -35,6 +35,8 @@ class NativeInvoiceArtifact:
     publication_sha256: str | None = field(default=None, repr=False)
     render_source_sha256: str | None = field(default=None, repr=False)
     issued_parties: IssuedParties | None = field(default=None,repr=False)
+    source_unit: str | None = field(default=None,repr=False)
+    source_modified: str | None = field(default=None,repr=False)
 
     def __reduce_ex__(self, protocol):
         raise TypeError('native_invoice_artifact_not_serializable')

@@ -107,8 +107,32 @@ class LegacyRecoveryStore(LegacyDeliveryReviewStore):
 
     def history(self, loaded, *, runtime):
         """Exhausted ordered attempts, current ACL, exact parent/fallback custody."""
-        self.state(loaded.row)
-        original = dict(loaded.retained.header); previous = None; after = 0
+        return self._history(loaded.row, loaded.retained,
+            require_access=lambda identifier: _saved(runtime,DOCTYPE,identifier,self.owner.actor))
+
+    def source_history(self, row, retained, *, runtime):
+        """Internal assessment under current saved Source/Company READ.
+
+        Ordinary fiscal publication does not expose operator reasons or raw
+        response logs. Recheck actual saved rows against authenticated recovery
+        identity rather than accepting a role/status/approved flag from a caller.
+        The publication reader separately authenticates its reviewed Source copy.
+        """
+        header = self.header(row)
+        if dict(retained.header) != header:
+            raise DispatchStoreError('legacy_publication_delivery_binding')
+        source = _saved(runtime,header['source_doctype'],header['source_name'],self.owner.actor)
+        _saved(runtime,'Company',header['company'],self.owner.actor)
+        if (source.get('company') != header['company'] or source.get('docstatus') != 1
+                or source.get('custom_uuid') != header['invoice_uuid']
+                or str(source.get('custom_zatca_icv')) != header['icv']
+                or source.get('custom_zatca_issuing_unit') != header['source_unit']):
+            raise DispatchStoreError('legacy_publication_source_identity')
+        return self._history(row, retained, require_access=lambda identifier: self.owner.require_owner())
+
+    def _history(self, review_row, retained, *, require_access):
+        self.state(review_row)
+        original = dict(retained.header); previous = None; after = 0
         values = []; matched = unknown = 0
         while True:
             rows = self._sql('SELECT name,attempt_number FROM '+TABLE+' WHERE delivery_review=%s '
@@ -116,7 +140,7 @@ class LegacyRecoveryStore(LegacyDeliveryReviewStore):
             if not rows: break
             for candidate in rows:
                 if after >= MAX_ATTEMPTS: raise DispatchStoreError('legacy_recovery_history_limit')
-                _saved(runtime,DOCTYPE,candidate['name'],self.owner.actor)
+                require_access(candidate['name'])
                 request,row,receipt,body = self.open_attempt(candidate['name'])
                 if (request['attempt_number'] != after+1 or request['delivery_review'] != original['record_id']
                         or request['delivery_header_sha256'] != sha(encode_record_header(original))
@@ -146,7 +170,7 @@ class LegacyRecoveryStore(LegacyDeliveryReviewStore):
                 if request['endpoint'] != original['endpoint']:
                     if original['endpoint'] != 'invoices/clearance/single' or request['fallback_attempt'] is None:
                         raise DispatchStoreError('legacy_recovery_operation_binding')
-                    _saved(runtime,DOCTYPE,request['fallback_attempt'],self.owner.actor)
+                    require_access(request['fallback_attempt'])
                     fh,_row,fr,fb = self.open_attempt(request['fallback_attempt'])
                     if (fr is None or fh['delivery_review'] != original['record_id'] or fr['http_status'] != 303
                             or fh['endpoint'] != original['endpoint'] or fh['request_sha256'] != original['artifact_sha256']):
@@ -154,19 +178,21 @@ class LegacyRecoveryStore(LegacyDeliveryReviewStore):
                     fallback = (dict(fr,issuance=original['record_id']),fb)
                 elif request['fallback_attempt'] is not None:
                     raise DispatchStoreError('legacy_recovery_operation_binding')
-                outcome = None
+                outcome = None; assessment = None
                 if receipt is not None:
-                    outcome = assess_native_receipt(original,loaded.retained.request_bytes,
-                        dict(receipt,issuance=original['record_id']),body,fallback_receipt=fallback).outcome
+                    assessment = assess_native_receipt(original,retained.request_bytes,
+                        dict(receipt,issuance=original['record_id']),body,fallback_receipt=fallback)
+                    outcome = assessment.outcome
                     matched += outcome in MATCHED
                 else: unknown += 1
-                item = dict(request=request,receipt=receipt,outcome=outcome,active=row['active_owner_key'] is not None)
+                item = dict(request=request,receipt=receipt,outcome=outcome,active=row['active_owner_key'] is not None,
+                    assessment=assessment)
                 values.append(item); previous=item; after=request['attempt_number']
-        if (loaded.row['last_attempt'] != (None if previous is None else previous['request']['record_id'])
-                or any(v['active'] != (v['request']['record_id'] == loaded.row['active_attempt']) for v in values)):
+        if (review_row['last_attempt'] != (None if previous is None else previous['request']['record_id'])
+                or any(v['active'] != (v['request']['record_id'] == review_row['active_attempt']) for v in values)):
             raise DispatchStoreError('legacy_recovery_review_pointer')
         return dict(attempts=values,matched=matched,unknown=unknown,
-            closed=bool(matched and not unknown and loaded.row['active_attempt'] is None))
+            closed=bool(matched and not unknown and review_row['active_attempt'] is None))
 
     def reserve(self, loaded, history, *, chain, mode, reason, previous_attempt=None, previous_fence=None):
         """Hold owner/chain and review together; exact explicit retry fences only."""

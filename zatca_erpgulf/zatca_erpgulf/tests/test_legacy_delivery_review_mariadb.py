@@ -199,7 +199,9 @@ def test_saved_review_and_mutable_reported_label_do_not_unlock_real_renewal(cont
     before=records(t);commits=t.database.commits
     with pytest.raises(native_renewal.NativeRenewalError) as caught:
         renewal_request.request_native_renewal(pending.record_id,runtime=t.runtime,translate=str)
-    assert caught.value.code=='renewal_activation_legacy_history'
+    # The complete prefix census now gives the precise unresolved-delivery
+    # refusal. A saved local review or mutable status is still no receipt.
+    assert caught.value.code=='renewal_activation_legacy_delivery_open'
     assert records(t)==before and t.database.commits==commits
     invoke.assert_not_called();t.b.request.assert_not_called()
 

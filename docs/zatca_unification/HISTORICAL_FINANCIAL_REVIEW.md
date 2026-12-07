@@ -1,5 +1,10 @@
 # Captured financial XML comparison — 2026-12-07
 
+Subsequent ordinary print/PDF admission now consumes this internal comparison
+again inside explicit historical Source reconciliation:
+[HISTORICAL_PUBLICATION.md](HISTORICAL_PUBLICATION.md). The standalone inspector
+described below still grants no publication or acceptance capability.
+
 Workstream2 remains active. This bundle implements a necessary financial
 comparison for historical fiscal publication, together with a real saved-chain
 inspection consumer. It does not substitute that inspection for the remaining

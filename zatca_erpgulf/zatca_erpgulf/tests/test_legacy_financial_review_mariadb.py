@@ -26,9 +26,13 @@ pytestmark = pytest.mark.skipif(os.environ.get('ZATCA_RUN_ISOLATED_MARIADB') != 
 
 @pytest.fixture
 def replay(boundary, materials, monkeypatch, connections, tables, tmp_path, request):
-    kind, index, source_kind, case, currency = getattr(request, 'param', ('company', 0, 'sales', 'invoice-template-15', 'SAR'))
+    options = getattr(request, 'param', ('company', 0, 'sales', 'invoice-template-15', 'SAR'))
+    kind, index, source_kind, case, currency = options[:5]
+    validation_type = 'Standard Invoice' if len(options)>5 and options[5] else 'Simplified Invoice'
+    parameters = (kind, index, '1', source_kind, validation_type)
+    if len(options)>6: parameters += (options[6],)
     t = legacy.__wrapped__(boundary, materials, monkeypatch, connections, tables, tmp_path,
-        SimpleNamespace(param=(kind, index, '1', source_kind)))
+        SimpleNamespace(param=parameters))
     doc, records, _mode = fixture_data(case, 16, currency, False)
     preserve = {key: t.source.get(key) for key in ('doctype', 'name', 'company', 'custom_uuid',
         'custom_zatca_icv', 'custom_zatca_issuing_unit', 'custom_zatca_pos_name', 'docstatus')}

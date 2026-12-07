@@ -89,7 +89,8 @@ class LegacyDeliveryReviewStore(DispatchStore):
         if where not in ('name=%s', 'delivery_key=%s OR invoice_key=%s'):
             raise DispatchStoreError('legacy_delivery_lookup')
         return self._sql('SELECT name,'+','.join('`'+f+'`' for f in INDEX_FIELDS)+
-            ',last_attempt,active_attempt,state_version,SUBSTRING(header,1,32769) AS header,SUBSTRING(request_ciphertext,1,%s) AS ciphertext '
+            ',last_attempt,active_attempt,state_version,publication,publication_version,'
+            'SUBSTRING(header,1,32769) AS header,SUBSTRING(request_ciphertext,1,%s) AS ciphertext '
             'FROM '+TABLE+' WHERE '+where+' LIMIT 2 FOR UPDATE NOWAIT', (MAX_CIPHERTEXT_CHARS+1, *values))
 
     def header(self, row):
@@ -102,9 +103,18 @@ class LegacyDeliveryReviewStore(DispatchStore):
         return header
 
     def open(self, row, header, captured):
+        return self.open_retained(row, header, expected_xml=captured.artifact.xml_bytes)
+
+    def open_retained(self, row, header, *, expected_xml):
+        """Authenticate against an already authorized exact retained XML copy.
+
+        Publication readers own separate Source-authorized custody; they do not
+        construct an archive/Source proxy to bypass the diagnostic group's ACL.
+        This internal method supplies no permissions or authority acceptance.
+        """
         payload = self._cipher.open(header['record_id'], DOMAIN, validate_header(header), row['ciphertext'])
         request, xml = open_request(header, payload)
-        if xml != captured.artifact.xml_bytes:
+        if type(expected_xml) is not bytes or xml != expected_xml:
             raise DispatchStoreError('legacy_delivery_capture_changed')
         return RetainedLegacyDeliveryReview(MappingProxyType(header), request)
 

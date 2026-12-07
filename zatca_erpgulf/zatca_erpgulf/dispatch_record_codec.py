@@ -23,7 +23,7 @@ import os
 VERSION = 'v1'
 MAX_PAYLOAD_BYTES = 16 * 1024 * 1024
 MAX_HEADER_BYTES = 32 * 1024
-KINDS = frozenset(('legacy-correction-intent', 'legacy-correction-link', 'legacy-recovery-attempt', 'legacy-recovery-response', 'legacy-delivery-review', 'egs-legacy-activation', 'legacy-allocation-pause', 'legacy-allocation-resume', 'egs-legacy-unit', 'egs-renewal-activation', 'renewal-followup-request', 'renewal-followup-response', 'egs-renewal-epoch', 'egs-activation', 'egs-unit', 'renewal-request', 'renewal-response', 'renewal-pause', 'renewal-cancel', 'csid-renewal', 'legacy-history-audit', 'legacy-history-access', 'legacy-history-page', 'legacy-history-head', 'artifact', 'receipt', 'chain-registration', 'chain-onboarding',
+KINDS = frozenset(('legacy-publication', 'legacy-correction-intent', 'legacy-correction-link', 'legacy-recovery-attempt', 'legacy-recovery-response', 'legacy-delivery-review', 'egs-legacy-activation', 'legacy-allocation-pause', 'legacy-allocation-resume', 'egs-legacy-unit', 'egs-renewal-activation', 'renewal-followup-request', 'renewal-followup-response', 'egs-renewal-epoch', 'egs-activation', 'egs-unit', 'renewal-request', 'renewal-response', 'renewal-pause', 'renewal-cancel', 'csid-renewal', 'legacy-history-audit', 'legacy-history-access', 'legacy-history-page', 'legacy-history-head', 'artifact', 'receipt', 'chain-registration', 'chain-onboarding',
                    'onboarding-request', 'onboarding-response', 'storage-probe', 'publication-source', 'submission-intent', 'collection-intent', 'intent-retirement', 'intent-reconciliation', 'issuance-origin', 'retry-intent', 'submission-stage', 'late-acceptance', 'correction-intent'))
 
 

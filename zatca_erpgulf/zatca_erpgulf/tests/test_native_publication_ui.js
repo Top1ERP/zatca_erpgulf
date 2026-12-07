@@ -195,6 +195,22 @@ async function main() {
             assert.equal(c.buttons.size, 1); assert.equal(c.opened.length, 0);
             assert.equal(JSON.stringify(c.frm.doc), original); count++;
         }
+        for (const fault of [null, "unit", "uuid", "icv", "modified", "origin"]) {
+            const c = setup(lang, doctype); c.frm.doc.custom_zatca_issuing_unit = "company:OLD";
+            const original = JSON.stringify(c.frm.doc), task = c.run();
+            const result = { ...c.ready(), publication_origin: "RECONCILED_LEGACY", source_unit: "company:OLD",
+                invoice_uuid: c.frm.doc.custom_uuid, icv: "1", source_modified: c.frm.doc.modified };
+            if (fault === "unit") result.source_unit = "company:OTHER";
+            if (fault === "uuid") result.invoice_uuid = "OTHER";
+            if (fault === "icv") result.icv = "2";
+            if (fault === "modified") result.source_modified = "STALE";
+            if (fault === "origin") result.publication_origin = "APPROVED";
+            c.resolve({ message: result }); await task;
+            assert.deepEqual(c.text(), [c.t(fault ? reload : pending)]);
+            assert.equal(c.visible()[0].body.children.length, fault ? 1 : 2);
+            assert.equal(c.buttons.size, fault ? 1 : 4);
+            assert.equal(JSON.stringify(c.frm.doc), original); count++;
+        }
         for (const local of [false, true]) {
             const c = setup(lang, doctype); c.frm.doc.custom_zatca_issuing_unit = null;
             if (local) c.frm.doc.__islocal = true; else c.frm.doc.name = null;

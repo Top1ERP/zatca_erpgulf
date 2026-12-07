@@ -24,7 +24,9 @@
   "request_ciphertext",
   "last_attempt",
   "active_attempt",
-  "state_version"
+  "state_version",
+  "publication",
+  "publication_version"
  ],
  "fields": [
   {
@@ -185,6 +187,22 @@
    "read_only": 1,
    "reqd": 1,
    "default": "0"
+  },
+  {
+   "fieldname": "publication",
+   "fieldtype": "Data",
+   "label": "Historical Publication Review",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  },
+  {
+   "fieldname": "publication_version",
+   "fieldtype": "Int",
+   "label": "Historical Publication Version",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
   }
  ],
  "links": [],

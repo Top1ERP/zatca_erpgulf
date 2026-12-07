@@ -52,6 +52,16 @@
             typeof result.qr_data_uri === "string" && result.qr_data_uri.length <= 2 * 1024 * 1024 &&
             /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(result.qr_data_uri);
     }
+    function reviewedHistorical(frm, result) {
+        return result.publication_origin === "RECONCILED_LEGACY" &&
+            typeof result.source_unit === "string" && !result.source_unit.startsWith("egs:") &&
+            result.source_unit === frm.doc.custom_zatca_issuing_unit &&
+            result.invoice_uuid === frm.doc.custom_uuid &&
+            ["string", "number"].includes(typeof frm.doc.custom_zatca_icv) &&
+            result.icv === String(frm.doc.custom_zatca_icv) &&
+            typeof result.source_modified === "string" && result.source_modified.length > 0 &&
+            result.source_modified === frm.doc.modified;
+    }
     function download(frm, token, result, original, pdf = false) {
         if (!active(frm, token) || !clean(frm)) return;
         const method = pdf ? "download_pdf" : original ? "download_original" : "download_xml";
@@ -109,7 +119,7 @@
         if (!clean(frm) || token.dirty) { section(frm, token, __(save)); return; }
         // Saved custody may have appeared since this unmarked form loaded.
         // Do not place its QR beside stale form fields or mutate those fields.
-        if (!native) { section(frm, token, __(reload)); return; }
+        if (!native && !reviewedHistorical(frm, result)) { section(frm, token, __(reload)); return; }
         // Translate display text only; do not localize states or persisted logs.
         const message = result.accepted ? "ZATCA acceptance is confirmed by the saved response." :
             "Generated document; ZATCA acceptance is not confirmed.";
