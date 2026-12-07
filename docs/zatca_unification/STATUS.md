@@ -1,6 +1,34 @@
-# Implementation status — 2026-12-05
+# Implementation status — 2026-12-07
 
 ## Current: workstream2 in progress
+
+Captured financial replay now has a shared exact decimal/structure comparator,
+actual canonical Sales/POS financial builders and a permissioned saved-chain
+English/Arabic inspector. It uses retained encrypted XML and the existing owned
+read-only preparation view, never metadata allocation, signing, QR or transport.
+Formatting-only decimal differences are distinct from changed financial values/
+structure; currency, units, groups, line descriptions and advance references
+remain compared. It returns accepted=false/print_ready=false and does not stand
+in for ordinary historical fiscal publication or receipt reconciliation:
+[HISTORICAL_FINANCIAL_REVIEW.md](HISTORICAL_FINANCIAL_REVIEW.md).
+
+Final six-file local selection:704 passed in9.52s. Final three-file fixture-owned
+SQL selection:101 passed in65.15s (33 new replay cases plus archive/capture
+regressions). Seven actual-asset JS VM suites:262 synthetic cases. Both the new
+replay and original independent frozen240-case comparison remain91 identical /
+117 different /32 blocked; no financial baseline was changed. Additional64 pinned
+v15/v16 net/grand discount-allocation cases and2 real386 reference-line component
+cases preserve final cents/original references without a second allowance.
+The new diagnostic/financial equivalence does not prove historical full-source
+provenance, signature/SDK trust, authority acceptance or installed ERP behavior.
+The unchanged fixed81 profile was not rerun; its previous bundle evidence is
+retained below rather than relabelled as a new run. Logs:
+`/tmp/zatca-axis2-historical-financial-local-final.log`,
+`/tmp/zatca-axis2-historical-financial-private-final.log`,
+`/tmp/zatca-historical-financial-comparison/results.json`.
+Ordinary historical print/PDF/frozen render admission, independent historical
+receipts, controlled legacy sender/fleet/drain and full runtime adoption remain
+open. Workstream2 is not closed; workstream3 has not begun.
 
 Captured legacy sources now join the ordinary Sales/POS cancel/delete/rename/
 merge retention guard through atomically stored root/fresh-page references.

@@ -31,6 +31,15 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Historical financial comparison2026-12-07 now replays current canonical Sales/
+POS financial fragments in an owned read-only view against exact captured XML.
+An actual saved-chain inspector distinguishes decimal-format equivalence from
+financial structure/value differences, with current saved custody permissions
+and no mutation, identity/signing/QR/transport path. Independent old/current240
+classification remains91/117/32. This necessary comparison does not authorize
+historical fiscal publication or replace remaining receipt/fleet/runtime scope:
+[HISTORICAL_FINANCIAL_REVIEW.md](HISTORICAL_FINANCIAL_REVIEW.md).
+
 Legacy captured-source retention2026-12-05 now joins the actual destructive
 Sales/POS hook through atomic indexed root/fresh-page references and current
 coverage checks. An explicit saved-chain root/page restoration derives missing

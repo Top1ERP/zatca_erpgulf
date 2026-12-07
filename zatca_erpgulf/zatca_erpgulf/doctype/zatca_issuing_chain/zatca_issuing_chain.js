@@ -12,6 +12,7 @@ frappe.ui.form.on("ZATCA Issuing Chain", {
         add_captured_xml_download(frm, token);
         add_legacy_delivery_review(frm, token);
         add_captured_source_reference_restore(frm, token);
+        add_captured_financial_comparison(frm, token);
         add_native_renewal_preparation(frm, token);
         add_initial_epoch_activation(frm, token);
         if (frm.is_new() || !(frappe.user_roles || []).includes("System Manager") ||
@@ -49,6 +50,43 @@ frappe.ui.form.on("ZATCA Issuing Chain", {
         }
     }
 });
+
+function add_captured_financial_comparison(frm, token) {
+    const label = __("Compare Captured Financial XML");
+    frm.remove_custom_button(label);
+    if (frm.is_new() || !(frappe.user_roles || []).includes("System Manager") ||
+        frm.doc.registration_kind !== "LEGACY_REVIEWED") return;
+    const review_id = frm.doc.name, version = frm.doc.state_version;
+    const current = () => frm.__zatca_history_token === token && frm.doc.name === review_id &&
+        native_chain_route_is_current(review_id) && !frm.is_dirty() &&
+        (frappe.user_roles || []).includes("System Manager") &&
+        frm.doc.registration_kind === "LEGACY_REVIEWED" && frm.doc.state_version === version;
+    let busy = false;
+    frm.add_custom_button(label, () => {
+        if (!current() || busy) return;
+        const dialog = new frappe.ui.Dialog({title: label,
+            fields: legacy_capture_fields(key => dialog.get_value(key),
+                "Compare the saved captured original with current financial builders. This does not change the invoice, authorize printing or send anything."),
+            primary_action_label: __("Compare"), primary_action(values) {
+                if (!current() || busy || !["Sales Invoice", "POS Invoice"].includes(values.invoice_type) ||
+                    !values.invoice_name || !values.file_id) return;
+                busy = true;
+                const args = {review_id, doctype: values.invoice_type, invoice_name: values.invoice_name, file_id: values.file_id};
+                frappe.call({method: "zatca_erpgulf.zatca_erpgulf.legacy_financial_review.compare_saved_financial_xml",
+                    type: "POST", freeze: true, args, callback(r) {
+                        const result = r.message;
+                        if (!current() || !result || result.review_id !== review_id ||
+                            result.source_doctype !== args.doctype || result.source_name !== args.invoice_name ||
+                            result.file_id !== args.file_id || result.accepted !== false || result.print_ready !== false ||
+                            !["IDENTICAL", "VALUE_EQUIVALENT", "DIFFERENT"].includes(result.status)) return;
+                        dialog.hide();
+                        frappe.msgprint({title: label, message: result.message,
+                            indicator: result.status === "DIFFERENT" ? "orange" : "blue"});
+                    }, always() {busy = false;}});
+            }});
+        dialog.show();
+    });
+}
 
 function add_captured_source_reference_restore(frm, token) {
     const label = __("Restore Captured Source References");

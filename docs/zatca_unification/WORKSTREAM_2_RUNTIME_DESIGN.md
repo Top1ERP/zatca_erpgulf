@@ -1,5 +1,13 @@
 # Native dispatch integration design — workstream2, active
 
+Historical financial replay2026-12-07 uses exact captured custody and current
+canonical Sales/POS money/line builders in the owned read-only preparation view.
+Its shared comparison preserves exact decimal values and structural differences;
+the actual saved-chain inspection remains explicitly nonpublishing/nonaccepting.
+Full historical source/render/receipt admission and ordinary print/PDF adoption
+remain required, rather than treating the diagnostic as their replacement:
+[HISTORICAL_FINANCIAL_REVIEW.md](HISTORICAL_FINANCIAL_REVIEW.md).
+
 Legacy captured sources2026-12-05 now have indexed retention across ordinary
 cancel/delete/rename/merge hooks, independent of mutable output fields. Root and
 page/index custody commit together; coverage gaps hold. Explicit saved-chain

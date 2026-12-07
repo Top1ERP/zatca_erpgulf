@@ -1154,3 +1154,24 @@ Reference Key,مفتاح المرجع
 Retained Source Reference Count,عدد مراجع الفواتير المحفوظة
 ZATCA Legacy Source Reference,مرجع فاتورة زاتكا قديمة
 Source Name,اسم مستند المصدر
+Compare Captured Financial XML,مقارنة البيانات المالية لملف XML المحفوظ
+"Compare the saved captured original with current financial builders. This does not change the invoice, authorize printing or send anything.",مقارنة أصل XML المحفوظ مع دوال الحساب المالية الحالية. لا يغيّر هذا الفاتورة ولا يسمح بطباعتها ولا يرسل أي شيء.
+Compare,مقارنة
+"The captured financial XML comparison could not be completed. Review the saved source, captured XML and current tax settings. No invoice or saved evidence was changed and nothing was sent.",تعذّر إكمال مقارنة البيانات المالية لملف XML المحفوظ. راجع الفاتورة المحفوظة وملف XML وإعدادات الضريبة الحالية. لم تتغير أي فاتورة أو أدلة محفوظة ولم يُرسل شيء.
+The captured financial XML matches the current canonical financial builders. This does not confirm ZATCA acceptance or authorize historical printing. Nothing was changed or sent.,تتطابق البيانات المالية في XML المحفوظ مع دوال الحساب الحالية. هذا لا يؤكد قبول هيئة الزكاة ولا يسمح بطباعة الفاتورة القديمة. لم يتغير شيء ولم يُرسل شيء.
+"The financial values match, with decimal text formatting differences only. This does not confirm ZATCA acceptance or authorize historical printing. Nothing was changed or sent.",تتطابق القيم المالية مع اختلاف تنسيق النص العشري فقط. هذا لا يؤكد قبول هيئة الزكاة ولا يسمح بطباعة الفاتورة القديمة. لم يتغير شيء ولم يُرسل شيء.
+The captured financial XML differs from the current canonical financial builders. Review the listed sections before historical printing. Nothing was changed or sent.,تختلف البيانات المالية في XML المحفوظ عن دوال الحساب الحالية. راجع الأقسام المبينة قبل طباعة الفاتورة القديمة. لم يتغير شيء ولم يُرسل شيء.
+Changed Financial Sections,الأقسام المالية المختلفة
+Document Currency,عملة المستند
+Tax Currency,عملة الضريبة
+Document Discounts and Charges,خصومات ورسوم المستند
+Tax Totals,إجماليات الضريبة
+Withholding Tax Totals,إجماليات الضريبة المستقطعة
+Invoice Monetary Totals,الإجماليات المالية للفاتورة
+Invoice Lines and Advance References,بنود الفاتورة ومراجع الدفعات المقدمة
+Prepaid Payments,الدفعات المقدمة
+Tax Exchange Rate,سعر صرف الضريبة
+Pricing Exchange Rate,سعر صرف التسعير
+Payment Exchange Rate,سعر صرف الدفع
+Alternative Payment Exchange Rate,سعر صرف الدفع البديل
+Financial Section Order,ترتيب الأقسام المالية

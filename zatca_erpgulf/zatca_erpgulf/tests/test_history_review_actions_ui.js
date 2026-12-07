@@ -38,7 +38,7 @@ for (const lang of ["en", "ar"]) {
     for (const [label, operation] of [["Capture Next History Page", "capture"],
         ["Audit Captured History", "audit"], ["Restart Captured History Audit", "restart-audit"]]) {
         const c = setup(lang); c.refresh();
-        assert.equal(c.calls.length, 0); assert.equal(c.buttons.size, 6);
+        assert.equal(c.calls.length, 0); assert.equal(c.buttons.size, 7);
         assert.ok(c.buttons.has(lang === "ar" ? catalog.get("Restore Captured Source References") : "Restore Captured Source References"));
         c.click(label);
         if (operation === "restart-audit") {assert.equal(c.calls.length, 0); c.confirm();}
@@ -59,7 +59,7 @@ for (const lang of ["en", "ar"]) {
         if (reason === "version") c.frm.doc.state_version = 1;
         if (reason === "kind") c.frm.doc.registration_kind = "NEW_EGS";
         if (reason === "slot") c.frm.doc.registration_review_key = null;
-        c.refresh(); assert.equal(c.buttons.size, ["active", "version", "slot"].includes(reason) ? 3 : 0);
+        c.refresh(); assert.equal(c.buttons.size, ["active", "version", "slot"].includes(reason) ? 4 : 0);
         assert.equal(c.buttons.has((lang === "ar" ? catalog.get("Download Captured Legacy XML") : "Download Captured Legacy XML")),
             ["active", "version", "slot"].includes(reason));
         assert.equal(c.calls.length, 0); count++;
