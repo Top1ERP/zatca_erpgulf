@@ -31,6 +31,15 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Saved legacy acceptance projection2026-12-07 adopts an explicit local saved-review
+action with exact attempt/fence approval, current Review/Source/Company access,
+reviewed full Source profile and independently assessed receipt history. The
+native/historical callers share one fixed two-field bookkeeping writer; no
+authority request, re-signing or counter change occurs. Mutable old fields/logs
+remain untrusted and cannot become acceptance evidence. Independent historical
+receipts, controlled recovery commands/fleet and full runtime remain open:
+[LEGACY_ACCEPTANCE_PROJECTION.md](LEGACY_ACCEPTANCE_PROJECTION.md).
+
 Reconciled historical publication2026-12-07 now adopts ordinary Sales/POS
 preview/print/XML/PDF through an explicit Source-WRITE review and independent
 exact XML custody. It repeats canonical financial comparison and freezes the

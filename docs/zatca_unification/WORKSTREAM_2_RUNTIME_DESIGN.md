@@ -1,5 +1,14 @@
 # Native dispatch integration design — workstream2, active
 
+Saved legacy acceptance projection2026-12-07 reuses current reviewed Source/XML
+and actual recovery receipt custody through an explicit local saved-review
+action. Exact latest attempt/fence, closed acceptance and current Source WRITE
+precede the common native/historical fixed bookkeeping write. Only status and
+exact raw response fields change, with no hook/HTTP/credential/counter operation.
+Unbound historical logs remain untrusted. Controlled recovery commands,
+independent historical receipt/fleet and whole runtime scope remain open:
+[LEGACY_ACCEPTANCE_PROJECTION.md](LEGACY_ACCEPTANCE_PROJECTION.md).
+
 Reconciled historical publication2026-12-07 adopts the ordinary Sales/POS
 preview, before-print, issued/original XML and shared PDF adapters. Explicit
 current Source-WRITE reconciliation repeats the canonical financial comparison,

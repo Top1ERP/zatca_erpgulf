@@ -45,6 +45,30 @@ def _status_columns(database, doctype, status, text):
             raise NativeDispatchError('native_projection_capacity')
 
 
+def write_accepted_bookkeeping(owner, source, status, text, *, invoice_uuid, icv, source_unit):
+    """Shared fixed two-field write; caller already owns acceptance and ACL proof.
+
+    This internal primitive grants no acceptance, authority provenance or Source
+    permission. It does not own commits/rollback and never invokes save hooks.
+    Native and reconciled legacy callers retain their distinct custody checks.
+    """
+    if source.doctype not in SOURCE_TABLES or status not in ('REPORTED', 'CLEARED') or type(text) is not str:
+        raise NativeDispatchError('native_projection_write_contract')
+    owner.require_owner()
+    _status_columns(owner.database, source.doctype, status, text)
+    if source.get('custom_zatca_status') in ('REPORTED', 'CLEARED') and source.get('custom_zatca_status') != status:
+        raise NativeDispatchError('native_projection_status_conflict')
+    if source.get('custom_zatca_status') == status and source.get('custom_zatca_full_response') == text:
+        return False
+    owner.database.sql('UPDATE '+SOURCE_TABLES[source.doctype]+
+        ' SET custom_zatca_status=%s,custom_zatca_full_response=%s '
+        'WHERE name=%s AND company=%s AND docstatus=1 AND custom_uuid=%s '
+        'AND CAST(custom_zatca_icv AS CHAR)=%s AND custom_zatca_issuing_unit=%s',
+        (status, text, source.name, source.company, invoice_uuid, icv, source_unit))
+    _changed_once(owner.database)
+    return True
+
+
 def project_accepted_status(doctype, invoice_name, *, runtime, skip_if_readonly=False, expected_issuance_id=None):
     """Recover source status from exact current custody, even after key expiry.
 
@@ -117,17 +141,8 @@ def project_accepted_status(doctype, invoice_name, *, runtime, skip_if_readonly=
         # Assessment requires strict UTF-8 JSON; decoding here preserves all
         # original whitespace/key order and is never translated or normalized.
         text = body.decode('utf-8')
-        _status_columns(owner.database, doctype, status, text)
-        if source.get('custom_zatca_status') in ('REPORTED', 'CLEARED') and source.get('custom_zatca_status') != status:
-            raise NativeDispatchError('native_projection_status_conflict')
-        if source.get('custom_zatca_status') == status and source.get('custom_zatca_full_response') == text:
+        if not write_accepted_bookkeeping(owner, source, status, text,
+                invoice_uuid=header['invoice_uuid'], icv=header['icv'], source_unit=marker):
             return StatusProjection(saved['record_id'], status)
-        owner.require_owner()
-        owner.database.sql('UPDATE '+SOURCE_TABLES[doctype]+
-            ' SET custom_zatca_status=%s,custom_zatca_full_response=%s '
-            'WHERE name=%s AND company=%s AND custom_uuid=%s '
-            'AND CAST(custom_zatca_icv AS CHAR)=%s AND custom_zatca_issuing_unit=%s',
-            (status, text, invoice_name, source.company, header['invoice_uuid'], header['icv'], marker))
-        _changed_once(owner.database)
         owner.commit()
         return StatusProjection(saved['record_id'], status, updated=True)

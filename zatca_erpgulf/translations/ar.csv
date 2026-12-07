@@ -1188,3 +1188,8 @@ Previous Publication Review,مراجعة الطباعة السابقة
 Publication Review Header,بيانات مراجعة الطباعة
 Publication XML Custody,ملف XML المحفوظ للطباعة
 ZATCA Legacy Publication,مراجعة طباعة فاتورة زاتكا قديمة
+Reconcile Saved Acceptance,تسوية حالة الفاتورة من القبول المحفوظ
+A matching saved acceptance with no unresolved attempts is required. Review the historical print source first. No invoice status was changed and nothing was sent.,يلزم رد قبول محفوظ ومطابق دون محاولات غير محسومة. راجع بيانات الطباعة التاريخية أولًا. لم تتغير حالة الفاتورة ولم يُرسل شيء.
+Update the invoice status from its exact saved acceptance response? This only reconciles local bookkeeping and does not send anything to ZATCA.,هل تريد تحديث حالة الفاتورة من رد القبول المحفوظ المطابق؟ تُسوّي هذه العملية البيانات المحلية فقط ولا تُرسل أي شيء لهيئة الزكاة.
+"The saved legacy acceptance could not be reconciled. Review the current invoice, publication review, exact saved response and permissions. No request was sent and no invoice counter was changed.",تعذّرت تسوية حالة الفاتورة من القبول المحفوظ. راجع الفاتورة الحالية ومراجعة الطباعة والرد المحفوظ المطابق والصلاحيات. لم يُرسل أي طلب ولم يتغير عدّاد الفاتورة.
+"The invoice status was reconciled with its exact saved acceptance response. No request was sent. The invoice amounts, XML, QR code and counter were preserved.",تمت تسوية حالة الفاتورة مع رد القبول المحفوظ المطابق. لم يُرسل أي طلب. حُفظت مبالغ الفاتورة وملف XML ورمز QR والعدّاد دون تغيير.

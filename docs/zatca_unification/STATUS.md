@@ -2,6 +2,54 @@
 
 ## Current: workstream2 in progress
 
+Saved legacy acceptance now has a real explicit LOCAL reconciliation action on
+the saved Delivery Review. It requires current System Manager/Review READ,
+Source READ/WRITE, Company READ, reviewed full Source/captured original and exact
+latest attempt/fence with closed matching receipt history. It updates only the
+two existing status/raw-response fields. Native and historical callers share
+one fixed bookkeeping writer, preserving exact wire text, capacity/conflict
+checks and no Source save/accounting hook. It neither imports mutable historical
+logs as acceptance nor resends any request:
+[LEGACY_ACCEPTANCE_PROJECTION.md](LEGACY_ACCEPTANCE_PROJECTION.md).
+
+Final five-suite local selection:121 passed in1.32s. Final four-suite fixture-
+owned SQL selection:194 passed in218.04s, including59 new actual reconciliation
+cases and native owned-pipeline/publication/historical-publication regressions.
+Fixed81 issuer-binding profile:20,751 passed in118.71s. Four actual saved-review
+asset VM suites:146 synthetic cases passed (new reconciliation52, historical
+publication30, recovery20, corrected preparation44). Asset syntax and diff checks
+passed. The reviewed manifest is287 local/126 private/81 fixed files; it was not
+run in full. Earlier30/59 focused private and121 local passes overlap with final
+evidence. The initial capacity fixture tried to narrow a column containing older
+synthetic bodies; the fixture now preserves/restores those bodies and schema.
+No application capacity/permission/custody guard was weakened.
+
+New cases cover Company/device/shared and Sales/POS, normal Reporting/Clearance,
+202/208/recognized409/bound303, exact whitespace/body preservation, no-op replay,
+lost commit acknowledgment, current key/phase/rollout/File independence, actual
+second-connection Source/review locks, denied roles/permissions, stale fences,
+fiscal/identity drift, contradictory status, missing/tampered custody, capacity,
+failed row compare/readback rollback and caller-owned pending work. No new schema
+or field definition was added. Existing fixture definitions already declare the
+raw-response field as Long Text on both invoice types; actual storage capacity is
+still verified. Logs:
+`/tmp/zatca-axis2-legacy-projection-local-final.log`,
+`/tmp/zatca-axis2-legacy-projection-private-final.log`,
+`/tmp/zatca-axis2-legacy-projection-contract81-final.log`.
+
+No executable change followed final qualification. The original financial240
+classification91 identical/117 review/32 blocked is unchanged. Live witness stays
+HEAD56e27b97dd5b309205a09bfb2b05268e02632f12 with only the pre-existing tooltip
+change, hash9dd987bdbfab9901cb24bff311af4822dfe4df85, and customer-address SHA256
+`d4360df7195ac4e3e63d74f005c000a3adadaa55caa7681cd1de1b058d4f7f01`.
+No live source/site/database/schema/config/service or authority endpoint changed.
+Controlled exact-recovery commands, independent historical receipt provenance,
+fleet/in-flight and whole runtime adoption remain open. Installed ERP/SDK/
+fictional-company acceptance remains separately gated. Workstream2 is not closed;
+workstream3 has not begun.
+
+## Earlier historical publication qualification
+
 Ordinary reconciled historical publication now uses the actual Sales/POS
 preview/before-print/XML/PDF consumers. An explicit saved-review action requires
 current Source WRITE and archive permissions, repeats canonical financial

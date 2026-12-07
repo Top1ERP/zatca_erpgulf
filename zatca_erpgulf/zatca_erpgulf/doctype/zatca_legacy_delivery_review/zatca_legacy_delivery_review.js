@@ -4,9 +4,11 @@ frappe.ui.form.on("ZATCA Legacy Delivery Review", {
         const label = __("Inspect Recovery History");
         const prepareLabel = __("Prepare Legacy Correction Locally");
         const printLabel = __("Review Historical Print Source");
+        const reconcileLabel = __("Reconcile Saved Acceptance");
         frm.remove_custom_button(label);
         frm.remove_custom_button(prepareLabel);
         frm.remove_custom_button(printLabel);
+        frm.remove_custom_button(reconcileLabel);
         const token = (frm.__zatca_recovery_token || 0) + 1;
         frm.__zatca_recovery_token = token;
         if (frm.is_new() || !(frappe.user_roles || []).includes("System Manager")) return;
@@ -19,6 +21,43 @@ frappe.ui.form.on("ZATCA Legacy Delivery Review", {
                 route[1] === "ZATCA Legacy Delivery Review" && route[2] === record_id;
         };
         let busy = false;
+        frm.add_custom_button(reconcileLabel, () => {
+            if (!current() || busy) return;
+            busy = true;
+            let awaitingApproval = false;
+            let approvalClosed = false;
+            frappe.call({method: "zatca_erpgulf.zatca_erpgulf.legacy_recovery.inspect_saved_recovery",
+                type: "GET", freeze: true, args: {record_id}, callback(r) {
+                    if (!current() || !r.message || r.message.record_id !== record_id) return;
+                    const saved = r.message;
+                    const uuid = value => typeof value === "string" &&
+                        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
+                    if (saved.recorded_delivery_closed !== true || saved.linked_correction_present !== false ||
+                            saved.unknown_attempts !== 0 || !uuid(saved.attempt_id) || !uuid(saved.fence_token) ||
+                            !["REPORTING_MATCHED", "REPORTING_DUPLICATE_MATCHED", "CLEARANCE_MATCHED",
+                                "CLEARANCE_DUPLICATE_MATCHED"].includes(saved.outcome)) {
+                        frappe.msgprint({title: reconcileLabel, indicator: "orange",
+                            message: __("A matching saved acceptance with no unresolved attempts is required. Review the historical print source first. No invoice status was changed and nothing was sent.")});
+                        return;
+                    }
+                    awaitingApproval = true;
+                    frappe.confirm(__("Update the invoice status from its exact saved acceptance response? This only reconciles local bookkeeping and does not send anything to ZATCA."), () => {
+                        if (approvalClosed) return;
+                        approvalClosed = true;
+                        if (!current()) {busy = false; return;}
+                        frappe.call({method: "zatca_erpgulf.zatca_erpgulf.legacy_projection.reconcile_saved_legacy_acceptance",
+                            type: "POST", freeze: true, args: {record_id, attempt_id: saved.attempt_id, fence_token: saved.fence_token},
+                            callback(result) {
+                                if (!current() || !result.message || result.message.record_id !== record_id ||
+                                        result.message.attempt_id !== saved.attempt_id || result.message.accepted !== true ||
+                                        !["REPORTED", "CLEARED"].includes(result.message.status) ||
+                                        typeof result.message.updated !== "boolean") return;
+                                frappe.msgprint({title: reconcileLabel, indicator: "green", message: result.message.message});
+                                frm.reload_doc();
+                            }, always() {busy = false;}});
+                    }, () => {approvalClosed = true; busy = false;});
+                }, always() {if (!awaitingApproval) busy = false;}});
+        });
         frm.add_custom_button(printLabel, () => {
             if (!current() || busy) return;
             frappe.prompt([{fieldname: "reason", fieldtype: "Small Text", reqd: 1,
