@@ -14,7 +14,7 @@ from .dispatch_record_codec import _identifier,encode_record_header
 from .native_invoice_lifecycle import SOURCE_TABLES,require_lifecycle_storage
 from .native_provider import _permitted
 from .submission_intent import (
-    ParentIntent,TABLE,SubmissionIntentError,RETIREMENT_BODY,open_intent,request_header_bytes,
+    ParentIntent,TABLE,SubmissionIntentError,RETIREMENT_BODY,open_intent,request_header_bytes,LEGACY_RECOVERY_KINDS,
 )
 from .worker_transaction import owned_worker_transaction
 
@@ -95,6 +95,9 @@ def retire_unissued_intent(record_id,expected_state,expected_fence,*,runtime):
         issued=query('SELECT name FROM `tabZATCA Issuance` WHERE source_name=%s AND source_doctype=%s '
             'LIMIT 1 LOCK IN SHARE MODE NOWAIT',(name,dt))
         if issued:raise IntentRetirementError('intent_retirement_issued')
+        if header.get('request_kind') in LEGACY_RECOVERY_KINDS:
+            from .legacy_recovery_command import require_unstarted_command
+            require_unstarted_command(owner,header,runtime=runtime)
         locked,current=open_intent(owner,record_id,lock=True,allow_staged=True)
         if current!=header or locked['state']!=expected_state or locked['fence_token']!=expected_fence:
             raise IntentRetirementError('intent_retirement_claim_changed')

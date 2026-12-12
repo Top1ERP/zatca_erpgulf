@@ -31,6 +31,17 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Committed legacy recovery2026-12-12 now adopts the existing outbox/fixed worker
+through explicit initial/retry/303 saved-review actions, owned canonical financial
+comparison, full Source/actor/epoch binding and actual reservation/preflight
+worker fences. One exact original is sent per command in intercepted tests.
+RECORDED completion is distinct from acceptance; unknown parents stay retained.
+Local saved-response reconciliation and provably-unstarted retirement share the
+existing operator actions with distinct legacy custody. No runtime was activated
+and no authority was contacted. Fleet/drain/whole runtime and independent old
+receipt provenance remain open:
+[LEGACY_RECOVERY_COMMAND.md](LEGACY_RECOVERY_COMMAND.md).
+
 Saved legacy acceptance projection2026-12-07 adopts an explicit local saved-review
 action with exact attempt/fence approval, current Review/Source/Company access,
 reviewed full Source profile and independently assessed receipt history. The

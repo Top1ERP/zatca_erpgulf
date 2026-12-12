@@ -1,8 +1,8 @@
-"""Internal exact-capture recovery coordination, with no public sending entry.
+"""Exact-capture recovery behind explicit committed legacy commands.
 
-No form, scheduler or worker calls the sender. Fleet adoption/authority sending
-remain separately gated. Tests replace transport completely. The only public
-operation below reads retained history; it cannot reserve, retry or send.
+The separate command registration/fixed worker owns explicit initial/retry/303
+admission; this module exposes only a read-only RPC. Tests replace transport
+completely. Fleet activation and actual authority calls remain separately gated.
 """
 
 from dataclasses import dataclass, field
@@ -136,6 +136,8 @@ def _current(loaded, *, runtime, owner):
     if (sha(der)!=original['certificate_sha256'] or not before<=now<after
             or certificate_epoch_key(environment,sha(der))!=proof['epoch_certificate_key']):
         raise DispatchStoreError('legacy_recovery_authentication_changed')
+    from .submission_intent import require_bound_source
+    require_bound_source(runtime,source,chain_id,owner=owner)
     return chain,values,authorization
 
 
@@ -226,7 +228,7 @@ def inspect_recovery_review(record_id,*,runtime,translate=str):
 
 
 def recover_legacy_delivery_review(record_id,reason,*,runtime,mode='initial',previous_attempt=None,previous_fence=None):
-    """Internal coordinator; no RPC/worker/form adopts sending or retries.
+    """Internal coordinator used by the committed command's fixed worker.
 
     Unknown commit/HTTP outcomes never replay automatically. Raw receipt commits
     precede settlement/assessment; source statuses, keys, XML and ICV stay intact.

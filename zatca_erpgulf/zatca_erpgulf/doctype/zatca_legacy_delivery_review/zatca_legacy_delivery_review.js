@@ -5,10 +5,12 @@ frappe.ui.form.on("ZATCA Legacy Delivery Review", {
         const prepareLabel = __("Prepare Legacy Correction Locally");
         const printLabel = __("Review Historical Print Source");
         const reconcileLabel = __("Reconcile Saved Acceptance");
+        const recoverLabel = __("Queue Exact Legacy Recovery");
         frm.remove_custom_button(label);
         frm.remove_custom_button(prepareLabel);
         frm.remove_custom_button(printLabel);
         frm.remove_custom_button(reconcileLabel);
+        frm.remove_custom_button(recoverLabel);
         const token = (frm.__zatca_recovery_token || 0) + 1;
         frm.__zatca_recovery_token = token;
         if (frm.is_new() || !(frappe.user_roles || []).includes("System Manager")) return;
@@ -21,6 +23,48 @@ frappe.ui.form.on("ZATCA Legacy Delivery Review", {
                 route[1] === "ZATCA Legacy Delivery Review" && route[2] === record_id;
         };
         let busy = false;
+        frm.add_custom_button(recoverLabel, () => {
+            if (!current() || busy) return;
+            busy = true;
+            let awaitingApproval = false, approvalClosed = false;
+            frappe.call({method: "zatca_erpgulf.zatca_erpgulf.legacy_recovery.inspect_saved_recovery",
+                type: "GET", freeze: true, args: {record_id}, callback(r) {
+                    if (!current() || !r.message || r.message.record_id !== record_id) return;
+                    const saved = r.message;
+                    let kind;
+                    if (saved.linked_correction_present === false && saved.matching_responses === 0) {
+                        if (saved.attempt_count === 0) kind = "legacy-recovery-v1";
+                        else if (saved.outcome === "CLEARANCE_DISABLED") kind = "legacy-fallback-v1";
+                        else if (["OUTCOME_UNKNOWN", "AUTHORIZATION_FAILED", "TECHNICAL_FAILURE", "UNCONFIRMED",
+                                "DUPLICATE_REVIEW_REQUIRED"].includes(saved.outcome)) kind = "legacy-retry-v1";
+                    }
+                    const uuid = value => typeof value === "string" &&
+                        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
+                    if (!kind || kind !== "legacy-recovery-v1" && (!uuid(saved.attempt_id) || !uuid(saved.fence_token))) {
+                        frappe.msgprint({title: recoverLabel, indicator: "orange",
+                            message: __("Review the saved acceptance, rejection or linked correction before requesting recovery. No request was registered.")});
+                        return;
+                    }
+                    awaitingApproval = true;
+                    frappe.confirm(__("The background worker will send the exact saved invoice to ZATCA once. For an unknown previous result, this is an explicit retry and the earlier attempt remains retained. Continue?"), () => {
+                        if (approvalClosed) return;
+                        approvalClosed = true;
+                        if (!current()) {busy = false; return;}
+                        const args = {record_id, kind};
+                        if (kind !== "legacy-recovery-v1") Object.assign(args,
+                            {previous_attempt: saved.attempt_id, previous_fence: saved.fence_token});
+                        frappe.call({method: "zatca_erpgulf.zatca_erpgulf.legacy_recovery_command.queue_legacy_recovery",
+                            type: "POST", freeze: true, args, callback(result) {
+                                if (!current() || !result.message || result.message.record_id !== record_id ||
+                                        result.message.status !== "DEFERRED" || result.message.accepted !== false ||
+                                        !uuid(result.message.request_id)) return;
+                                const link = '<br><a href="/app/zatca-submission-intent/' + encodeURIComponent(result.message.request_id) + '">' +
+                                    __("View Preparation Request") + '</a>';
+                                frappe.msgprint({title: recoverLabel, indicator: "blue", message: result.message.message + link});
+                            }, always() {busy = false;}});
+                    }, () => {approvalClosed = true; busy = false;});
+                }, always() {if (!awaitingApproval) busy = false;}});
+        });
         frm.add_custom_button(reconcileLabel, () => {
             if (!current() || busy) return;
             busy = true;

@@ -2,6 +2,7 @@
 
 import base64
 from datetime import datetime
+from functools import wraps
 from io import BytesIO
 import json
 import os
@@ -104,6 +105,7 @@ def printable(replay,monkeypatch):
     # authorization, XML, private keys or driver exception text.
     for phase in ('_prepare','_preflight','invoke_recovery','_retain'):
         target=getattr(legacy_recovery,phase)
+        @wraps(target)
         def guarded(*args,_target=target,_phase=phase,**options):
             try:return _target(*args,**options)
             except Exception as error:

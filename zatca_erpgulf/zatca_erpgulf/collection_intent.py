@@ -68,8 +68,7 @@ class CollectionIntent(ParentIntent):
     def __init__(self,runtime,doctype,name,*,intent,expected_issuance_id=None):
         self.bind_parent(runtime,doctype,name,intent=intent)
         if intent not in self.OPERATIONS:raise SubmissionIntentError('collection_operation')
-        if intent=='recovery' and expected_issuance_id is None:
-            raise SubmissionIntentError('collection_recovery_version')
+        self.validate_expected_input(intent,expected_issuance_id)
         self.expected_input=expected_issuance_id
         if expected_issuance_id is not None:_identifier(expected_issuance_id)
         self.reused=False;self.state='STAGED';self.blocked=False
@@ -106,6 +105,10 @@ class CollectionIntent(ParentIntent):
             else:
                 self.record_id=row['record_id'];self.header=header;self.reused=True
                 self.state=row['state'];self.finalized=True
+
+    def validate_expected_input(self,intent,expected_issuance_id):
+        if intent=='recovery' and expected_issuance_id is None:
+            raise SubmissionIntentError('collection_recovery_version')
 
     def require_collection_schema(self):
         rows=self.sql('SELECT column_name,character_maximum_length AS size,is_nullable FROM information_schema.columns '

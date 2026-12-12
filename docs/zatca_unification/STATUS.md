@@ -1,6 +1,62 @@
-# Implementation status — 2026-12-07
+# Implementation status — 2026-12-12
 
 ## Current: workstream2 in progress
+
+Legacy recovery now has actual saved-review approval, borrowed parent commit,
+fixed actor-preserving worker and current claim/Source checks in the real
+reservation/preflight path. Three distinct origins select initial/exact retry/
+303 fallback over the same immutable original. Header-bound authenticated
+attempt reasons associate exact raw custody with its command. Recorded-response
+completion is not acceptance, and the localized form explains that distinction.
+Stopped work can reconcile only its own present raw response; an authenticated
+legacy resolution capsule retains the original claim. An unstarted claim can be
+revoked even after fiscal drift; a reserved attempt prevents retirement. An
+eligible explicit child retains its old unknown parent. No table, field, signer,
+generator or counter was added:
+[LEGACY_RECOVERY_COMMAND.md](LEGACY_RECOVERY_COMMAND.md).
+
+Final nine-suite local selection:271 passed in0.93s. Final seven-suite fixture-
+owned SQL selection:251 passed in123.82s, including33 new command cases. Fixed81
+issuer-binding profile:20,751 passed in117.37s. Six actual-asset VM suites:234
+synthetic cases passed (new queued recovery48, retirement/reconciliation40,
+legacy acceptance52, corrected preparation44, historical print30, recovery20).
+Two changed assets passed syntax checks. Manifest288 local/127 private/81 fixed
+was not run in full. No executable change followed final
+qualification. Logs:
+`/tmp/zatca-axis2-legacy-command-local-final.log`,
+`/tmp/zatca-axis2-legacy-command-private-final.log`,
+`/tmp/zatca-axis2-legacy-command-contract81-final.log`.
+Earlier16/30 focused private passes, the250-case private selection and136 local
+passes overlap final evidence. The final review found a third explicit retry
+blocked by an older unknown ancestor; the writer now permits only authenticated
+ancestors in the validated contiguous history, while retaining every unresolved
+command. The added three-call test confirms that two missing responses still
+prevent delivery closure or acceptance.
+An initial run correctly refused an unlisted test file; the reviewed manifest
+was completed. Intentional settlement-failure tests then exposed a test-only
+diagnostic wrapper converting exceptions to pytest BaseException. It is now
+explicitly unwrapped for actual worker fault handling, with no production gate
+relaxed. Negative retirement now checks real absence of this command's attempt
+without requiring an obsolete execution-time fiscal digest.
+
+New cases cover Company/device/shared and Sales/POS actual parent-before/after-
+commit/rollback, exact one-call reuse, staged/ready coalescing, current actor/
+permissions/phase/fiscal guards, canonical financial difference refusal, six
+Standard303/fallback combinations, technical response completion, explicit
+unknown retry and late old receipts, raw commit before failed settlement, local
+reconciliation after phase/rollout change, wrong-command response refusal,
+unstarted revocation/reapproval and revoked-worker resume refusal. The original
+financial24091 identical/117 review/32 blocked is unchanged. No live source,
+site, database, schema, configuration, service or authority call was touched.
+Live witness remains HEAD56e27b97dd5b309205a09bfb2b05268e02632f12, only the prior
+tooltip change hash9dd987bdbfab9901cb24bff311af4822dfe4df85, and customer-address
+SHA256d4360df7195ac4e3e63d74f005c000a3adadaa55caa7681cd1de1b058d4f7f01.
+Full direct-adapter/runtime adoption, fleet/in-flight drain and independent
+historical receipt provenance remain open. Installed ERP/SDK/fictional-company
+acceptance remains separately gated. Workstream2 is not closed; workstream3 is
+not announced.
+
+## Earlier saved legacy acceptance projection qualification
 
 Saved legacy acceptance now has a real explicit LOCAL reconciliation action on
 the saved Delivery Review. It requires current System Manager/Review READ,

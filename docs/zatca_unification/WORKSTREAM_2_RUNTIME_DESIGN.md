@@ -1,5 +1,15 @@
 # Native dispatch integration design — workstream2, active
 
+Committed legacy recovery2026-12-12 adopts the existing borrowed parent outbox,
+fixed actor-preserving worker and actual exact-request engine. Separate immutable
+initial/retry/303 origins and header-bound attempt reasons preserve old codecs.
+Worker/Source fences last through actual reservation/preflight; no DB lock lasts
+through transport. Exact raw-response completion, local stopped-result recovery
+and negative unstarted retirement remain distinct from invoice acceptance. All
+transport is intercepted in qualification; no live activation or authority call
+was performed. Complete fleet/drain/runtime and independent historical receipt
+scope remain open: [LEGACY_RECOVERY_COMMAND.md](LEGACY_RECOVERY_COMMAND.md).
+
 Saved legacy acceptance projection2026-12-07 reuses current reviewed Source/XML
 and actual recovery receipt custody through an explicit local saved-review
 action. Exact latest attempt/fence, closed acceptance and current Source WRITE

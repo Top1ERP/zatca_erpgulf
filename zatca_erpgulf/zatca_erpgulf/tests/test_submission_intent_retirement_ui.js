@@ -31,6 +31,16 @@ function setup(lang, state = "READY") {
 }
 
 for (const lang of ["en", "ar"]) {
+    const recovery = setup(lang); recovery.frm.doc.operation = "recovery";
+    recovery.frm.doc.legacy_delivery_review_id = "REVIEW"; recovery.refresh();
+    assert.equal(recovery.buttons.has(recovery.t("Retire Unissued Request")), false);
+    recovery.buttons.get(recovery.t("Retire Unstarted Recovery Request"))();
+    assert.equal(recovery.confirmation, recovery.t("Retire this recovery request only if it has no recorded transport attempt? The captured invoice and previous attempts will remain."));
+    recovery.confirm(); assert.equal(recovery.calls.length, 1); count++;
+    recovery.frm.set_intro = text => {recovery.intro = text;};
+    recovery.frm.doc.state = "COMPLETE"; recovery.refresh();
+    assert.equal(recovery.intro, recovery.t("Review the invoice and its saved ZATCA response to confirm acceptance. A completed recovery request alone does not confirm invoice acceptance."));
+    assert.equal(recovery.buttons.size, 0); count++;
     for (const state of ["STAGED", "READY", "WAITING", "RUNNING", "REVIEW"]) {
         const c = setup(lang, state); c.refresh();
         const label = c.t("Reconcile Saved Result");

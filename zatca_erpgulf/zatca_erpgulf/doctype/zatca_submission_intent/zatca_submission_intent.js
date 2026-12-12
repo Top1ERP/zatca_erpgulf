@@ -13,7 +13,17 @@ frappe.ui.form.on("ZATCA Submission Intent", {
                 method: "zatca_erpgulf.zatca_erpgulf.submission_intent_reconciliation.reconcile_request", terminal: "COMPLETE"
             }
         ];
+        frm.remove_custom_button(__("Retire Unstarted Recovery Request"));
+        const recovery = frm.doc.operation === "recovery" && !!frm.doc.legacy_delivery_review_id;
+        if (typeof frm.set_intro === "function") {
+            frm.set_intro(recovery && frm.doc.state === "COMPLETE" ?
+                __("Review the invoice and its saved ZATCA response to confirm acceptance. A completed recovery request alone does not confirm invoice acceptance.") : "", "blue");
+        }
         for (const action of actions) frm.remove_custom_button(__(action.label));
+        if (recovery) {
+            actions[0].label = "Retire Unstarted Recovery Request";
+            actions[0].confirmation = "Retire this recovery request only if it has no recorded transport attempt? The captured invoice and previous attempts will remain.";
+        }
         if (frm.is_new() || !(frappe.user_roles || []).includes("System Manager")) return;
         for (const action of actions) {
             if (!action.states.includes(frm.doc.state)) continue;

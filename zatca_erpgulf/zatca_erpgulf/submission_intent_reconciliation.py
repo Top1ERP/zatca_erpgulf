@@ -15,7 +15,7 @@ from .native_dispatch import read_retained_in_transaction,assess_retained_in_tra
 from .dispatch_store import DispatchStore
 from .native_provider import _permitted
 from .submission_intent import (
-    TABLE,SubmissionIntentError,RECONCILIATION_BODY,open_intent,open_reconciliation,fiscal_sha,validate_header,
+    TABLE,SubmissionIntentError,RECONCILIATION_BODY,open_intent,open_reconciliation,fiscal_sha,validate_header,LEGACY_RECOVERY_KINDS,
 )
 from .worker_transaction import owned_worker_transaction
 
@@ -51,6 +51,9 @@ def reconcile_saved_result(record_id,expected_state,expected_fence,*,runtime):
             raise IntentReconciliationError('intent_reconciliation_claim_changed')
         if expected_state=='RUNNING' and expected_fence is None:
             raise IntentReconciliationError('intent_reconciliation_missing_fence')
+        if header.get('request_kind') in LEGACY_RECOVERY_KINDS:
+            from .legacy_recovery_command import reconcile_command_result
+            return reconcile_command_result(owner,row,header,runtime=runtime)
         dt,name=header['source_doctype'],header['source_name']
         source=runtime.get_doc(dt,name)
         company=runtime.get_doc('Company',source.company)
@@ -135,4 +138,7 @@ def reconcile_request(record_id,expected_state,expected_fence=None):
         try:frappe.log_error(title='ZATCA saved request reconciliation review',message=code)
         except Exception:pass
         raise IntentReconciliationError(code,_(REVIEW))
+    if result.get('operation_status') == 'RECORDED' and not result['accepted']:
+        from .legacy_recovery_command import RECORDED
+        return dict(result,message=_(RECORDED))
     return dict(result,message=_(ACCEPTED if result['accepted'] else PREPARED))

@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from uuid import uuid4
 
 from .submission_intent import (
-    TABLE,METHOD,SubmissionIntentError,open_intent,execution_context,require_bound_source,_chain,
+    TABLE,METHOD,SubmissionIntentError,open_intent,execution_context,require_bound_source,_chain,LEGACY_RECOVERY_KINDS,
 )
 from .worker_transaction import owned_worker_transaction,current_database
 
@@ -73,7 +73,10 @@ def _process(runtime,translate,header,build,fence):
     company=runtime.get_doc('Company',source.company)
     with execution_context(runtime,header,fence):
         require_bound_source(runtime,source,_chain(runtime,source,company))
-        if header.get('request_kind')=='legacy-correction-v1':
+        if header.get('request_kind') in LEGACY_RECOVERY_KINDS:
+            from .legacy_recovery_command import run_legacy_recovery_command
+            result=run_legacy_recovery_command(header,runtime=runtime)
+        elif header.get('request_kind')=='legacy-correction-v1':
             from .legacy_corrected_preparation import run_legacy_corrected_command
             result=run_legacy_corrected_command(header,runtime=runtime,translate=translate,build=build)
         elif header.get('request_kind')=='correction-v1':
@@ -97,8 +100,9 @@ def run_submission_intent(record_id,*,runtime,translate,build):
     try:
         result=_process(runtime,translate,header,build,fence)
         status=result.get('status')
-        done=status=='PREPARED' or status=='SUCCESS' and result.get('accepted') is True
-        code='prepared' if status=='PREPARED' else 'accepted' if done else 'native_operation_review'
+        recorded=header.get('request_kind') in LEGACY_RECOVERY_KINDS and status=='RECORDED'
+        done=recorded or status=='PREPARED' or status=='SUCCESS' and result.get('accepted') is True
+        code='legacy_response_recorded' if recorded else 'prepared' if status=='PREPARED' else 'accepted' if done else 'native_operation_review'
         state='COMPLETE' if done else 'REVIEW'
         if (header['intent'] in ('scheduled','recovery') and type(result) is dict
                 and result.get('accepted') is False
