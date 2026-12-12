@@ -207,11 +207,17 @@ class CollectionIntent(ParentIntent):
 
 
 def _register(source,*,runtime,translate,intent,expected_issuance_id=None):
+    from .legacy_projection import available, _managed
+    historical=available(runtime) and _managed(source.doctype,source.name,runtime=runtime)
+    if historical:
+        if expected_issuance_id is not None or intent not in ('manual','scheduled'):
+            raise SubmissionIntentError('legacy_cache_collection_origin')
     from .native_provider import _selection
-    selection=_selection(runtime,source.doctype,source.name,source)
-    if selection is None:return None
-    if not is_zatca_invoice_enabled(selection[1]) or resolve_zatca_phase(selection[1])!=PHASE_2_VALUE:
-        return {'status':'SKIPPED','accepted':False,'reason':'company_policy_changed'}
+    if not historical:
+        selection=_selection(runtime,source.doctype,source.name,source)
+        if selection is None:return None
+        if not is_zatca_invoice_enabled(selection[1]) or resolve_zatca_phase(selection[1])!=PHASE_2_VALUE:
+            return {'status':'SKIPPED','accepted':False,'reason':'company_policy_changed'}
     cache=runtime.flags.setdefault(FLAG,{})
     key=(runtime.local.site,runtime.session.user,source.doctype,source.name,intent)
     if key in cache:
@@ -222,8 +228,17 @@ def _register(source,*,runtime,translate,intent,expected_issuance_id=None):
     for name in ('before_commit','after_commit','after_rollback'):
         if not callable(getattr(getattr(runtime.db,name,None),'add',None)):
             raise SubmissionIntentError('collection_callbacks_missing')
-    request=CollectionIntent(runtime,source.doctype,source.name,intent=intent,expected_issuance_id=expected_issuance_id)
-    if request.blocked:return request.result()
+    if historical:
+        from .legacy_cached_request import LegacyCachedIntent
+        request=LegacyCachedIntent(runtime,source.doctype,source.name,intent=intent)
+    else:
+        request=CollectionIntent(runtime,source.doctype,source.name,intent=intent,expected_issuance_id=expected_issuance_id)
+    if request.blocked:
+        result=request.result()
+        if historical and result['status']=='REVIEW':
+            from .legacy_projection import CACHED_REVIEW
+            result=dict(result,message=translate(CACHED_REVIEW))
+        return result
     return arm_collection_request(request,runtime=runtime,translate=translate,cache=cache,key=key)
 
 

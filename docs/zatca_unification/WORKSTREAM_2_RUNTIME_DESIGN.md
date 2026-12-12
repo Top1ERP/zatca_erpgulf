@@ -1,12 +1,21 @@
 # Native dispatch integration design — workstream2, active
 
+Durable historical cache requests2026-12-12 now bind the exact Source-authorized
+publication and original registration independently of current issuer routing.
+They share the existing outbox/worker, support queue rediscovery with rollout
+off for authenticated local-only kinds, and complete stopped bookkeeping plus
+resolution in one owned transaction. No new native original, schema, counter or
+transport is introduced. Full fleet/in-flight/drain and independent historical
+receipt scope remains open: [LEGACY_CACHED_REQUEST.md](LEGACY_CACHED_REQUEST.md).
+
 Ordinary historical reuse2026-12-12 adopts the common generated and attached-XML
 facades before issuer fallback, under current Source WRITE and independent
 reviewed copy/receipt admission. Operator and ordinary projection share one
 implementation; valid held history cannot enter a signer. A registered ordinary
 collection worker must retain its current claim and full fiscal binding. No
-legacy UUID is aliased as a native issuance. Routing-independent cache-command
-admission/stopped-result parity and full runtime/fleet/receipt scope remain open:
+legacy UUID is aliased as a native issuance. The subsequent typed cache-request
+bundle above closes routing-independent admission/stopped-result parity. Full
+runtime/fleet/receipt scope remains open:
 [HISTORICAL_RUNTIME_REUSE.md](HISTORICAL_RUNTIME_REUSE.md).
 
 Committed legacy recovery2026-12-12 adopts the existing borrowed parent outbox,
@@ -596,7 +605,10 @@ UUID/POS metadata/ICV guards, the final HTTP fence and its Compliance caller.
    initial Final-CSID outcome must bind a genuinely new server-owned onboarding
    intent; missing history/token/PIH is insufficient. Existing installations need
    explicit reviewed continuity using the last **generated** document. Renewal
-   preserves the opaque chain; automatic credential staging remains deferred1.
+   preserves stable EGS identity and the old ledger, with a separate admitted
+   new-CSID epoch starting ICV1. Reimport of the same certificate cannot reset
+   its existing epoch. The later explicit staging/activation implementation is
+   documented in [NATIVE_RENEWAL_ACTIVATION.md](NATIVE_RENEWAL_ACTIVATION.md).
    The owned legacy-review staging service below now retains exact reviewed
    positive-counter anchors, including explicit rereview without destroying the
    older evidence. It creates inactive candidates only. The initial owned CSR

@@ -2,6 +2,7 @@
 
 import inspect
 import os
+from contextlib import contextmanager
 from unittest.mock import Mock
 from uuid import uuid4
 
@@ -150,9 +151,10 @@ def test_attached_xml_mismatch_cannot_borrow_a_cached_acceptance(cached,fault):
     assert t.database.commits==commits
 
 
-@pytest.fixture
-def collected(cached,monkeypatch):
-    t=cached;t.runtime.enqueue=Mock()
+@contextmanager
+def collection_parent(t,monkeypatch):
+    """One borrowed callback harness for accepted and held historical cases."""
+    t.runtime.enqueue=Mock()
     for event in CALLBACKS:setattr(t.database,event,Callbacks())
     commit,rollback=t.database.commit,t.database.rollback
     def parent_commit():
@@ -177,6 +179,12 @@ def collected(cached,monkeypatch):
     yield t
     rollback()
     for event in CALLBACKS:getattr(t.database,event).reset()
+
+
+@pytest.fixture
+def collected(cached,monkeypatch):
+    with collection_parent(cached,monkeypatch) as t:
+        yield t
 
 
 @pytest.mark.parametrize('replay',[(kind,index,source,'invoice-template-15','SAR',False,IDENTITY)

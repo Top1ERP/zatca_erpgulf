@@ -31,14 +31,24 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Durable historical cache requests2026-12-12 now adopt the same outbox and fixed
+worker with distinct manual/scheduled origins, exact reviewed publication and
+retained registration binding, without current issuer routing or a fake native
+original. Borrowed registration is read-only until parent finalization. Queue
+loss remains recoverable with rollout off; no HTTP command gains that exception.
+Stopped local completion stages the two bookkeeping outputs and authenticated
+resolution atomically. Explicit retirement preserves historical receipts and
+revokes resumed workers. Full fleet/runtime/independent receipt scope remains:
+[LEGACY_CACHED_REQUEST.md](LEGACY_CACHED_REQUEST.md).
+
 Ordinary historical reuse2026-12-12 now recognizes reviewed Source-authorized
 acceptance before current issuer fallback in generated Sales/POS and all eight
 attached-XML entries. It shares exact-receipt projection with the explicit
 operator action, returns a distinct legacy origin without fake native issuance
 IDs and holds unaccepted history without generating/sending. Existing registered
 collection workers recheck current claim and fiscal binding before projection.
-Routing-independent cache-command admission/stopped-result lifecycle and full
-fleet/runtime/historical-receipt scope remain open:
+The following typed cache-request bundle closes the earlier routing-independent
+admission/stopped-result gap. Full fleet/runtime/historical-receipt scope remains:
 [HISTORICAL_RUNTIME_REUSE.md](HISTORICAL_RUNTIME_REUSE.md).
 
 Committed legacy recovery2026-12-12 now adopts the existing outbox/fixed worker

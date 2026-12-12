@@ -1,5 +1,10 @@
 # Historical acceptance in ordinary runtime consumers — 2026-12-12
 
+Follow-up: routing-independent parent admission, queue recovery and atomic
+stopped-result completion are now implemented by the distinct local-only
+[historical cache-request lifecycle](LEGACY_CACHED_REQUEST.md). The generic
+collection limitation described below records the earlier bundle's scope.
+
 Workstream2 remains active. Ordinary Sales/POS generated entries and all eight
 attached-XML API/wrapper entries now recognize a managed, reviewed historical
 original before falling back to current issuer routing. A verified saved

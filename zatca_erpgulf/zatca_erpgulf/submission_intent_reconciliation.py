@@ -1,8 +1,9 @@
 """Complete a stopped handoff from canonical saved custody, never by resending.
 
-Only the request state/audit capsule may change. The same retained reader verifies
-current source/version/projection and exact accepted receipts; this module does
-not copy receipt interpretation, sign, repair source fields, queue or transport.
+The same retained readers verify current source/version and exact receipts.
+Native completion changes only the request audit. Typed historical-cache
+completion may also stage its two accepted bookkeeping outputs atomically with
+that audit. Neither path signs, regenerates, queues or transports an invoice.
 """
 
 import hashlib
@@ -15,7 +16,7 @@ from .native_dispatch import read_retained_in_transaction,assess_retained_in_tra
 from .dispatch_store import DispatchStore
 from .native_provider import _permitted
 from .submission_intent import (
-    TABLE,SubmissionIntentError,RECONCILIATION_BODY,open_intent,open_reconciliation,fiscal_sha,validate_header,LEGACY_RECOVERY_KINDS,
+    TABLE,SubmissionIntentError,RECONCILIATION_BODY,open_intent,open_reconciliation,fiscal_sha,validate_header,LEGACY_RECOVERY_KINDS,LEGACY_CACHE_KINDS,
 )
 from .worker_transaction import owned_worker_transaction
 
@@ -51,6 +52,9 @@ def reconcile_saved_result(record_id,expected_state,expected_fence,*,runtime):
             raise IntentReconciliationError('intent_reconciliation_claim_changed')
         if expected_state=='RUNNING' and expected_fence is None:
             raise IntentReconciliationError('intent_reconciliation_missing_fence')
+        if header.get('request_kind') in LEGACY_CACHE_KINDS:
+            from .legacy_cached_request import reconcile_cached_result
+            return reconcile_cached_result(owner,row,header,runtime=runtime)
         if header.get('request_kind') in LEGACY_RECOVERY_KINDS:
             from .legacy_recovery_command import reconcile_command_result
             return reconcile_command_result(owner,row,header,runtime=runtime)

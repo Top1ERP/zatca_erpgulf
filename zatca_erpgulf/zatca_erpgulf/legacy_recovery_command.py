@@ -22,7 +22,7 @@ from .legacy_recovery_codec import stamp
 from .legacy_recovery_store import LegacyRecoveryStore, MATCHED, RETRYABLE
 from .operation_messages import mute_operation_messages
 from .submission_intent import (TABLE, LEGACY_RECOVERY_KINDS, SubmissionIntentError,
-    open_intent, fiscal_sha, validate_header, require_bound_source)
+    open_intent, fiscal_sha, validate_header, require_bound_source, LEGACY_CACHE_KINDS)
 from .worker_transaction import owned_worker_transaction
 
 
@@ -31,6 +31,7 @@ REGISTERED = 'An explicit legacy recovery request was registered for the backgro
 RECORDED = 'The exact saved legacy response was verified and the stopped request was completed locally. ZATCA acceptance is not confirmed. Nothing was sent.'
 FLAG = '_zatca_legacy_recovery_requests'
 RESOLUTION_BODY = b'zatca-legacy-command-resolution/v1'
+CACHE_RESOLUTION_BODY = b'zatca-legacy-cache-resolution/v1'
 
 
 class LegacyRecoveryCommandError(RuntimeError):
@@ -231,7 +232,16 @@ def require_unstarted_command(owner, header, *, runtime):
         raise SubmissionIntentError('legacy_command_attempt_already_reserved')
 
 
+def _resolution_profile(header):
+    if header.get('request_kind') in LEGACY_CACHE_KINDS:
+        return 'legacy-cache-resolution',CACHE_RESOLUTION_BODY,'legacy_cached_acceptance_reconciled'
+    if header.get('request_kind') in LEGACY_RECOVERY_KINDS:
+        return 'legacy-command-resolution',RESOLUTION_BODY,'legacy_saved_response_reconciled'
+    raise SubmissionIntentError('legacy_resolution_origin')
+
+
 def open_command_resolution(owner,row,header):
+    domain,body,reason=_resolution_profile(header)
     fields = {'record_id','intent_sha256','resolved_by','resolved_at_utc','prior_state','prior_fence',
         'reason','delivery_review','attempt_id','outcome','original_xml_sha256','accepted'}
     if any(type(row.get(field)) is not str or not 0 < len(row[field]) <= 8192
@@ -242,9 +252,10 @@ def open_command_resolution(owner,row,header):
             or proof['intent_sha256'] != sha(validate_header(header)) or proof['prior_state'] not in ('RUNNING','REVIEW')
             or proof['prior_fence'] != row['fence_token'] or row['active_key'] is not None
             or proof['delivery_review'] != header['legacy_delivery_review_id']
-            or proof['reason'] != 'legacy_saved_response_reconciled' or type(proof['accepted']) is not bool
+            or proof['reason'] != reason or type(proof['accepted']) is not bool
             or proof['outcome'] not in MATCHED | RETRYABLE | {'VALIDATION_REJECTED','CLEARANCE_DISABLED'}
-            or proof['accepted'] and proof['outcome'] not in MATCHED):
+            or proof['accepted'] and proof['outcome'] not in MATCHED
+            or header.get('request_kind') in LEGACY_CACHE_KINDS and proof['accepted'] is not True):
         raise SubmissionIntentError('legacy_command_resolution_binding')
     _identifier(proof['attempt_id']); _identifier(proof['delivery_review'])
     if proof['prior_state']=='RUNNING' or proof['prior_fence'] is not None:_identifier(proof['prior_fence'])
@@ -253,8 +264,7 @@ def open_command_resolution(owner,row,header):
     _fingerprint(proof['original_xml_sha256']); saved_form_name(proof['resolved_by'])
     if proof['resolved_by']=='Guest':raise SubmissionIntentError('legacy_command_resolution_actor')
     stamp(proof['resolved_at_utc'])
-    if owner.cipher.open(header['record_id'],'legacy-command-resolution',encode_record_header(proof),
-            row['resolution_ciphertext']) != RESOLUTION_BODY:
+    if owner.cipher.open(header['record_id'],domain,encode_record_header(proof),row['resolution_ciphertext']) != body:
         raise SubmissionIntentError('legacy_command_resolution_integrity')
     return proof
 
@@ -273,18 +283,25 @@ def reconcile_command_result(owner,row,header,*,runtime):
         if any(previous[key] != value for key,value in evidence.items()):
             raise SubmissionIntentError('legacy_command_resolution_evidence_changed')
         return response
+    return complete_legacy_resolution(owner,row,header,evidence,runtime=runtime)
+
+
+def complete_legacy_resolution(owner,row,header,evidence,*,runtime):
+    """Shared local capsule write after each typed caller verifies its evidence."""
+    domain,body,reason=_resolution_profile(header)
     current,current_header = open_intent(owner,header['record_id'],lock=True)
     if current_header != header or (current['state'],current['fence_token']) != (row['state'],row['fence_token']):
         raise SubmissionIntentError('legacy_command_resolution_claim_changed')
     clock = owner.utc_now()
     proof = dict(record_id=header['record_id'],intent_sha256=sha(validate_header(header)),resolved_by=owner.actor,
         resolved_at_utc=clock.strftime('%Y-%m-%dT%H:%M:%S.%f'),prior_state=row['state'],prior_fence=row['fence_token'],
-        reason='legacy_saved_response_reconciled',**evidence)
+        reason=reason,**evidence)
     encoded = encode_record_header(proof)
-    cipher = owner.cipher.seal(header['record_id'],'legacy-command-resolution',encoded,RESOLUTION_BODY)
+    cipher = owner.cipher.seal(header['record_id'],domain,encoded,body)
     owner.database.sql('UPDATE '+TABLE+' SET state=%s,active_key=NULL,result_code=%s,resolution_header=%s,'
         'resolution_ciphertext=%s,modified=%s,finished_at_utc=%s,modified_by=%s,state_version=state_version+1 '
-        'WHERE name=%s AND state=%s AND fence_token <=> %s',('COMPLETE','legacy_response_reconciled',
+        'WHERE name=%s AND state=%s AND fence_token <=> %s',('COMPLETE',
+            'legacy_cache_reconciled' if header.get('request_kind') in LEGACY_CACHE_KINDS else 'legacy_response_reconciled',
             encoded.decode(),cipher,clock,clock,owner.actor,header['record_id'],row['state'],row['fence_token']))
     if owner.database.sql('SELECT ROW_COUNT() AS affected',as_dict=True)[0]['affected'] != 1:
         raise SubmissionIntentError('legacy_command_resolution_update_changed')
@@ -292,7 +309,7 @@ def reconcile_command_result(owner,row,header,*,runtime):
     if confirmed['state'] != 'COMPLETE' or _header != header:
         raise SubmissionIntentError('legacy_command_resolution_readback')
     owner.commit()
-    return response
+    return dict(status='COMPLETE',intent_id=header['record_id'],operation_status='RECORDED',reused=False,**evidence)
 
 
 @frappe.whitelist(methods=['POST'])

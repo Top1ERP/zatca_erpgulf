@@ -2,6 +2,64 @@
 
 ## Current: workstream2 in progress
 
+Reviewed historical acceptance now has a routing-independent durable local
+request through the existing outbox/fixed worker. Distinct manual/scheduled
+origins bind the original actor, full fiscal Source profile, actual retained
+registration, delivery review and exact publication version, without a fake
+native original or current key/owner/rollout dependency. Borrowed registration
+reads only; before-commit repeats policy/receipt/ACL/profile checks. An indexed
+bounded census coalesces exact unstarted approval and holds other open work.
+Current disabled/Phase1 policy skips before requiring a Phase2 fiscal profile.
+Unaccepted/unreviewed history returns one translated hold and no request.
+
+Current-claim worker execution shares the real accepted reader and fixed
+two-field bookkeeping writer. Lost cache queue registration remains discoverable
+with rollout off; native generation/HTTP recovery commands are excluded. An
+empty queue on a migrated Phase1 site needs no native namespace. Stopped local
+completion authenticates the exact review/profile/receipt and stages bookkeeping
+and a distinct resolution capsule in one commit; failures roll both back.
+COMMIT_UNKNOWN is never assumed rollback or retried. Lost successful commit ACK
+is confirmed by exact no-op replay. Explicit retirement preserves historical
+receipts, permits reapproval after drift and revokes resumed old workers:
+[LEGACY_CACHED_REQUEST.md](LEGACY_CACHED_REQUEST.md).
+
+Final eight-suite local selection:246 passed in0.90s. Seven-suite fixture-owned
+SQL regression selection:305 passed in291.86s, including55 new cache cases. That
+selection preceded the final Phase1 fiscal-profile/empty-native-storage guards;
+the final affected55-case SQL selection passed in77.99s on the final source.
+Final fixed81 issuer-binding profile:20,751 passed in124.15s after both guards.
+No executable change followed those final affected/local/reference qualifications.
+These are overlapping scopes, not360 distinct cases. Manifest289 local/129
+private/81 fixed is not a full-manifest run. Earlier245 local,41/48 and53/54
+focused private passes are not additional final evidence. Logs:
+`/tmp/zatca-axis2-legacy-cache-local-final.log`,
+`/tmp/zatca-axis2-legacy-cache-private-final.log`,
+`/tmp/zatca-axis2-legacy-cache-private-final-affected.log`.
+Reference log: `/tmp/zatca-axis2-legacy-cache-contract81-final.log`.
+
+Initial failures exposed unqualified fixture table-wide assertions (the private
+tables accumulate multiple Sources), incomplete permission-engine mock signatures
+and a test incorrectly inferring rollback from a commit exception. Assertions
+now select their Source; mocks expose the supported keyword explicitly; separate
+tests model unknown commit/server rollback and lost successful ACK. The synthetic
+Company policy field lives on its fixture prototype, not a physical column.
+No production permission/storage/receipt/commit-uncertainty check was relaxed.
+
+The user's new-CSID ICV1 question was reverified against the two published
+developer-community clarifications2026-12-12. Existing separate new-CSID epochs
+and retained old ledgers remain; reimport of the same certificate cannot reset
+its sequence. No counter/activation or financial/QR/XML/signing logic changed.
+Original financial24091/117/32 remains unchanged. Live witness stays
+HEAD56e27b97dd5b309205a09bfb2b05268e02632f12, only the prior tooltip change
+hash9dd987bdbfab9901cb24bff311af4822dfe4df85, and customer-address
+SHA256d4360df7195ac4e3e63d74f005c000a3adadaa55caa7681cd1de1b058d4f7f01.
+No live source/site/database/schema/config/service or authority endpoint changed.
+Complete direct-adapter/fleet/in-flight/drain integration and independent old
+receipt provenance remain open; installed ERP/SDK/fictional-company acceptance
+is separately gated. Workstream2 is not closed; workstream3 is not announced.
+
+## Earlier ordinary historical runtime qualification
+
 Ordinary historical acceptance now joins the actual generated Sales/POS and all
 eight attached-XML API/wrapper entries before current issuer fallback. The
 Source-authorized reviewed copy and closed receipt history can return cached

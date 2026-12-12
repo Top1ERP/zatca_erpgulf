@@ -30,6 +30,13 @@ Post-transition reader qualification uses a documented fixture-only delivery
 substitute; the real unresolved-legacy delivery gate remains intact:
 [LEGACY_RENEWAL_READERS.md](LEGACY_RENEWAL_READERS.md).
 
+Public-source recheck2026-12-12, following the user's renewed question: the same
+developer reply and the2025-03-13 per-CSID sequence clarification remain available
+and explicitly support ICV1 on the new CSID. This confirms the existing separate
+epoch policy, not a reset of an existing certificate's ledger. Merely importing
+the same certificate again is not new-CSID issuance. No installed counter or
+credential was changed, and no authority API was called for this verification.
+
 ## Primary developer evidence
 
 - [ZATCA Detailed Technical Guidelines, section3.2.2 and3.3.5](https://zatca.gov.sa/en/E-Invoicing/Introduction/Guidelines/Documents/E-invoicing-Detailed-Technical-Guideline.pdf)

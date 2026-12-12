@@ -34,15 +34,19 @@ CORRECTION_FIELDS = ('rejected_attempt_id','rejected_fence_token')
 LEGACY_CORRECTION_FIELDS = (*CORRECTION_FIELDS, 'legacy_delivery_review_id')
 LEGACY_RECOVERY_KINDS = {'legacy-recovery-v1':'initial', 'legacy-retry-v1':'retry', 'legacy-fallback-v1':'fallback'}
 LEGACY_RECOVERY_FIELDS = ('legacy_delivery_review_id',)
+LEGACY_CACHE_KINDS = {'legacy-cache-manual-v1':'manual', 'legacy-cache-scheduled-v1':'scheduled'}
+LEGACY_CACHE_FIELDS = ('legacy_delivery_review_id','legacy_publication_id')
 ATTEMPT_KINDS = {'retry-v1':('retry',RETRY_FIELDS),'correction-v1':('correction',CORRECTION_FIELDS),
     'legacy-correction-v1':('correction',LEGACY_CORRECTION_FIELDS),
     **{kind:('recovery',LEGACY_RECOVERY_FIELDS+(() if mode=='initial' else RETRY_FIELDS))
-       for kind,mode in LEGACY_RECOVERY_KINDS.items()}}
+       for kind,mode in LEGACY_RECOVERY_KINDS.items()},
+    **{kind:(operation,LEGACY_CACHE_FIELDS) for kind,operation in LEGACY_CACHE_KINDS.items()}}
 COLLECTION_BODY = b'zatca-submitted-collection/v1'
 RETRY_BODY = b'zatca-explicit-exact-retry/v1'
 CORRECTION_BODY = b'zatca-explicit-corrected-preparation/v1'
 LEGACY_CORRECTION_BODY = b'zatca-explicit-legacy-corrected-preparation/v1'
 LEGACY_RECOVERY_BODY = b'zatca-explicit-legacy-recovery/v1'
+LEGACY_CACHE_BODY = b'zatca-reviewed-legacy-cache/v1'
 STAGE_BODY = b'zatca-unfinalized-source-request/v1'
 STAGE_FIELDS = ('record_id','source_key','source_doctype','source_name','actor',
     'intent','created_at_utc','request_kind')
@@ -90,7 +94,8 @@ def validate_header(header):
             set(FIELDS+COLLECTION_FIELDS+RETRY_FIELDS),set(FIELDS+COLLECTION_FIELDS+CORRECTION_FIELDS),
             set(FIELDS+COLLECTION_FIELDS+LEGACY_CORRECTION_FIELDS),
             set(FIELDS+COLLECTION_FIELDS+LEGACY_RECOVERY_FIELDS),
-            set(FIELDS+COLLECTION_FIELDS+LEGACY_RECOVERY_FIELDS+RETRY_FIELDS)):
+            set(FIELDS+COLLECTION_FIELDS+LEGACY_RECOVERY_FIELDS+RETRY_FIELDS),
+            set(FIELDS+COLLECTION_FIELDS+LEGACY_CACHE_FIELDS)):
         raise SubmissionIntentError('submission_intent_header')
     _identifier(header['record_id']);_identifier(header['chain'])
     for key in ('company','actor'):saved_form_name(header[key])
@@ -115,7 +120,8 @@ def validate_header(header):
             _identifier(header['expected_issuance_id'])
         if header['active_key']!=collection_active_key(header):
             raise SubmissionIntentError('submission_intent_active_binding')
-        legacy = header['request_kind'] == 'legacy-correction-v1' or header['request_kind'] in LEGACY_RECOVERY_KINDS
+        legacy = (header['request_kind'] == 'legacy-correction-v1' or header['request_kind'] in LEGACY_RECOVERY_KINDS
+            or header['request_kind'] in LEGACY_CACHE_KINDS)
         if legacy and header['expected_issuance_id'] is not None:
             raise SubmissionIntentError('submission_intent_legacy_origin')
         if not legacy and header['intent'] in ('recovery','retry','correction') and header['expected_issuance_id'] is None:
@@ -149,6 +155,7 @@ def collection_active_key(header):
 
 
 def envelope_kind(header):
+    if header.get('request_kind') in LEGACY_CACHE_KINDS:return 'legacy-cache-intent'
     if header.get('request_kind') in LEGACY_RECOVERY_KINDS:return 'legacy-recovery-intent'
     if header.get('request_kind')=='submit-stage-v1':return 'submission-stage'
     if header.get('request_kind')=='retry-v1':return 'retry-intent'
@@ -158,6 +165,7 @@ def envelope_kind(header):
 
 
 def envelope_body(header):
+    if header.get('request_kind') in LEGACY_CACHE_KINDS:return LEGACY_CACHE_BODY
     if header.get('request_kind') in LEGACY_RECOVERY_KINDS:return LEGACY_RECOVERY_BODY
     if header.get('request_kind')=='submit-stage-v1':return STAGE_BODY
     if header.get('request_kind')=='correction-v1':return CORRECTION_BODY
@@ -268,7 +276,7 @@ def open_retirement(owner,row,header):
 
 def open_reconciliation(owner,row,header):
     """Authenticate the operator audit capsule; fresh receipt reads stay separate."""
-    if header.get('request_kind') in LEGACY_RECOVERY_KINDS:
+    if header.get('request_kind') in LEGACY_RECOVERY_KINDS or header.get('request_kind') in LEGACY_CACHE_KINDS:
         from .legacy_recovery_command import open_command_resolution
         return open_command_resolution(owner,row,header)
     for field in RESOLUTION_FIELDS:

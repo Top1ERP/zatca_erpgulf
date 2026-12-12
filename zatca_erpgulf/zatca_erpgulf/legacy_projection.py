@@ -7,6 +7,7 @@ transport, invoice save hook, QR, File, financial value or counter is touched.
 """
 
 import re
+from dataclasses import dataclass, field
 
 import frappe
 from frappe import _
@@ -32,6 +33,20 @@ class LegacyProjectionError(RuntimeError):
     def __init__(self, code, message=REVIEW):
         self.code = code
         super().__init__(message)
+
+
+@dataclass(frozen=True,repr=False)
+class AcceptedLegacyEvidence:
+    source: object = field(repr=False)
+    original: object = field(repr=False)
+    publication: object = field(repr=False)
+    attempt_id: str
+    outcome: str
+    status: str
+    response_text: str = field(repr=False)
+
+    def __reduce_ex__(self,protocol):
+        raise TypeError('legacy_accepted_evidence_not_serializable')
 
 
 def reconcile_legacy_acceptance(record_id, attempt_id, fence_token, *, runtime):
@@ -63,8 +78,8 @@ def reconcile_legacy_acceptance(record_id, attempt_id, fence_token, *, runtime):
         return project_loaded_acceptance(owner,loaded,runtime=runtime,expected_attempt=attempt_id,expected_fence=fence_token)
 
 
-def project_loaded_acceptance(owner, loaded, *, runtime, expected_attempt=None, expected_fence=None):
-    """One Source-authorized accepted-copy projection for both consumers.
+def inspect_loaded_acceptance(owner, loaded, *, runtime, expected_attempt=None, expected_fence=None):
+    """Read exact Source-authorized acceptance without writing or committing.
 
     The explicit operator API separately checks Manager/Review access. An
     ordinary cached operation uses the independent Source-authorized print
@@ -94,18 +109,31 @@ def project_loaded_acceptance(owner, loaded, *, runtime, expected_attempt=None, 
     if saved_request != request or receipt != last['receipt'] or type(body) is not bytes:
         raise DispatchStoreError('legacy_projection_receipt_changed')
     text = body.decode('utf-8')
-    result = dict(record_id=original['record_id'], attempt_id=attempt_id, status=status, accepted=True,
-        publication_id=publication['record_id'], outcome=last['outcome'], updated=False)
-    if not write_accepted_bookkeeping(owner, source, status, text,
+    return AcceptedLegacyEvidence(source,original,publication,attempt_id,last['outcome'],status,text)
+
+
+def stage_loaded_acceptance(owner, loaded, *, runtime, expected_attempt=None, expected_fence=None):
+    """Stage only two bookkeeping outputs; caller owns commit and rollback."""
+    evidence=inspect_loaded_acceptance(owner,loaded,runtime=runtime,expected_attempt=expected_attempt,expected_fence=expected_fence)
+    source,original,publication=evidence.source,evidence.original,evidence.publication
+    result = dict(record_id=original['record_id'], attempt_id=evidence.attempt_id, status=evidence.status, accepted=True,
+        publication_id=publication['record_id'], outcome=evidence.outcome, updated=False)
+    if not write_accepted_bookkeeping(owner, source, evidence.status, evidence.response_text,
             invoice_uuid=original['invoice_uuid'], icv=original['icv'], source_unit=original['source_unit']):
         return result
     refreshed = _saved(runtime, source.doctype, source.name, owner.actor, write=True)
     _source_binding(refreshed, original)
     if (_source_sha(refreshed) != publication['source_sha256']
-            or refreshed.get('custom_zatca_status') != status or refreshed.get('custom_zatca_full_response') != text):
+            or refreshed.get('custom_zatca_status') != evidence.status or refreshed.get('custom_zatca_full_response') != evidence.response_text):
         raise DispatchStoreError('legacy_projection_readback')
-    owner.commit()
     return dict(result, updated=True)
+
+
+def project_loaded_acceptance(owner, loaded, *, runtime, expected_attempt=None, expected_fence=None):
+    """Owned projection; parent registration uses the read-only inspector."""
+    result=stage_loaded_acceptance(owner,loaded,runtime=runtime,expected_attempt=expected_attempt,expected_fence=expected_fence)
+    if result['updated']:owner.commit()
+    return result
 
 
 def maybe_reuse_reviewed_legacy(doctype, invoice_name, *, runtime, translate, admit_original=None):
@@ -132,10 +160,18 @@ def maybe_reuse_reviewed_legacy(doctype, invoice_name, *, runtime, translate, ad
             raise
         if loaded is None: return None
         source,_store,_row,retained,publication,xml = loaded
-        from .submission_intent import CURRENT, require_bound_source, _chain
+        from .submission_intent import CURRENT, LEGACY_CACHE_KINDS, require_bound_source, _chain
         if CURRENT.get() is not None:
-            company = _saved(runtime,'Company',source.company,owner.actor)
-            require_bound_source(runtime,source,_chain(runtime,source,company),owner=owner)
+            header=CURRENT.get().header
+            if header.get('request_kind') in LEGACY_CACHE_KINDS:
+                if (header['legacy_delivery_review_id'],header['legacy_publication_id']) != (
+                        retained.header['record_id'],publication['record_id']):
+                    raise DispatchStoreError('legacy_cache_review_changed')
+                chain=retained.header['review_id']
+            else:
+                company = _saved(runtime,'Company',source.company,owner.actor)
+                chain=_chain(runtime,source,company)
+            require_bound_source(runtime,source,chain,owner=owner)
         if admit_original is not None: admit_original(source,dict(retained.header),xml)
         try:
             projected = project_loaded_acceptance(owner,loaded,runtime=runtime)

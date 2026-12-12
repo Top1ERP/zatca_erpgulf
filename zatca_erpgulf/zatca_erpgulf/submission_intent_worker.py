@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from uuid import uuid4
 
 from .submission_intent import (
-    TABLE,METHOD,SubmissionIntentError,open_intent,execution_context,require_bound_source,_chain,LEGACY_RECOVERY_KINDS,
+    TABLE,METHOD,SubmissionIntentError,open_intent,execution_context,require_bound_source,_chain,LEGACY_RECOVERY_KINDS,LEGACY_CACHE_KINDS,
 )
 from .worker_transaction import owned_worker_transaction,current_database
 
@@ -72,6 +72,9 @@ def _process(runtime,translate,header,build,fence):
     source=runtime.get_doc(header['source_doctype'],header['source_name'])
     company=runtime.get_doc('Company',source.company)
     with execution_context(runtime,header,fence):
+        if header.get('request_kind') in LEGACY_CACHE_KINDS:
+            from .legacy_cached_request import run_cached_command
+            return run_cached_command(header,runtime=runtime,translate=translate)
         require_bound_source(runtime,source,_chain(runtime,source,company))
         if header.get('request_kind') in LEGACY_RECOVERY_KINDS:
             from .legacy_recovery_command import run_legacy_recovery_command
@@ -170,16 +173,35 @@ def rediscover_ready_intents(*,runtime):
     No caller-configured method, site, source, credentials or actor is accepted.
     """
     from .native_onboarding import native_mode_enabled
-    if not native_mode_enabled(runtime):return 0
+    cached_only=not native_mode_enabled(runtime)
+    if cached_only:
+        from .legacy_projection import available
+        if not available(runtime):return 0
+        # A migrated Phase1 site may have all metadata but no native storage
+        # namespace. An empty local-only queue must not initialize or require
+        # that storage. This untrusted existence hint grants no execution; any
+        # candidate is authenticated again in the clean owned scope below.
+        pending=current_database(runtime).sql('SELECT name FROM '+TABLE+' WHERE state IN (%s,%s) '
+            'AND legacy_delivery_review_id IS NOT NULL AND operation IN (%s,%s) LIMIT 1',
+            ('READY','WAITING','manual','scheduled'),as_dict=True)
+        if not pending:return 0
     with owned_worker_transaction(runtime) as owner:
         if 'System Manager' not in runtime.get_roles(owner.actor):
             raise SubmissionIntentError('submission_intent_recovery_access')
-        rows=owner.database.sql('SELECT record_id FROM '+TABLE+' WHERE state IN (%s,%s) '
-            'ORDER BY modified,name LIMIT 100 LOCK IN SHARE MODE NOWAIT',('READY','WAITING'),as_dict=True)
+        # A reviewed cache request is local-only and remains recoverable after
+        # native rollout is switched off. Indexed hints narrow discovery; only
+        # its authenticated kind grants that exception. No native/recovery HTTP
+        # command is queued with rollout disabled.
+        cached_filter='AND legacy_delivery_review_id IS NOT NULL AND operation IN (%s,%s) ' if cached_only else ''
+        values=('READY','WAITING')+(('manual','scheduled') if cached_only else ())
+        rows=owner.database.sql('SELECT record_id FROM '+TABLE+' WHERE state IN (%s,%s) '+cached_filter+
+            'ORDER BY modified,name LIMIT 100 LOCK IN SHARE MODE NOWAIT',values,as_dict=True)
         headers=[]
         disabled=[]
         for row in rows:
             record,header=open_intent(owner,row['record_id'],lock=True)
+            if cached_only and header.get('request_kind') not in LEGACY_CACHE_KINDS:
+                raise SubmissionIntentError('submission_intent_cache_discovery_origin')
             if record['state'] in ('READY','WAITING'):
                 if _enabled(owner,header['actor']):
                     headers.append(header)
