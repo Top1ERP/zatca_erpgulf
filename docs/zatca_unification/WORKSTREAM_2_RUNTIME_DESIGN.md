@@ -1,5 +1,14 @@
 # Native dispatch integration design — workstream2, active
 
+Ordinary historical reuse2026-12-12 adopts the common generated and attached-XML
+facades before issuer fallback, under current Source WRITE and independent
+reviewed copy/receipt admission. Operator and ordinary projection share one
+implementation; valid held history cannot enter a signer. A registered ordinary
+collection worker must retain its current claim and full fiscal binding. No
+legacy UUID is aliased as a native issuance. Routing-independent cache-command
+admission/stopped-result parity and full runtime/fleet/receipt scope remain open:
+[HISTORICAL_RUNTIME_REUSE.md](HISTORICAL_RUNTIME_REUSE.md).
+
 Committed legacy recovery2026-12-12 adopts the existing borrowed parent outbox,
 fixed actor-preserving worker and actual exact-request engine. Separate immutable
 initial/retry/303 origins and header-bound attempt reasons preserve old codecs.

@@ -116,6 +116,12 @@ def _run(doctype,invoice_name,*,runtime,translate,build,intent,source,expected_i
         raise NativeProviderError('native_provider_source_identity')
     if active_preparation(runtime) is not None:
         return None  # The fixed generator now runs inside its owned preparation.
+    if expected_issuance_id is None and intent in ('entry','manual','scheduled','submit'):
+        if retry_attempt_id is not None or retry_fence_token is not None:
+            raise NativeProviderError('native_explicit_retry_operation')
+        from .legacy_projection import maybe_reuse_reviewed_legacy
+        historical=maybe_reuse_reviewed_legacy(doctype,invoice_name,runtime=runtime,translate=translate)
+        if historical is not None: return historical
     selection=_selection(runtime,doctype,invoice_name,source)
     if selection is None:
         return None

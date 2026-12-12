@@ -116,6 +116,19 @@ def maybe_process_native_existing_xml(doctype, invoice_name, path, *, runtime, t
             context = _context(runtime)
             if source is not None and (source.get('doctype'), source.get('name')) != (doctype, invoice_name):
                 raise NativeProviderError('native_existing_xml_source_identity')
+            from .legacy_projection import maybe_reuse_reviewed_legacy
+            def admit_original(current, original, xml):
+                _require_context(runtime,context)
+                if require_issuing_unit and not current.get('custom_zatca_pos_name'):
+                    raise NativeProviderError('native_existing_xml_saved_device_required')
+                if supplied_identity is not None and supplied_identity != (original['invoice_uuid'],original['invoice_hash']):
+                    raise NativeProviderError('native_existing_xml_supplied_identity')
+                content=_attached_original(current,path,runtime=runtime,path_kind=path_kind,context=context)
+                if content != xml:
+                    raise NativeProviderError('native_existing_xml_original_mismatch')
+            historical=maybe_reuse_reviewed_legacy(doctype,invoice_name,runtime=runtime,translate=translate,
+                admit_original=admit_original)
+            if historical is not None: return historical
             selection = _selection(runtime, doctype, invoice_name, source)
             if selection is None:
                 return None

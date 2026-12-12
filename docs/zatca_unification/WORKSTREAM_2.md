@@ -31,6 +31,16 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Ordinary historical reuse2026-12-12 now recognizes reviewed Source-authorized
+acceptance before current issuer fallback in generated Sales/POS and all eight
+attached-XML entries. It shares exact-receipt projection with the explicit
+operator action, returns a distinct legacy origin without fake native issuance
+IDs and holds unaccepted history without generating/sending. Existing registered
+collection workers recheck current claim and fiscal binding before projection.
+Routing-independent cache-command admission/stopped-result lifecycle and full
+fleet/runtime/historical-receipt scope remain open:
+[HISTORICAL_RUNTIME_REUSE.md](HISTORICAL_RUNTIME_REUSE.md).
+
 Committed legacy recovery2026-12-12 now adopts the existing outbox/fixed worker
 through explicit initial/retry/303 saved-review actions, owned canonical financial
 comparison, full Source/actor/epoch binding and actual reservation/preflight

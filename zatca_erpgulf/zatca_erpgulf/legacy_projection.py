@@ -14,7 +14,7 @@ from frappe import _
 from .dispatch_record_codec import _identifier
 from .dispatch_store import DispatchStoreError
 from .legacy_delivery_review import LegacyDeliveryReviewStore, _require_manager
-from .legacy_publication import _load, _source_binding, _source_sha, _view
+from .legacy_publication import _load, _source_binding, _source_sha, _view, available, _managed
 from .native_projection import write_accepted_bookkeeping
 from .native_registration import _saved
 from .operation_messages import mute_operation_messages
@@ -23,6 +23,7 @@ from .worker_transaction import owned_worker_transaction
 
 REVIEW = 'The saved legacy acceptance could not be reconciled. Review the current invoice, publication review, exact saved response and permissions. No request was sent and no invoice counter was changed.'
 SAVED = 'The invoice status was reconciled with its exact saved acceptance response. No request was sent. The invoice amounts, XML, QR code and counter were preserved.'
+CACHED_REVIEW = 'This historical invoice needs its saved recovery, correction or publication review. No document was generated or sent. Use the explicit historical review actions before retrying.'
 
 
 class LegacyProjectionError(RuntimeError):
@@ -57,36 +58,96 @@ def reconcile_legacy_acceptance(record_id, attempt_id, fence_token, *, runtime):
         loaded = _load(source.doctype, source.name, runtime=runtime, owner=owner)
         if loaded is None:
             raise DispatchStoreError('legacy_projection_publication_required')
-        current, recovery, row, retained, publication, xml = loaded
-        if retained.header['record_id'] != record_id:
+        if loaded[3].header['record_id'] != record_id:
             raise DispatchStoreError('legacy_projection_review_changed')
-        history = recovery.source_history(row, retained, runtime=runtime)
-        if not history['attempts']:
-            raise DispatchStoreError('legacy_projection_acceptance_required')
-        last = history['attempts'][-1]
-        request = last['request']
-        if (request['record_id'], request['fence_token']) != (attempt_id, fence_token):
-            raise DispatchStoreError('legacy_projection_attempt_changed')
-        status, _kind, accepted, _content, _qr, _parties = _view(original, xml, history)
-        if not accepted or status not in ('REPORTED', 'CLEARED'):
-            raise DispatchStoreError('legacy_projection_acceptance_required')
-        # Open the same independently authenticated receipt again for its exact
-        # wire body. Never synthesize JSON from a parsed status or UI response.
-        saved_request, _row, receipt, body = recovery.open_attempt(attempt_id)
-        if saved_request != request or receipt != last['receipt'] or type(body) is not bytes:
-            raise DispatchStoreError('legacy_projection_receipt_changed')
-        text = body.decode('utf-8')
-        result = dict(record_id=record_id, attempt_id=attempt_id, status=status, accepted=True, updated=False)
-        if not write_accepted_bookkeeping(owner, current, status, text,
-                invoice_uuid=original['invoice_uuid'], icv=original['icv'], source_unit=original['source_unit']):
-            return result
-        refreshed = _saved(runtime, source.doctype, source.name, owner.actor, write=True)
-        _source_binding(refreshed, original)
-        if (_source_sha(refreshed) != publication['source_sha256']
-                or refreshed.get('custom_zatca_status') != status or refreshed.get('custom_zatca_full_response') != text):
-            raise DispatchStoreError('legacy_projection_readback')
-        owner.commit()
-        return dict(result, updated=True)
+        return project_loaded_acceptance(owner,loaded,runtime=runtime,expected_attempt=attempt_id,expected_fence=fence_token)
+
+
+def project_loaded_acceptance(owner, loaded, *, runtime, expected_attempt=None, expected_fence=None):
+    """One Source-authorized accepted-copy projection for both consumers.
+
+    The explicit operator API separately checks Manager/Review access. An
+    ordinary cached operation uses the independent Source-authorized print
+    copy, never private operator-record permissions or current signing keys.
+    """
+    current, recovery, row, retained, publication, xml = loaded
+    original = dict(retained.header)
+    source = _saved(runtime,current.doctype,current.name,owner.actor,write=True)
+    _source_binding(source,original)
+    if _source_sha(source) != publication['source_sha256']:
+        raise DispatchStoreError('legacy_projection_source_changed')
+    history = recovery.source_history(row, retained, runtime=runtime)
+    if not history['attempts']:
+        raise DispatchStoreError('legacy_projection_acceptance_required')
+    last = history['attempts'][-1]
+    request = last['request']
+    if ((expected_attempt is not None or expected_fence is not None)
+            and (request['record_id'], request['fence_token']) != (expected_attempt, expected_fence)):
+        raise DispatchStoreError('legacy_projection_attempt_changed')
+    attempt_id = request['record_id']
+    status, _kind, accepted, _content, _qr, _parties = _view(original, xml, history)
+    if not accepted or status not in ('REPORTED', 'CLEARED'):
+        raise DispatchStoreError('legacy_projection_acceptance_required')
+    # Open the same independently authenticated receipt again for its exact
+    # wire body. Never synthesize JSON from a parsed status or UI response.
+    saved_request, _row, receipt, body = recovery.open_attempt(attempt_id)
+    if saved_request != request or receipt != last['receipt'] or type(body) is not bytes:
+        raise DispatchStoreError('legacy_projection_receipt_changed')
+    text = body.decode('utf-8')
+    result = dict(record_id=original['record_id'], attempt_id=attempt_id, status=status, accepted=True,
+        publication_id=publication['record_id'], outcome=last['outcome'], updated=False)
+    if not write_accepted_bookkeeping(owner, source, status, text,
+            invoice_uuid=original['invoice_uuid'], icv=original['icv'], source_unit=original['source_unit']):
+        return result
+    refreshed = _saved(runtime, source.doctype, source.name, owner.actor, write=True)
+    _source_binding(refreshed, original)
+    if (_source_sha(refreshed) != publication['source_sha256']
+            or refreshed.get('custom_zatca_status') != status or refreshed.get('custom_zatca_full_response') != text):
+        raise DispatchStoreError('legacy_projection_readback')
+    owner.commit()
+    return dict(result, updated=True)
+
+
+def maybe_reuse_reviewed_legacy(doctype, invoice_name, *, runtime, translate, admit_original=None):
+    """Cached accepted operation only; a historical hold never selects a signer.
+
+    An attached-XML caller supplies its fixed server admission callback to check
+    its exact Source-bound attachment and optional supplied original identity.
+    No client callback, response, URL or approval flag reaches this service.
+    """
+    if not available(runtime) or not _managed(doctype,invoice_name,runtime=runtime): return None
+    def review(**identifiers):
+        return dict(status='REVIEW',accepted=False,source_doctype=doctype,source_name=invoice_name,
+            origin='RECONCILED_LEGACY',reused=True,message=translate(CACHED_REVIEW),**identifiers)
+    with owned_worker_transaction(runtime) as owner:
+        from .zatca_runtime import is_zatca_invoice_enabled, resolve_zatca_phase, PHASE_2_VALUE
+        saved=_saved(runtime,doctype,invoice_name,owner.actor,write=True)
+        company=_saved(runtime,'Company',saved.company,owner.actor)
+        if not is_zatca_invoice_enabled(company) or resolve_zatca_phase(company)!=PHASE_2_VALUE:
+            return dict(status='SKIPPED',accepted=False,reason='company_policy_changed')
+        try:
+            loaded = _load(doctype,invoice_name,runtime=runtime,owner=owner)
+        except DispatchStoreError as error:
+            if error.code == 'legacy_publication_review_required': return review()
+            raise
+        if loaded is None: return None
+        source,_store,_row,retained,publication,xml = loaded
+        from .submission_intent import CURRENT, require_bound_source, _chain
+        if CURRENT.get() is not None:
+            company = _saved(runtime,'Company',source.company,owner.actor)
+            require_bound_source(runtime,source,_chain(runtime,source,company),owner=owner)
+        if admit_original is not None: admit_original(source,dict(retained.header),xml)
+        try:
+            projected = project_loaded_acceptance(owner,loaded,runtime=runtime)
+        except DispatchStoreError as error:
+            if error.code in ('legacy_projection_acceptance_required','legacy_publication_response_review',
+                    'legacy_publication_standard_response_required'):
+                return review(legacy_delivery_review_id=retained.header['record_id'],publication_id=publication['record_id'])
+            raise
+        return dict(status='SUCCESS',accepted=True,source_doctype=doctype,source_name=invoice_name,
+            origin='RECONCILED_LEGACY',legacy_delivery_review_id=projected['record_id'],
+            publication_id=projected['publication_id'],attempt_id=projected['attempt_id'],
+            state=projected['status'],outcome=projected['outcome'],reused=True,source_projected=True)
 
 
 @frappe.whitelist(methods=['POST'])

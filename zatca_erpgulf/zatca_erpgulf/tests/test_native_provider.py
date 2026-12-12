@@ -21,6 +21,10 @@ CLASSIFIED_XML=(b'<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:I
 
 @pytest.fixture
 def entry(monkeypatch):
+    # This orchestration-only fixture supplies no SQL or historical store. Real
+    # classification/cached custody is covered by the private runtime suites.
+    from zatca_erpgulf.zatca_erpgulf import legacy_projection
+    monkeypatch.setattr(legacy_projection,'maybe_reuse_reviewed_legacy',Mock(return_value=None))
     source=Document(doctype='Sales Invoice',name='SYNTHETIC',company='COMPANY',customer='BUYER',docstatus=1)
     company=Document(doctype='Company',name='COMPANY',custom_zatca_native_chain=UNIT,
         custom_zatca_invoice_enabled=1,custom_phase_1_or_2='Phase-2',custom_send_invoice_to_zatca='Live')

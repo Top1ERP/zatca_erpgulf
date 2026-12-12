@@ -253,6 +253,7 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    "legacy_runtime_reuse_mariadb",
     "legacy_recovery_command_mariadb",
     "legacy_projection_mariadb",
     "legacy_publication_mariadb",

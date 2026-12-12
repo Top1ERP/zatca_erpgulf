@@ -2,6 +2,53 @@
 
 ## Current: workstream2 in progress
 
+Ordinary historical acceptance now joins the actual generated Sales/POS and all
+eight attached-XML API/wrapper entries before current issuer fallback. The
+Source-authorized reviewed copy and closed receipt history can return cached
+SUCCESS without signing, transport or a new native original; a held managed
+source returns REVIEW rather than entering a generator. The result has a
+distinct legacy origin and separate publication/review IDs, with no fake native
+issuance ID. Ordinary and operator paths share exact-receipt projection and the
+same two-field bookkeeping writer. Current Source WRITE/Company READ and strict
+attached-original/File READ/identity remain mandatory. Phase1/disabled submission
+skips. Current registered collection workers repeat claim/fiscal checks before
+projection; a revoked worker cannot update the Source:
+[HISTORICAL_RUNTIME_REUSE.md](HISTORICAL_RUNTIME_REUSE.md).
+
+Final four-suite local selection:116 passed in1.30s. Final six-suite fixture-
+owned SQL selection:277 passed in230.61s, including65 new runtime cases. Fixed81
+issuer-binding profile:20,751 passed in117.64s. Manifest288 local/128 private/81
+fixed was not run in full. Earlier58/65 focused SQL and116 local passes overlap
+final evidence. Initial24 local and455 reference failures exposed orchestration/
+legacy fixtures claiming historical publication metadata without its SQL store;
+their explicit absent-history models were completed. The actual SQL suites
+continue exercising real classification and custody. A synthetic POS translation
+binding and an identity-hold expectation were corrected; identity drift returns
+controlled REVIEW with no generation. No production gate or financial baseline
+was relaxed. Logs:
+`/tmp/zatca-axis2-legacy-runtime-reuse-local-final.log`,
+`/tmp/zatca-axis2-legacy-runtime-reuse-private-final-broad.log`,
+`/tmp/zatca-axis2-legacy-runtime-reuse-contract81-final.log`.
+
+New cases cover Company/device/shared and Sales/POS, simplified/standard,
+invoice/item mixed-rate templates, SAR/USD, ordinary writers without private
+operator-record access, the two real generated entries and eight attached-XML
+entries, current key/rollout/owner-marker/old-file drift, phase policy skip,
+corrupt/unauthorized/fiscal/identity holds, exact file/UUID/hash/path admission,
+registered parent-commit/worker reuse and revoked-claim refusal. No executable
+change followed final qualification. No financial arithmetic, QR/XML/signing,
+schema or counter logic changed; original financial24091/117/32 remains intact.
+Live witness stays HEAD56e27b97dd5b309205a09bfb2b05268e02632f12 with only the prior
+tooltip change hash9dd987bdbfab9901cb24bff311af4822dfe4df85, and customer-address
+SHA256d4360df7195ac4e3e63d74f005c000a3adadaa55caa7681cd1de1b058d4f7f01.
+No live source/site/database/schema/config/service or authority endpoint changed.
+Dedicated routing-independent cache-command admission/stopped-result parity,
+complete direct-adapter/fleet/in-flight adoption and independent historical
+receipt provenance remain open. Installed ERP/SDK/fictional-company acceptance
+remains separately gated. Workstream2 is not closed; workstream3 is not announced.
+
+## Earlier committed legacy recovery qualification
+
 Legacy recovery now has actual saved-review approval, borrowed parent commit,
 fixed actor-preserving worker and current claim/Source checks in the real
 reservation/preflight path. Three distinct origins select initial/exact retry/

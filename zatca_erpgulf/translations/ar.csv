@@ -1189,6 +1189,7 @@ Publication Review Header,بيانات مراجعة الطباعة
 Publication XML Custody,ملف XML المحفوظ للطباعة
 ZATCA Legacy Publication,مراجعة طباعة فاتورة زاتكا قديمة
 Reconcile Saved Acceptance,تسوية حالة الفاتورة من القبول المحفوظ
+"This historical invoice needs its saved recovery, correction or publication review. No document was generated or sent. Use the explicit historical review actions before retrying.",تحتاج هذه الفاتورة القديمة إلى مراجعة الاستعادة أو التصحيح أو بيانات الطباعة المحفوظة. لم يُنشأ أو يُرسل أي مستند. استخدم إجراءات المراجعة التاريخية الصريحة قبل إعادة المحاولة.
 Queue Exact Legacy Recovery,جدولة استعادة الفاتورة المحفوظة
 "Review the saved acceptance, rejection or linked correction before requesting recovery. No request was registered.",راجع القبول أو الرفض المحفوظ أو التصحيح المرتبط قبل طلب الاستعادة. لم يُسجَّل أي طلب.
 "The background worker will send the exact saved invoice to ZATCA once. For an unknown previous result, this is an explicit retry and the earlier attempt remains retained. Continue?",سيرسل العامل الخلفي الفاتورة المحفوظة نفسها إلى هيئة الزكاة مرة واحدة. إذا كانت نتيجة المحاولة السابقة مجهولة فهذه إعادة محاولة صريحة مع حفظ المحاولة السابقة. هل تريد المتابعة؟

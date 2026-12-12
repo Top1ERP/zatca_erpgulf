@@ -88,7 +88,9 @@ def isolated(monkeypatch, tmp_path):
             set_value=Mock(), commit=Mock(),
             sql=Mock(return_value=[SimpleNamespace(last_issued_icv=2, active=1)]),
         ),
-        get_meta=Mock(return_value=SimpleNamespace(has_field=lambda *args, **kwargs: True)),
+        # This legacy/preview fixture has no historical publication schema or
+        # SQL store. Other fields retain its existing permissive metadata model.
+        get_meta=Mock(return_value=SimpleNamespace(has_field=lambda field,*args,**kwargs: field!='publication')),
         get_installed_apps=Mock(return_value=[]), get_all=Mock(return_value=[]),
         delete_doc=Mock(), throw=fail, ValidationError=ValidationError,
         DoesNotExistError=ValidationError, msgprint=Mock(), log_error=Mock(),
