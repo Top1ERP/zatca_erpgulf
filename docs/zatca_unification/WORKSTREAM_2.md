@@ -31,6 +31,15 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Canonical attached-XML qualification2026-12-13 now consumes the actual ordinary
+financial/signed original through all eight raw API/wrapper entries. It preserves
+current policy, exact bytes and saved identity, cached acceptance across current
+key/marker/rollout loss, and all Source/File permission guards. Standard cached
+clearance cannot be sent again as Reporting; technical/rejected custody cannot
+blindly retry. No production path or financial expectation changed. The250 new
+synthetic cases close this compound-consumer gap, not the whole workstream:
+[CANONICAL_XML_CONSUMERS.md](CANONICAL_XML_CONSUMERS.md).
+
 Canonical runtime qualification2026-12-13 now executes all six ordinary metadata/
 party/financial/signing/QR generator bodies through native SQL custody rather
 than supplying prepared onboarding XML in a metadata stub. The assembled matrix

@@ -1,5 +1,10 @@
 # Canonical builders through native runtime — 2026-12-13
 
+Follow-up: actual canonical artifacts now reach all eight attached-XML entries
+with the compound byte/permission/policy checks documented in
+[CANONICAL_XML_CONSUMERS.md](CANONICAL_XML_CONSUMERS.md). That specific remaining
+gap at the end of this earlier qualification is superseded by the follow-up.
+
 Workstream2 remains active. This qualification joins the ordinary metadata,
 party, financial, signing and QR builders to actual native preparation,
 encrypted SQL custody, transport reservation, receipt assessment and publication.

@@ -2,6 +2,41 @@
 
 ## Current: workstream2 in progress
 
+Actual canonical originals now reach all eight attached-XML APIs/wrappers, with
+current Live/Batches policy, exact retained UUID/hash/XML admission and normal
+Source/Company/File permissions. The250 new cases cover invoice-level/mixed-rate
+templates and SAR/USD, cached Standard clearance, changed bytes/denied access/
+wrong-Source holds, and technical/rejected no-blind-retry behavior. Accepted
+replay survives invalid current key, removed owner marker and disabled rollout;
+no metadata/signing or Source save/db_set callback can run. Original file bytes,
+one-attachment ownership and ICV1 remain fixed:
+[CANONICAL_XML_CONSUMERS.md](CANONICAL_XML_CONSUMERS.md).
+
+Final two-suite private selection:300 passed in28.59s, including250 new cases
+and50 existing native-file regressions. Two local API/legacy-compatibility suites:
+1,791 passed in9.70s. Earlier190/300 focused passes overlap, not extra cases.
+Only a private suite and manifest row were added after the previous bundle;
+production code and the fixed81 selection are unchanged. Its20,751-case result
+below was not rerun without another runtime/shared-fixture change. Manifest289
+local/131 private/81 fixed is not a full-manifest run. Logs:
+`/tmp/zatca-axis2-canonical-consumers-private-final.log`,
+`/tmp/zatca-axis2-canonical-consumers-local-final.log`.
+
+These are real application builders/custody/file-reader paths over private test
+SQL/files with synthetic framework/CA/activation and intercepted replies. They
+do not establish installed ERP/File, SDK/scanner, GL or authority acceptance.
+No production Python/JS, financial expectation, counter/QR/signing/XML logic,
+schema or runtime setting changed. Original financial24091/117/32 is unchanged.
+This closes the actual-canonical-artifact/attached-XML compound gap from the
+previous bundle. Cold Debug/no-send Compliance isolation and the full concurrent/
+transition checklist audit remain, along with independent historical receipt and
+external fleet/drain limits. Installed ERP/SDK/fictional-company acceptance is
+separately gated. The live witness recorded below remains unchanged. No live
+source/site/database/schema/config/service or authority endpoint was changed.
+Workstream2 remains active; workstream3 is not announced.
+
+## Earlier canonical-builder qualification
+
 Canonical runtime qualification now executes actual ordinary metadata, party,
 tax/item, signing and QR builders through native SQL custody and publication.
 It restores the real metadata compositor instead of supplying onboarding XML

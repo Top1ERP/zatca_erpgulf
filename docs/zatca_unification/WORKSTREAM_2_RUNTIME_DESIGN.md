@@ -1,5 +1,13 @@
 # Native dispatch integration design — workstream2, active
 
+Canonical attached-XML qualification2026-12-13 adds real ordinary artifacts to
+all eight existing-file entries, with exact byte/identity/File permission and
+policy checks, cached clearance/reported results and held failed responses.
+No metadata/signing/counter/Source save or new File is permitted in consumption.
+It closes the earlier compound-consumer gap while leaving cold no-send purposes
+and the full concurrent/transition audit open:
+[CANONICAL_XML_CONSUMERS.md](CANONICAL_XML_CONSUMERS.md).
+
 Canonical runtime qualification2026-12-13 now joins real ordinary generation to
 native custody and receipt/publication, including current tax-row shapes,
 manual/scheduled workers, Debug, exact retry and corrected generation. It uses
