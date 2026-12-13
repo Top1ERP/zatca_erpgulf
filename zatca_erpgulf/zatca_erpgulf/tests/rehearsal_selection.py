@@ -1,6 +1,7 @@
 """Explicit reviewed test selection; no runtime/site discovery or broad pytest."""
 
 LOCAL_SUITES = (
+    "financial_release_review",
     "legacy_cached_request",
     "legacy_recovery_command",
     "legacy_projection",

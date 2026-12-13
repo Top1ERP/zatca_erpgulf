@@ -1,0 +1,42 @@
+# Workstream3 — financial compatibility and advances
+
+Active after local lifecycle closure182a3df. This workstream is not complete.
+Keep the full financial/advance scope below; passing characterization counts
+cannot approve changed money or substitute for native accounting. Development
+remains offline/isolated. No working source/site, installed rehearsal or authority
+API call is authorized by this transition.
+
+## Requirements and proof needed
+
+| Requirement | Current evidence | Remaining engineering proof |
+| --- | --- | --- |
+| Original240 compatibility | Independent frozen original2e97708 and current canonical replay retain91 identical/117 review/32 blocked. New per-case CSV records amounts, groups and unresolved findings without approval | Resolve each intended difference/rejection against source ownership/accounting and complete full XML comparison, not just matching header totals |
+| Tax source ownership | Existing declared Item Tax Template selectors and strict per-account v15/v16 readers; POS checks account scope/amounts. Legacy Sales native readers retain first-rate/summed-rate behaviors | Qualify both invoice/item-template sources, several VAT accounts and multiple tax components per physical row. Establish explicit non-VAT charge/deduction and omitted/not-applicable v16 semantics; do not infer roles from Account type or rate |
+| Discounts and inclusive prices | Existing native allocation probes and final-net Sales/POS builders preserve supplied distributed nets for Net/Grand Total | Complete native recalculation and runtime guards, quantity/price/line-discount display, mixed groups, full/nominal/cash workflows and charges; no second allowance or second inclusive-tax division |
+| VAT groups, FX and rounding | Shared half-up group arithmetic, per-account reconciliation and recorded accounting-VAT header policies; current matrix exposes unchanged output/source mismatches | Reconcile line nets, category/rate totals, actual document VAT and SAR VAT with native settings/currency/precision. Qualify row-wise rounding, group merge, FX and return signs; retain coherent XML/QR money and show unsupported disagreement |
+| Advance and final invoices | Existing386 references, legacy/direct deduction choices, source access/currency/party checks and aggregate/settlement inspection | Join ordinary advance/final generation to partial/multiple/legacy allocation, returns/cancel/relink/outstanding and current native calculation. Preserve original IDs/UUIDs/timestamps and prove no double VAT/prepayment |
+| Accounting and reporting | Existing source/precision/rounding/advance observation services and pinned15/16 controller excerpts are available | Execute relevant complete native controller stages with explicit framework boundaries and compare GL/VAT-report/outstanding consumers. Installed GL evidence remains workstream5; a manufactured matching header is insufficient |
+| Runtime adoption and user outcomes | Lifecycle contracts from workstreams1/2, existing aggregate translation/English diagnostics and canonical financial composition | Validate ordinary Sales, Sales is_pos, POS, workers, Debug and Compliance with the same financial gate. A rejection must precede committed issuance/transport, retain current permissions and display one localized outcome |
+
+## Initial review disposition — 2026-12-13
+
+[FINANCIAL_REVIEW_240.csv](FINANCIAL_REVIEW_240.csv) inventories every case,
+including blocked cases and unchanged originals with findings. It is generated
+from the existing baseline report by `tools/review_financial_baseline.py`, which
+does not import ERP/runtime writers. It cannot certify full XML or source/GL
+provenance and sets accepted/approved false. The underlying oracle is unchanged.
+Detailed evidence and reproduction: [FINANCIAL_RELEASE_REVIEW.md](FINANCIAL_RELEASE_REVIEW.md).
+
+The next finite implementation work is to join the diagnosed ambiguous account,
+zero-category and amount-disagreement inputs to the real validators/generation
+boundaries. First establish which are already held by preflight/settings, then
+reuse the canonical source/reconciliation services for genuinely missing guards.
+Do not assume an unsigned-fragment finding demonstrates an installed send path.
+Any intended monetary difference must remain explicit before adoption; do not
+silently replace recorded ERP amounts or relabel the old baseline as correct.
+
+In parallel within this workstream, extend the pinned native tax/discount
+calculation probes beyond their existing net-total-only seam and connect advance
+settlement to financial XML. Neither task may skip the source/GL/FX requirements
+in the table. Installed15/16, SDK/scanner and fictional-company/adoption acceptance
+remain later separately gated work; no workstream4 transition is announced.

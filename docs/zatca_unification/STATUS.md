@@ -1,6 +1,51 @@
 # Implementation status — 2026-12-13
 
-## Current: workstream2 locally closed; workstream3 next
+## Current: workstream3 active — financial review inventory
+
+Workstream2 local engineering closure is committed/published as182a3df. Its ten
+requirements, explicit native/reviewed-history/compatibility contracts and
+external installed/fleet/SDK limits remain unchanged. The full release goal is
+active; workstream4 is not announced. The complete next requirements/proof list
+is now [WORKSTREAM_3.md](WORKSTREAM_3.md).
+
+The first financial increment re-executes the original frozen/current240 cases
+and the separate canonical replay, preserving91 identical/117 review/32 blocked.
+A pure local review tool and tracked per-case CSV retain old/current/source
+amounts, group/line changes and false approval. The review identifies12 unchanged
+ordinary Sales outputs whose VAT/gross/payable disagree with the supplied source,
+48 unresolved two-component VAT-role cases,32 S0 Sales/nominal fragment cases,
+80 nominal accounting reviews and the32 existing POS holds. Findings overlap;
+these are synthetic unsigned fragments, not proven installed send failures.
+Among117 changed cases,91 change a summarized monetary amount and26 do not.
+No changed amount, rejection or nominal policy is approved by this inventory.
+
+Ten additional real frozen/current POS XML comparisons prove that their
+summary-invariant differences consist only of zero document allowance omission,
+decimal formatting and, for four USD zero-tax cases, correction of the accounting
+summary currency label to SAR. The complete financial subtree must match after
+only those test-local transformations; no runtime normalization/repair is added.
+Detailed evidence, scope, hashes and reproduction:
+[FINANCIAL_RELEASE_REVIEW.md](FINANCIAL_RELEASE_REVIEW.md) and
+[FINANCIAL_REVIEW_240.csv](FINANCIAL_REVIEW_240.csv).
+
+Final four-suite local selection:692 passed in9.84s, with mandatory external/site
+initialization guard. Log:`/tmp/zatca-axis3-financial-review-local-final.log`.
+The earlier682 pass overlaps. Generated report:
+`/tmp/zatca-axis3-financial-review-240/review.json`.
+Manifest290 local/135 private/81 fixed is inventory only. No private SQL, installed
+ERP/GL, SDK or full-manifest run was performed for this test/tool/report bundle.
+Last fixed81 reference20,760 in123.83s is unchanged and was not needlessly rerun.
+
+Next finite work joins the diagnosed inputs to actual validators/settings and
+ordinary preparation, then addresses demonstrated missing fiscal guards through
+shared source/reconciliation services. Native tax/discount recalculation and
+advance/final GL/VAT/outstanding obligations remain open, not replaced by this
+report. No production implementation/shared fixture, monetary oracle, schema or
+runtime flag changed; no live source/site/database/Bench/worker or authority API
+was used. Live witness remains HEAD56e27b97 with only the prior tooltip change;
+customer-address SHA256 remains the value recorded below.
+
+## Earlier: workstream2 locally closed
 
 The ten original lifecycle requirements now have inspected services and executed
 assembly evidence: [LIFECYCLE_CLOSURE_AUDIT.md](LIFECYCLE_CLOSURE_AUDIT.md).
@@ -43,7 +88,7 @@ Workstream3 now owns those financial/advance requirements.
 No production Python/JS, financial expectation, schema or runtime setting changed.
 Live witness remains HEAD56e27b97, only prior tooltip hash
 9dd987bdbfab9901cb24bff311af4822dfe4df85, customer-address SHA256
- d4360df7195ac4e3e63d74f005c000a3adadaa55caa7681cd1de1b058d4f7f01.
+d4360df7195ac4e3e63d74f005c000a3adadaa55caa7681cd1de1b058d4f7f01.
 No live source/site/database/schema/config/service or authority endpoint changed.
 Earlier sections below retain their historical scope/status.
 
