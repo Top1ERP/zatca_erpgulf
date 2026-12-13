@@ -2,6 +2,53 @@
 
 ## Current: workstream2 in progress
 
+The lifecycle closure audit now maps all ten original requirements to inspected
+application services, executed evidence and explicit remaining scope:
+[LIFECYCLE_CLOSURE_AUDIT.md](LIFECYCLE_CLOSURE_AUDIT.md). Its new132-case draft
+assembly joins actual manual/scheduled collectors and Sales/POS submit-hook
+validators to parent savepoints/callbacks, ID-only queue publication, real
+canonical generation and native receipt custody. It covers three owner kinds,
+invoice/mixed-rate VAT, SAR/USD and v15/v16 row shapes. Parent rollback/late ERP
+failure cannot publish a job or allocate ICV. A lost physical commit ACK leaves
+the old context inadmissible; a fresh SQL session completes the retained READY
+command. Another session/fresh Context during intercepted HTTP cannot reclaim
+RUNNING, and lost HTTP response cannot authorize ordinary worker/manual resend.
+
+Final eleven-suite private lifecycle selection:419 passed in132.52s, including
+132 new draft cases and287 existing store/draft/reconciliation/renewal/prefix/
+retry/correction/lifecycle cases. Independent QR/parent SQL suite:996 passed in
+11.95s. Six local suites:252 passed in1.90s. Scopes overlap earlier evidence;
+6/96/12 focused passes and the two418-pass/1-failure audit attempts are not
+additional cases. Logs:
+`/tmp/zatca-axis2-lifecycle-audit-private-green.log`,
+`/tmp/zatca-axis2-lifecycle-audit-phase1-final.log`,
+`/tmp/zatca-axis2-lifecycle-audit-local-final.log`.
+
+The audit corrected an old test's unqualified ICV2 lookup to bind its exact
+retained review, then updated its expectation to the real earlier common
+recovery hold: unobserved reserved recovery blocks pending renewal creation.
+No production guard was relaxed. Fixture reload/new-session readers and physical
+commit failure modeling were completed without resetting an uncertain parent
+to enter a worker. No production Python/JS, shared fixture, financial oracle,
+schema or runtime setting changed. Manifest289 local/133 private/81 fixed is not
+a full-manifest run. The prior fixed81 result20,760 in123.83s remains the last
+reference run; it was not repeated for test/doc/manifest-only changes.
+
+Canonical ordinary generation through actual initial/renewal activation and
+canonical interrupted receipt/projection recovery are the two remaining
+assembled engineering qualifications before reconciling the whole checklist.
+Unmarked legacy compatibility does not inherit durable native guarantees;
+native-only adoption remains an explicit release condition. No flag was changed
+and no local census attests external fleet drain. Installed ERP/queue/File,
+SDK/scanner/GL, historical customer receipt and fictional-company/adoption
+acceptance remain separately gated. Financial240 stays91/117/32. Workstream2
+is active; workstream3 is not announced. Live witness remains HEAD56e27b97,
+only the prior tooltip hash9dd987bdbfab9901cb24bff311af4822dfe4df85, with
+customer-address SHA256d4360df7195ac4e3e63d74f005c000a3adadaa55caa7681cd1de1b058d4f7f01.
+No live source/site/database/schema/config/service or authority endpoint changed.
+
+## Earlier canonical nonproduction qualification
+
 Canonical nonproduction qualification fixes two reproduced integration defects:
 native Debug now reads a coherent ICV/PIH pair from actual retained custody,
 and Company-selected Compliance can read the exact bound invoice's PIH without

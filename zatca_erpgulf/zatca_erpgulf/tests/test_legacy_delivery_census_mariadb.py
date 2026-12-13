@@ -185,7 +185,12 @@ def test_incomplete_prefix_never_reserves_or_invokes_root_even_if_source_says_re
     elif mode in ('not-sent', 'unknown'):
         close_prefix(t, skip=(1,))
         if mode == 'unknown':
-            t.delivery_id = t.database.sql('SELECT name FROM `tabZATCA Legacy Delivery Review` WHERE icv=%s', ('2',), as_dict=True)[0]['name']
+            # Each retained CSID has its own ICV2. The private database keeps
+            # other cases' histories, so the counter alone is not an identity.
+            rows = t.database.sql('SELECT name FROM `tabZATCA Legacy Delivery Review` WHERE review_id=%s AND icv=%s',
+                (t.review_id, '2'), as_dict=True)
+            assert len(rows) == 1
+            t.delivery_id = rows[0]['name']
             legacy_recovery._prepare(t.delivery_id, REASON, runtime=t.runtime)
     else:
         reply = NativeResponse(503, 'SYNTHETIC', b'{}') if mode == 'technical' else NativeResponse(400, 'SYNTHETIC',
@@ -195,9 +200,23 @@ def test_incomplete_prefix_never_reserves_or_invokes_root_even_if_source_says_re
     with t.connection.cursor() as cursor:
         cursor.execute('UPDATE `tab'+t.source.doctype+'` SET custom_zatca_status=%s WHERE custom_zatca_issuing_unit=%s', ('REPORTED', t.source.custom_zatca_issuing_unit))
     t.connection.commit()
-    pause(t)
     invoke = Mock(side_effect=AssertionError('No root call'))
     monkeypatch.setattr(renewal_request, 'invoke_renewal_request', invoke)
+    if mode == 'unknown':
+        configure(t)
+        before = chain(t); commits = t.database.commits
+        # A reserved, unobserved recovery still owns the common issuer slot.
+        # The real active-chain guard must stop even pending renewal creation;
+        # do not weaken that earlier hold to reach the later delivery census.
+        with pytest.raises(NativeRenewalError) as caught:
+            prepare_renewal(t.review_id, REASON, runtime=t.runtime)
+        assert caught.value.code == 'dispatch_chain_legacy_recovery_hold'
+        assert chain(t) == before and t.database.commits == commits
+        assert not t.database.sql('SELECT name FROM `tabZATCA CSID Renewal` WHERE old_chain=%s',
+            (t.review_id,), as_dict=True)
+        invoke.assert_not_called()
+        return
+    pause(t)
     before = chain(t); commits = t.database.commits
     with pytest.raises(NativeRenewalError):
         renewal_request.request_native_renewal(t.pending.record_id, runtime=t.runtime, translate=str)

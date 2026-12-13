@@ -1,5 +1,13 @@
 # Native dispatch integration design — workstream2, active
 
+The ten original lifecycle requirements now have a source/evidence/limits audit
+and finite remaining canonical activation/interrupted-response assemblies.
+Actual draft collectors and submit validators now join the real canonical worker,
+including parent rollback, physical commit-ACK loss, another-session RUNNING
+interleaving and lost HTTP reply with no blind resend. ERP accounting and queue/
+File/CA inputs remain synthetic; compatibility and externally gated acceptance
+are explicit: [LIFECYCLE_CLOSURE_AUDIT.md](LIFECYCLE_CLOSURE_AUDIT.md).
+
 Canonical nonproduction qualification2026-12-13 now joins real Debug and
 single/all/automatic Compliance builders to native custody. A read-only native
 Debug ICV/PIH snapshot fixes legacy-counter drift; an exact bound-sample PIH

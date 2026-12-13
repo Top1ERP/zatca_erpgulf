@@ -6,6 +6,11 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Closure checklist
 
+Current requirement-by-requirement audit, authoritative proof scope and finite
+remaining engineering assemblies:
+[LIFECYCLE_CLOSURE_AUDIT.md](LIFECYCLE_CLOSURE_AUDIT.md). The checklist stays open
+until those gaps are resolved; installed/fleet/SDK acceptance is separate.
+
 - [ ] No authority transport or issuance-side commit inside an ERP invoice submit
   transaction; Phase1 stays local. Preserve fiscal validation ordering and normal
   source permissions. Worker handoff must not serialize documents/credentials.
