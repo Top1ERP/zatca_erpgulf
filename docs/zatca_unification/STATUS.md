@@ -2,6 +2,45 @@
 
 ## Current: workstream2 in progress
 
+Canonical nonproduction qualification fixes two reproduced integration defects:
+native Debug now reads a coherent ICV/PIH pair from actual retained custody,
+and Company-selected Compliance can read the exact bound invoice's PIH without
+changing its authentication source. Cold/next Debug across financial/template,
+currency and v15/v16 row shapes cannot consume ICV1 or guess a missing native
+genesis. Real single/all/automatic Compliance clients use the selected environment
+and Company Compliance credentials; temporary XML is removed after PASS/FAIL.
+Unconfirmed200/401/400 do not pass; explicit already-completed406 does. No native
+issuance or Production counter is allocated by these tests:
+[CANONICAL_NONPRODUCTION.md](CANONICAL_NONPRODUCTION.md).
+
+Final four-suite private selection:752 passed in66.46s, including192 new cases
+and560 canonical-generation/attached-original/native-file regressions. Six local
+suites:1,601 passed in7.64s, including9 new reference-versus-authorization guards.
+Fixed81 issuer-binding profile:20,760 passed in123.83s. These scopes overlap;
+earlier9/63/129/27 focused passes and1,412 local passes are not additional cases.
+Manifest289 local/132 private/81 fixed is not a full-manifest run. Logs:
+`/tmp/zatca-axis2-canonical-nonproduction-private-final.log`,
+`/tmp/zatca-axis2-canonical-nonproduction-local-final.log`,
+`/tmp/zatca-axis2-canonical-nonproduction-contract81-final.log`.
+
+Production-path allocation, CSID epoch rules, financial arithmetic, QR/signing
+construction, schema and runtime settings are unchanged. Only the development
+source's Debug identity and Compliance reference admission change. No financial
+oracle is rebaselined; financial240 remains91 identical/117 review/32 blocked.
+SQL/framework/File/CA/activation and replies remain synthetic. Installed ERP/
+File lifecycle, SDK/scanner, GL/FX and authority acceptance are not established.
+This closes the prior cold Debug/no-send Compliance assembly gap, not the full
+concurrency/transition checklist. Independent old receipt provenance and external
+fleet/drain evidence remain distinct; installed ERP/SDK/fictional-company work
+is separately gated. Workstream2 stays active; workstream3 is not announced.
+
+Live witness rechecked2026-12-13:HEAD56e27b97dd5b309205a09bfb2b05268e02632f12,
+only the prior tooltip change hash9dd987bdbfab9901cb24bff311af4822dfe4df85,
+customer-address SHA256d4360df7195ac4e3e63d74f005c000a3adadaa55caa7681cd1de1b058d4f7f01.
+No live source/site/database/schema/config/service or authority endpoint changed.
+
+## Earlier canonical XML-consumer qualification
+
 Actual canonical originals now reach all eight attached-XML APIs/wrappers, with
 current Live/Batches policy, exact retained UUID/hash/XML admission and normal
 Source/Company/File permissions. The250 new cases cover invoice-level/mixed-rate

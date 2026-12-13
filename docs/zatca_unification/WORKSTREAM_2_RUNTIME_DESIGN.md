@@ -1,5 +1,13 @@
 # Native dispatch integration design — workstream2, active
 
+Canonical nonproduction qualification2026-12-13 now joins real Debug and
+single/all/automatic Compliance builders to native custody. A read-only native
+Debug ICV/PIH snapshot fixes legacy-counter drift; an exact bound-sample PIH
+check fixes Company-selected Compliance context rejection without admitting a
+different authorization source. Production/native allocation stays unchanged.
+Remaining full concurrent/transition audit and external acceptance limits are
+explicit: [CANONICAL_NONPRODUCTION.md](CANONICAL_NONPRODUCTION.md).
+
 Canonical attached-XML qualification2026-12-13 adds real ordinary artifacts to
 all eight existing-file entries, with exact byte/identity/File permission and
 policy checks, cached clearance/reported results and held failed responses.

@@ -122,6 +122,12 @@ def get_icv(doc, environment="Production", debug=False):
 		return prepared.icv
 
 	if environment == "Debug" or debug:
+		from .issuing_attempt import ACTIVE
+		current = ACTIVE.get()
+		if current is not None and current.purpose == 'debug':
+			identity = current.debug_identity(doc)
+			if identity is not None:
+				return identity[0]
 		if doc and frappe.get_meta(doc.doctype).has_field(fieldname := "custom_zatca_icv") and doc.get(fieldname):
 			return str(cint(doc.get(fieldname)))
 		issuing_unit = _issuing_unit(doc, "Production")

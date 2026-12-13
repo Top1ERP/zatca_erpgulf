@@ -139,9 +139,14 @@ def get_previous_invoice_hash(company_abbr, source_doc):
         prepared.require_source(source_doc,frappe)
         return prepared.previous_hash
 
-    from .issuing_attempt import active_attempt
-    attempt = active_attempt(company_abbr, source_doc, runtime=frappe)
+    from .issuing_attempt import ACTIVE
+    attempt = ACTIVE.get()
     if attempt is not None:
+        attempt.require_reference_source(company_abbr, source_doc, frappe)
+        if attempt.purpose == 'debug':
+            identity = attempt.debug_identity(source_doc)
+            if identity is not None:
+                return identity[1]
         try:
             return previous_hash_value(attempt.owner.values.get('custom_pih'))
         except ValueError:

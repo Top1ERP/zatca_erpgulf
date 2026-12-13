@@ -136,9 +136,20 @@ class IssuingAttempt:
     observed_payload: object = field(default=None, repr=False)
     transport_started: bool = False
     closed: bool = False
+    debug_identity_loaded: bool = field(default=False, repr=False)
+    debug_identity_value: object = field(default=None, repr=False)
 
     def __reduce_ex__(self, protocol):
         raise TypeError('issuing_attempt_not_serializable')
+
+    def debug_identity(self, document):
+        """Freeze one read-only ICV/PIH pair for this local Debug build."""
+        self.require(self.company_abbr, document, self.runtime, purpose='debug')
+        if not self.debug_identity_loaded:
+            from .debug_identity import read_debug_identity
+            self.debug_identity_value = read_debug_identity(self, document)
+            self.debug_identity_loaded = True
+        return self.debug_identity_value
 
     def review(self, code):
         error = IssuingAttemptError(code, transport_started=self.transport_started)
@@ -175,6 +186,22 @@ class IssuingAttempt:
             self.review('issuing_prepared_source_changed')
         self.prepared_source = document
         self.prepared_observation = observed
+
+    def require_reference_source(self, company_abbr, document, runtime):
+        """Allow the bound Compliance sample to read its fixed owner's PIH.
+
+        Company-selected checks intentionally authenticate as Company while
+        rendering a saved invoice. This reference-only check cannot change the
+        signing/authentication source or admit another invoice into the scope.
+        """
+        self.require_runtime(runtime)
+        if (self.purpose == 'compliance' and self.prepared_source is not None
+                and _identity(document) == _identity(self.prepared_source)):
+            if company_abbr != self.company_abbr:
+                self.review('issuing_context_source')
+            self.bind_prepared_invoice(document)
+            return
+        self.require(company_abbr, document, runtime)
 
     def require_production_configuration(self):
         """Phase aliases use schema presence, never a populated-value fallback."""

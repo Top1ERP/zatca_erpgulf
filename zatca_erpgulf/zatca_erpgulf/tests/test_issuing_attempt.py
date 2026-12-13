@@ -78,6 +78,28 @@ def scope(b, source, purpose='production'):
     return issuing_attempt('TC', source, purpose=purpose, runtime=b.frappe, translate=lambda text:text)
 
 
+@pytest.mark.parametrize('kind', ['company', 'device', 'linked'])
+@pytest.mark.parametrize('denial', ['other-invoice', 'other-abbr', 'authorization'])
+def test_company_compliance_reference_can_use_only_the_bound_sample_without_switching_auth(
+        boundary, monkeypatch, kind, denial):
+    b = boundary
+    setup(b, monkeypatch, kind)
+    with scope(b, b.company, 'compliance') as current:
+        current.bind_prepared_invoice(b.sales)
+        assert credential_settings.get_previous_invoice_hash('TC', b.sales) == b.company.custom_pih
+        assert current.source_identity == ('Company', b.company.name)
+        assert current.owner.name == b.company.name
+        with pytest.raises(IssuingAttemptError):
+            if denial == 'other-invoice':
+                credential_settings.get_previous_invoice_hash('TC', b.pos)
+            elif denial == 'other-abbr':
+                credential_settings.get_previous_invoice_hash('OTHER', b.sales)
+            else:
+                credential_settings.get_api_authorization('TC', b.sales, purpose='compliance')
+    b.request.assert_not_called()
+    b.frappe.db.commit.assert_not_called()
+
+
 @pytest.mark.parametrize('kind,index', [('company', 0), ('device', 2), ('linked', 1)])
 @pytest.mark.parametrize('doctype', ['sales', 'pos'])
 @pytest.mark.parametrize('purpose', ['production', 'compliance'])

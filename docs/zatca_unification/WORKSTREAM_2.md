@@ -31,6 +31,15 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Canonical nonproduction qualification2026-12-13 fixes two reproduced integration
+defects: native Debug now freezes ICV/PIH together from authenticated custody,
+and Company-selected Compliance may read PIH for its exact bound invoice without
+changing authentication source. Cold/next Debug, real single/all/automatic
+Compliance clients, all three environments, negative receipts and temporary-file
+cleanup are exercised with intercepted HTTP. No production allocation or money/
+QR/signing arithmetic changes. Full concurrent/transition audit and separately
+gated acceptance remain: [CANONICAL_NONPRODUCTION.md](CANONICAL_NONPRODUCTION.md).
+
 Canonical attached-XML qualification2026-12-13 now consumes the actual ordinary
 financial/signed original through all eight raw API/wrapper entries. It preserves
 current policy, exact bytes and saved identity, cached acceptance across current
