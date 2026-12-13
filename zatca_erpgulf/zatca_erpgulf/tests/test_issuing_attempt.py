@@ -20,7 +20,7 @@ from zatca_erpgulf.zatca_erpgulf.tests.test_credential_selection import (
 
 
 @pytest.fixture(scope='module')
-def materials(egs_serial=None):
+def materials(egs_serial=None, seller_tax_id='TEST-VAT'):
     """Ephemeral certificates declare the same test taxpayer as their saved rows."""
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes
@@ -34,7 +34,7 @@ def materials(egs_serial=None):
             .not_valid_before(material.cert.not_valid_before_utc)
             .not_valid_after(material.cert.not_valid_after_utc)
             .add_extension(x509.SubjectAlternativeName([x509.DirectoryName(x509.Name([
-                x509.NameAttribute(NameOID.USER_ID, 'TEST-VAT'),
+                x509.NameAttribute(NameOID.USER_ID, seller_tax_id),
                 *([x509.NameAttribute(NameOID.SURNAME, egs_serial+'-'+str(index))] if egs_serial is not None else []),
             ]))]), critical=False).sign(key, hashes.SHA256()))
         material.cert = cert

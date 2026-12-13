@@ -1,5 +1,14 @@
 # Native dispatch integration design — workstream2, active
 
+Canonical runtime qualification2026-12-13 now joins real ordinary generation to
+native custody and receipt/publication, including current tax-row shapes,
+manual/scheduled workers, Debug, exact retry and corrected generation. It uses
+synthetic framework/master/CA inputs and intercepted transport, rather than a
+prepared XML in the generator's metadata callback. Production code/financial
+expectations remain unchanged. Compound attached-XML/cold Debug/Compliance and
+the full concurrency/transition audit remain:
+[CANONICAL_RUNTIME_QUALIFICATION.md](CANONICAL_RUNTIME_QUALIFICATION.md).
+
 Durable historical cache requests2026-12-12 now bind the exact Source-authorized
 publication and original registration independently of current issuer routing.
 They share the existing outbox/worker, support queue rediscovery with rollout

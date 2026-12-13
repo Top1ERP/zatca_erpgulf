@@ -83,7 +83,7 @@ def case(boundary,materials,monkeypatch,connections,tables,request):
         cursor.execute('INSERT INTO `tabZATCA Issuing Chain` (name,record_id,owner_key,active_owner_key,owner_doctype,owner_name,environment,'
             'seller_tax_id,registration_kind,registration_evidence_sha256,certificate_sha256,public_key_sha256,last_icv,previous_hash,state_version,active) '
             'VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,0,1)',
-            (identifier,identifier,owner_key,owner_key,selected.doctype,selected.name,'Production','TEST-VAT','NEW_EGS','e'*64,
+            (identifier,identifier,owner_key,owner_key,selected.doctype,selected.name,'Production',b.company.tax_id,'NEW_EGS','e'*64,
              chain['certificate_sha256'],chain['public_key_sha256'],'0',INITIAL_PREVIOUS_HASH))
     seed_synthetic_activation(connection,identifier,company=b.company.name,runtime=runtime)
     connection.commit()

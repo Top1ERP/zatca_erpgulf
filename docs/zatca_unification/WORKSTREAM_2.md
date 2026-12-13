@@ -31,6 +31,16 @@ selection passes. Development remains offline in the isolated worktree.
 
 ## Primary guidance and deliberate policies
 
+Canonical runtime qualification2026-12-13 now executes all six ordinary metadata/
+party/financial/signing/QR generator bodies through native SQL custody rather
+than supplying prepared onboarding XML in a metadata stub. The assembled matrix
+also covers Standard publication, manual/scheduled committed workers with real
+validators, post-issuance Debug, explicit technical retries and rejected-original
+correction. It changes no production code or financial expectation. Its260
+synthetic cases narrow the integration gap, without proving installed ERP,
+SDK, independent historical receipt provenance or fleet drain:
+[CANONICAL_RUNTIME_QUALIFICATION.md](CANONICAL_RUNTIME_QUALIFICATION.md).
+
 Durable historical cache requests2026-12-12 now adopt the same outbox and fixed
 worker with distinct manual/scheduled origins, exact reviewed publication and
 retained registration binding, without current issuer routing or a fake native

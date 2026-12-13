@@ -1,6 +1,53 @@
-# Implementation status — 2026-12-12
+# Implementation status — 2026-12-13
 
 ## Current: workstream2 in progress
+
+Canonical runtime qualification now executes actual ordinary metadata, party,
+tax/item, signing and QR builders through native SQL custody and publication.
+It restores the real metadata compositor instead of supplying onboarding XML
+in its callback. The260 new assembled cases cover six Simplified generators,
+primary Standard clearance/publication, actual manual/scheduled collectors and
+worker orchestration with full validators, post-issuance Debug, explicit received-
+failure retry and rejected-original correction. Tax cases include invoice-level
+VAT/mixed-rate item templates, SAR/USD and v15/v16-shaped rows. Every inspected
+request matches the committed original; a separate SQL observer can lock its
+issuer during the intercepted exchange. Accepted replay explicitly forbids
+metadata/signing callbacks; exact retry forbids its builder. Corrected generation
+preserves old custody and amounts, advances ICV1 to2 and keeps ERP posting fields:
+[CANONICAL_RUNTIME_QUALIFICATION.md](CANONICAL_RUNTIME_QUALIFICATION.md).
+
+Final three-suite private SQL selection:329 passed in31.90s, including260 new
+cases and69 existing provider/exact-retry regressions. Six local suites:564
+passed in1.87s. Fixed81 reference profile:20,751 passed in115.02s. Scopes overlap;
+earlier128 generator,60 worker/Debug and18 retry focused passes are not additional
+cases. Manifest289 local/130 private/81 fixed is not a full-manifest run. Logs:
+`/tmp/zatca-axis2-canonical-runtime-private-final.log`,
+`/tmp/zatca-axis2-canonical-runtime-local-final.log`,
+`/tmp/zatca-axis2-canonical-runtime-contract81-final.log`.
+
+The new fixture uses numeric taxpayer identities matching distinct ephemeral
+certificates, named native child records, explicit buyer/address data and normal
+Customer READ needed by delivery. Two shared test helpers accept that taxpayer
+instead of hardcoding TEST-VAT; the earlier default stays unchanged. Early
+failures exposed missing fixture metadata/permissions/readers and byte encoding,
+not permission to relax a production guard. Master child types now match the
+local ERP definitions. Framework/master/File/CA/activation inputs and replies
+are synthetic; none is installed ERP, trusted enrollment, SDK, GL or authority
+acceptance. No production Python/JS, money/QR/signing/XML/counter logic, schema
+or runtime setting changed. Original financial24091/117/32 remains unchanged.
+
+Source closure still needs the actual canonical artifact through attached-XML
+consumers, cold Debug/no-send Compliance isolation and the full concurrency/
+transition audit against the original checklist. Independent old receipt
+provenance and external fleet/drain cannot be inferred. Installed ERP/SDK/
+fictional-company acceptance remains separately gated. Live witness is still
+HEAD56e27b97dd5b309205a09bfb2b05268e02632f12, only the prior tooltip change
+hash9dd987bdbfab9901cb24bff311af4822dfe4df85, and customer-address
+SHA256d4360df7195ac4e3e63d74f005c000a3adadaa55caa7681cd1de1b058d4f7f01.
+No live source/site/database/schema/config/service or authority endpoint changed.
+Workstream2 remains active; workstream3 is not announced.
+
+## Earlier durable historical acceptance request qualification
 
 Reviewed historical acceptance now has a routing-independent durable local
 request through the existing outbox/fixed worker. Distinct manual/scheduled
