@@ -254,6 +254,8 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    "canonical_receipt_recovery_mariadb",
+    "canonical_epochs_mariadb",
     "canonical_draft_mariadb",
     "canonical_nonproduction_mariadb",
     "canonical_consumers_mariadb",

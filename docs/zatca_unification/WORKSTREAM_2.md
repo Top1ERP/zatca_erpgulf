@@ -1,40 +1,57 @@
 # Workstream 2 — issuance, receipt and retry lifecycle
 
-Active after workstream1 commit44fdd50. This workstream is not complete. Do not
-announce workstream3 merely because a coordinator primitive or a larger test
-selection passes. Development remains offline in the isolated worktree.
+Local engineering closed after workstream1 commit44fdd50. All ten requirements
+below have source-level and assembled offline evidence, subject to the explicit
+runtime contracts in [WORKSTREAM_2_CONTRACTS.md](WORKSTREAM_2_CONTRACTS.md).
+Installed ERP/queue/File, SDK, historical receipt provenance, fleet drain and
+adoption acceptance remain separate gates. Development remains isolated/offline;
+this closure neither enables native mode on a site nor certifies the legacy lane.
 
 ## Closure checklist
 
 Current requirement-by-requirement audit, authoritative proof scope and finite
-remaining engineering assemblies:
-[LIFECYCLE_CLOSURE_AUDIT.md](LIFECYCLE_CLOSURE_AUDIT.md). The checklist stays open
-until those gaps are resolved; installed/fleet/SDK acceptance is separate.
+completed engineering assemblies:
+[LIFECYCLE_CLOSURE_AUDIT.md](LIFECYCLE_CLOSURE_AUDIT.md). Checked items mean the
+adopted local contracts are qualified; they do not imply release acceptance.
 
-- [ ] No authority transport or issuance-side commit inside an ERP invoice submit
+- [x] No authority transport or issuance-side commit inside an ERP invoice submit
   transaction; Phase1 stays local. Preserve fiscal validation ordering and normal
   source permissions. Worker handoff must not serialize documents/credentials.
-- [ ] Durable exact artifact + UUID/ICV/PIH/issuer/environment/version ownership,
+- [x] Durable exact artifact + UUID/ICV/PIH/issuer/environment/version ownership,
   committed before transport. Missing/uncertain storage cannot regenerate or send.
-- [ ] Stable logical EGS mapping with separate new-CSID issuance epochs across
+- [x] Stable logical EGS mapping with separate new-CSID issuance epochs across
   renewal, retaining prior ledgers. Explicit NEW_EGS genesis and reviewed legacy
   continuity; never infer a reset from missing XML, blank PIH or changed token text.
-- [ ] Atomic local chain advancement on document generation, independent of remote
+- [x] Atomic local chain advancement on document generation, independent of remote
   acceptance. Retain rejected originals; no counter/hash rewind or silent reuse.
-- [ ] Serialize competing workers and preparation; durable attempt fencing and
+- [x] Serialize competing workers and preparation; durable attempt fencing and
   crash/unknown commit recovery; never hold DB row locks across HTTP.
-- [ ] Exact captured receipt before derived invoice/QR/status updates. Distinguish
+- [x] Exact captured receipt before derived invoice/QR/status updates. Distinguish
   validation rejection, technical/unknown failure, late response and local failure.
-- [ ] Endpoint/environment-aware duplicate208/409 handling and clearance303
+- [x] Endpoint/environment-aware duplicate208/409 handling and clearance303
   fallback, bound to the original artifact/attempt. A generic status is not enough.
-- [ ] Unknown outcome retries preserve exact bytes/UUID/hash/ICV; corrected verified
+- [x] Unknown outcome retries preserve exact bytes/UUID/hash/ICV; corrected verified
   rejection creates a new linked document version with the current local PIH.
-- [ ] Saved-source cancellation/printing/recovery decisions use issued/accepted
+- [x] Saved-source cancellation/printing/recovery decisions use issued/accepted
   evidence, not UUID presence. No automatic historical invoice repair.
-- [ ] Whole runtime Sales/POS/manual/worker/background/Debug/Compliance matrix,
+- [x] Whole runtime Sales/POS/manual/worker/background/Debug/Compliance matrix,
   concurrent/restart/lost-response/private-SQL tests and readable operator messages.
 
 ## Primary guidance and deliberate policies
+
+Final canonical qualification2026-12-13 resolves the audit's two finite gaps:
+actual local initial/renewal activation now feeds ordinary Sales/POS generation,
+and actual canonical workers exercise stopped receipt assessment/projection and
+explicit recovery. The378 new cases preserve old ledgers, new-CSID first1 and
+exact original identity; no application implementation or financial expectation
+changed. Final seven-suite private selection566 passed; six local suites299
+passed. Scope, logs and limits:
+[CANONICAL_EPOCH_RECEIPT_QUALIFICATION.md](CANONICAL_EPOCH_RECEIPT_QUALIFICATION.md)
+and STATUS.md. Workstream3 now owns the financial/advance review; this transition
+does not authorize installed trials or authority sending.
+
+The increment notes below retain their historical scope and then-open items;
+the closure contract/audit above supersedes their current-workstream status.
 
 Canonical nonproduction qualification2026-12-13 fixes two reproduced integration
 defects: native Debug now freezes ICV/PIH together from authenticated custody,

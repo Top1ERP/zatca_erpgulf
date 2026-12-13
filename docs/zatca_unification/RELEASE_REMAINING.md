@@ -1,4 +1,4 @@
-# Release closure work — 2026-11-16, workstream1 locally closed
+# Release closure work — 2026-12-13, workstreams1/2 locally closed
 
 This is the current closure list. Earlier increment reports describe historical
 steps; a helper's isolated tests do not mean that it has been adopted by every
@@ -7,9 +7,10 @@ not replaced, and no authority API request is authorized.
 
 Workstream1 local source/settings/material contracts are closed against their
 fixed81-suite profile; see [WORKSTREAM_1.md](WORKSTREAM_1.md).
-Workstream2 is in progress in the isolated development branch; its adopted
-runtime and remaining closure items are in WORKSTREAM_2.md. The separate earlier
-default-manifest run is not a final green-release claim.
+Workstream2 local lifecycle contracts are closed in the development branch; its
+requirement audit, adopted modes and external limits are in WORKSTREAM_2.md and
+WORKSTREAM_2_CONTRACTS.md. Workstream3 financial/advance review is next. Neither
+the separate earlier default-manifest run nor local closure is release acceptance.
 
 The current code has shared financial/type/party/signing/QR composition, selected
 source gates, centralized request ownership and route selection, Compliance
@@ -22,7 +23,7 @@ supply a defensible project completion percentage or evidence of remote acceptan
 | Priority | Remaining engineering work | Evidence needed to close |
 | --- | --- | --- |
 | 1. Source, settings and credentials | Local adopted scope complete; purpose material and final content fences are active in DEV only. Versioned credential activation explicitly deferred; existing preservation guards remain. See WORKSTREAM_1_CONTRACTS.md for extension and origin/trust limits. | Fixed81-suite profile20,747 passed; six browser suites1,208. Local observations are not a trusted DB epoch, installed acceptance or remote authorization. |
-| 2. Issuance, response and retry lifecycle | Complete transaction ownership and remove unsafe hook commits through services. Serialize ICV/PIH changes per issuing unit/environment, including first issuance, duplicate workers, rejected/unknown results, partial commits and cancellation eligibility. Resolve legacy 409 interpretation through receipt evidence. | Concurrent/restart/lost-response tests; unchanged identity on uncertain retries; no inferred acceptance from UUID or generic HTTP status; accepted artifacts preserved and recovery explicit. |
+| 2. Issuance, response and retry lifecycle | Local adopted engineering contracts complete; ten requirements and explicit compatibility/native-only conditions are in WORKSTREAM_2_CONTRACTS.md and LIFECYCLE_CLOSURE_AUDIT.md. Unmarked legacy does not inherit native guarantees. | Canonical draft, activation/renewal and stopped-receipt assemblies supplement store/retry/correction/publication tests. Final private566/local299 pass; exact identity, first1, old-ledger retention and explicit recovery preserved. Installed/SDK/fleet/receipt provenance remain external gates. |
 | 3. Financial compatibility and advances | Review the 117 observed differences and 32 ambiguous cases in the original 240-case simulation. Finish native ERP reconciliation for item/invoice tax sources, multiple VAT accounts, genuine zero/exempt categories, inclusive prices, Net/Grand Total discounts, FX and rounding. Complete type386/partial/multiple/legacy advances, deductions, returns and cancellation. | Document each approved amount/XML difference and rejection rule; match native row sums, group VAT, GL, VAT reporting and outstanding amounts. Case counts are simulated comparisons, not customer invoice counts or production failures. |
 | 4. Runtime cleanup and user contracts | Complete the entry-point/dependency map and remove remaining duplicated extractors, legacy branches and obsolete helpers only after tracing consumers and customization compatibility. Keep active diagnostics/test references separate from runtime. Finish consistent Arabic display/English logging across remaining generic catches. | A reviewed runtime file/entry-point inventory, explicit compatibility/deprecation decisions and whole-flow tests for manual/POS/background/Debug/single/all/automatic Compliance; no unreferenced production module. |
 | 5. Installed ERPNext15/16 acceptance | Pin separate isolated Frappe/ERPNext benches, runtime/dependencies and dependent apps. Verify fresh installation, upgrade, DocType/alias defaults, permissions, hooks, tax JSON/child tables, Sales `is_pos` and POS accounting. | Actual installed application evidence for both versions; source/shape mocks are insufficient. No upgrade or test Company on a working customer site. |
@@ -31,10 +32,9 @@ supply a defensible project completion percentage or evidence of remote acceptan
 
 ## Practical next sequence
 
-1. With the local source/settings/material contract closed, complete the
-   issuance/response lifecycle; it defines durable identity/chain ownership
-   and how an uncertain result is retained. Keep new metadata guards separate from authentic
-   cryptographic/receipt evidence.
+1. Preserve the closed source/settings/material and lifecycle contracts while
+   reviewing financial behavior. Keep durable identity/chain ownership and unknown
+   outcomes separate from authentic cryptographic/receipt and installed evidence.
 2. Close the financial and advance matrix against native accounting, documenting
    each accepted change before treating compatibility as complete. No account
    selection or historical invoice repair should be inferred from a passing mock.

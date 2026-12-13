@@ -1,12 +1,17 @@
-# Native dispatch integration design — workstream2, active
+# Native dispatch integration design — workstream2 locally closed
 
-The ten original lifecycle requirements now have a source/evidence/limits audit
-and finite remaining canonical activation/interrupted-response assemblies.
-Actual draft collectors and submit validators now join the real canonical worker,
-including parent rollback, physical commit-ACK loss, another-session RUNNING
-interleaving and lost HTTP reply with no blind resend. ERP accounting and queue/
-File/CA inputs remain synthetic; compatibility and externally gated acceptance
-are explicit: [LIFECYCLE_CLOSURE_AUDIT.md](LIFECYCLE_CLOSURE_AUDIT.md).
+All ten original lifecycle contracts now have inspected services and assembled
+execution evidence. Actual initial/renewal writers feed ordinary canonical
+Sales/POS builders; stopped receipt/projection and physical commit-ACK loss
+recover only from retained evidence without rebuilding or invoking transport.
+The final566 private/299 local selection resolves the two finite assembly gaps.
+Runtime-mode/compatibility conditions and installed/fleet/SDK limits are explicit:
+[WORKSTREAM_2_CONTRACTS.md](WORKSTREAM_2_CONTRACTS.md) and
+[LIFECYCLE_CLOSURE_AUDIT.md](LIFECYCLE_CLOSURE_AUDIT.md).
+No live configuration or authority request changed. Workstream3 may now proceed.
+
+The increment notes below retain historical scope; the closure audit supersedes
+then-open local workstream2 items, without lifting external acceptance gates.
 
 Canonical nonproduction qualification2026-12-13 now joins real Debug and
 single/all/automatic Compliance builders to native custody. A read-only native

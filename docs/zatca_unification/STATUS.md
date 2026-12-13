@@ -1,6 +1,53 @@
 # Implementation status — 2026-12-13
 
-## Current: workstream2 in progress
+## Current: workstream2 locally closed; workstream3 next
+
+The ten original lifecycle requirements now have inspected services and executed
+assembly evidence: [LIFECYCLE_CLOSURE_AUDIT.md](LIFECYCLE_CLOSURE_AUDIT.md).
+[WORKSTREAM_2_CONTRACTS.md](WORKSTREAM_2_CONTRACTS.md) states the adopted native,
+Phase1 and reviewed-history contracts, unmarked compatibility limits and explicit
+release-policy conditions. This is local engineering closure, not acceptance on
+installed ERP15/16, SDK/scanner, physical workers/fleet or a fictional Company.
+No runtime flag was changed and no authority API was invoked.
+
+Final204-case epoch assembly executes actual initial activation and renewal
+PATCH200/428, six disposable checks/Final where required, then ordinary canonical
+Sales/POS generation. Old ledgers remain retained and each genuinely new CSID
+starts at ICV1; same activation replay cannot reset the generated head. Final174
+receipt cases join actual canonical workers to stopped assessment/projection,
+200/208/409/303, negative receipts/storage/source/access/cipher holds and physical
+projection commit-ACK loss. Explicit saved-result audit and separate accepted
+status projection preserve exact original/UUID/ICV with metadata/signing/HTTP
+fail-if-called witnesses. Detailed scope:
+[CANONICAL_EPOCH_RECEIPT_QUALIFICATION.md](CANONICAL_EPOCH_RECEIPT_QUALIFICATION.md).
+
+Final seven-suite private selection:566 passed in354.76s (378 new/188 existing).
+Six local suites:299 passed in1.95s. Logs:
+`/tmp/zatca-axis2-canonical-closure-private-final.log` and
+`/tmp/zatca-axis2-canonical-closure-local-final.log`.
+Earlier focused cases overlap and are not additive. Manifest289 local/135
+private/81 fixed is not a full-manifest run. The prior fixed81 result20,760 in
+123.83s remains the last reference run; production source/shared fixtures are
+unchanged by this final test/doc/manifest-only bundle, so it was not rerun.
+
+Actual activation/proof/custody/build/worker services run over synthetic CA,
+framework/master/File inputs and intercepted replies in fixture-owned Unix SQL.
+They do not invent customer receipt provenance or prove external drain
+(`drain_verified` remains false). The unmarked legacy lane does not inherit
+native durable guarantees; explicit native-only adoption and workstream4's
+compatibility/deprecation inventory remain necessary. Installed/dummy-company
+and SDK acceptance remain separately gated. Financial240 stays91 identical/117
+review/32 blocked, with no oracle rebaseline or approval of monetary differences.
+Workstream3 now owns those financial/advance requirements.
+
+No production Python/JS, financial expectation, schema or runtime setting changed.
+Live witness remains HEAD56e27b97, only prior tooltip hash
+9dd987bdbfab9901cb24bff311af4822dfe4df85, customer-address SHA256
+ d4360df7195ac4e3e63d74f005c000a3adadaa55caa7681cd1de1b058d4f7f01.
+No live source/site/database/schema/config/service or authority endpoint changed.
+Earlier sections below retain their historical scope/status.
+
+## Earlier draft lifecycle audit
 
 The lifecycle closure audit now maps all ten original requirements to inspected
 application services, executed evidence and explicit remaining scope:
