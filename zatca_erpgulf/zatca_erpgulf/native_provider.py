@@ -127,9 +127,18 @@ def _run(doctype,invoice_name,*,runtime,translate,build,intent,source,expected_i
         return None
     source,company=selection
     with mute_operation_messages(runtime):
-        return _run_selected(doctype,invoice_name,runtime=runtime,translate=translate,build=build,
-            intent=intent,source=source,company=company,expected_issuance_id=expected_issuance_id,
-            retry_attempt_id=retry_attempt_id,retry_fence_token=retry_fence_token)
+        try:
+            return _run_selected(doctype,invoice_name,runtime=runtime,translate=translate,build=build,
+                intent=intent,source=source,company=company,expected_issuance_id=expected_issuance_id,
+                retry_attempt_id=retry_attempt_id,retry_fence_token=retry_fence_token)
+        except Exception as error:
+            from .template_vat_source import DeclaredVatError
+            from .pos_financial_xml import PosFinancialError
+            if isinstance(error,(DeclaredVatError,PosFinancialError)):
+                # Child throws were muted by this scope. The outer boundary
+                # must present the fiscal reason once after restoring flags.
+                error._native_financial_display_deferred=True
+            raise
 
 
 def _run_selected(doctype,invoice_name,*,runtime,translate,build,intent,source,company,expected_issuance_id=None,retry_attempt_id=None,retry_fence_token=None):
@@ -207,9 +216,25 @@ def maybe_process_native_invoice(doctype,invoice_name,*,runtime,translate,build,
 
 def reviewed_native_operation(operation,*,runtime,translate):
     """One English diagnostic and translated review for fixed native adapters."""
+    from .template_vat_source import DeclaredVatError
+    from .pos_financial_xml import PosFinancialError
     failed=None
     try:
         return operation()
+    except (DeclaredVatError, PosFinancialError) as error:
+        # Financial builders already emit one translated review and canonical
+        # English diagnostic. Preserve that exception instead of appending a
+        # generic native error and losing the actual fiscal rejection code.
+        if error.diagnostic_logged and not getattr(error,'_native_financial_display_deferred',False):
+            raise
+        if not error.diagnostic_logged:
+            runtime.log_error(title='Native ZATCA financial review', message=f'{error.code}: {error}')
+            error.diagnostic_logged=True
+        display=(error.display_message(translate) if isinstance(error,PosFinancialError)
+                 else translate(error.template))
+        error._native_financial_display_deferred=False
+        runtime.throw(display,exc=error)
+        raise
     except Exception as error:
         failed=error.code if isinstance(error,(IssuingAttemptError,NativeDispatchError,NativeDeliveryError,
             NativeOnboardingError,DispatchStoreError,DispatchRecordError,WorkerTransactionError)) else 'native_provider_operation_review'

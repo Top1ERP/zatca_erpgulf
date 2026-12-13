@@ -27,11 +27,19 @@ does not import ERP/runtime writers. It cannot certify full XML or source/GL
 provenance and sets accepted/approved false. The underlying oracle is unchanged.
 Detailed evidence and reproduction: [FINANCIAL_RELEASE_REVIEW.md](FINANCIAL_RELEASE_REVIEW.md).
 
-The next finite implementation work is to join the diagnosed ambiguous account,
-zero-category and amount-disagreement inputs to the real validators/generation
-boundaries. First establish which are already held by preflight/settings, then
-reuse the canonical source/reconciliation services for genuinely missing guards.
-Do not assume an unsigned-fragment finding demonstrates an installed send path.
+The actual admission matrix now joins those inputs to ordinary generation,
+tax-table checks, the phase-aware metadata sequence and the fixed worker. It
+reproduces three Sales amount discrepancies and four S0 generations in the
+bounded SAR/no-discount matrix, while POS holds all eight non-control inputs.
+Enabled table checks hold mixed-zero inputs, but cannot prove final XML agreement
+for matching two-component source rows. Original fiscal errors now survive the
+native facade with one visible translated review and one English diagnostic:
+[FINANCIAL_RUNTIME_ADMISSION.md](FINANCIAL_RUNTIME_ADMISSION.md).
+
+The next finite implementation is a common final source/XML financial admission,
+before committed issuance/transport, with canonical account/rounding/advance
+policy. Do not repair recorded amounts or assume these synthetic runtime results
+are authority/installed accounting proof.
 Any intended monetary difference must remain explicit before adoption; do not
 silently replace recorded ERP amounts or relabel the old baseline as correct.
 

@@ -3,6 +3,8 @@
 from types import SimpleNamespace
 from unittest.mock import Mock
 import inspect
+import csv
+from pathlib import Path
 
 import pytest
 
@@ -17,6 +19,39 @@ UNIT='30000000-0000-4000-8000-000000000001'
 CLASSIFIED_XML=(b'<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" '
     b'xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">'
     b'<cbc:InvoiceTypeCode name="0200000">388</cbc:InvoiceTypeCode></Invoice>')
+
+
+@pytest.mark.parametrize('kind', ['sales', 'pos'])
+@pytest.mark.parametrize('logged', [True, False])
+@pytest.mark.parametrize('language', ['en', 'ar'])
+def test_native_financial_errors_preserve_one_localized_review_and_english_diagnostic(kind, logged, language):
+    from zatca_erpgulf.zatca_erpgulf.template_vat_source import DeclaredVatError, SOURCE
+    from zatca_erpgulf.zatca_erpgulf.pos_financial_xml import PosFinancialError, RECALCULATE
+    with (Path(__file__).resolve().parents[2] / 'translations/ar.csv').open() as stream:
+        catalog = {row[0]: row[1] for row in csv.reader(stream) if len(row) > 1}
+    translate = (lambda text: catalog.get(text, text)) if language == 'ar' else str
+    error = (DeclaredVatError('fiscal_source', SOURCE, 'ERP=240.00; XML=230.00') if kind == 'sales'
+             else PosFinancialError('reconciliation', RECALCULATE, 'ERP=240.00; XML=230.00'))
+    display = error.display_message(translate) if kind == 'pos' else translate(error.template)
+    def throwing(message, *, exc):
+        raise exc
+    runtime = SimpleNamespace(throw=Mock(side_effect=throwing), log_error=Mock())
+    def operation():
+        if logged:
+            runtime.log_error(title='Builder financial review', message=f'{error.code}: {error}')
+            error.diagnostic_logged = True
+            runtime.throw(display, exc=error)
+        raise error
+    with pytest.raises(type(error)) as caught:
+        provider.reviewed_native_operation(operation, runtime=runtime, translate=translate)
+    assert caught.value is error and error.diagnostic_logged
+    runtime.throw.assert_called_once_with(display, exc=error)
+    runtime.log_error.assert_called_once()
+    diagnostic = runtime.log_error.call_args.kwargs['message']
+    assert error.code in diagnostic and 'ERP=240.00; XML=230.00' in diagnostic
+    assert 'لم' not in diagnostic and not isinstance(caught.value, provider.NativeProviderError)
+    if language == 'ar':
+        assert display != error.template and any('\u0600' <= character <= '\u06ff' for character in display)
 
 
 @pytest.fixture
@@ -50,6 +85,43 @@ def entry(monkeypatch):
             build=build,intent=intent)
     return SimpleNamespace(source=source,company=company,customer=customer,runtime=runtime,read=read,
         prepare=prepare,dispatch=dispatch,run=run,build=build,docs=docs)
+
+
+@pytest.mark.parametrize('kind', ['sales', 'pos'])
+@pytest.mark.parametrize('parent_mute', [None, False, True])
+@pytest.mark.parametrize('outer_review', [False, True])
+def test_muted_native_child_financial_error_is_presented_once_after_exact_flag_restore(
+        entry, monkeypatch, kind, parent_mute, outer_review):
+    from zatca_erpgulf.zatca_erpgulf.template_vat_source import DeclaredVatError, SOURCE
+    from zatca_erpgulf.zatca_erpgulf.pos_financial_xml import PosFinancialError, RECALCULATE
+    e = entry
+    if parent_mute is not None:
+        e.runtime.flags['mute_messages'] = parent_mute
+    before = e.runtime.flags.copy()
+    error = DeclaredVatError('fiscal_source', SOURCE) if kind == 'sales' else PosFinancialError('reconciliation', RECALCULATE)
+    visible, flags = [], []
+    def throwing(message, *, exc):
+        flags.append(e.runtime.flags.copy())
+        if not e.runtime.flags.get('mute_messages'):
+            visible.append(message)
+        raise exc
+    e.runtime.throw = Mock(side_effect=throwing)
+    def operation(*args, **options):
+        assert e.runtime.flags['mute_messages'] is True
+        e.runtime.log_error(title='Builder financial review', message=f'{error.code}: {error}')
+        error.diagnostic_logged = True
+        e.runtime.throw('Muted child display', exc=error)
+    monkeypatch.setattr(provider, '_run_selected', operation)
+    with pytest.raises(type(error)) as caught:
+        if outer_review:
+            provider.reviewed_native_operation(e.run, runtime=e.runtime, translate=str)
+        else:
+            e.run()
+    assert caught.value is error and e.runtime.flags == before and flags[-1] == before
+    assert len(visible) == (0 if parent_mute is True else 1)
+    assert 'Muted child display' not in visible
+    e.runtime.log_error.assert_called_once()
+    assert e.runtime.throw.call_count == 2  # One muted child and one outer owner.
 
 
 @pytest.mark.parametrize('method,intent,status',[('Live','entry','SUCCESS'),('Batches','submit','PREPARED'),

@@ -1,6 +1,49 @@
 # Implementation status — 2026-12-13
 
-## Current: workstream3 active — financial review inventory
+## Current: workstream3 active — actual financial admission and error ownership
+
+The new120-case private matrix joins five diagnosed financial inputs to actual
+ordinary Sales/POS generation, the tax-table validator, its full phase-aware
+metadata sequence and a committed fixed worker. It confirms three Sales source/
+XML VAT/gross disagreements in the bounded SAR/no-discount matrix, four S0 Sales
+generations and one matched but unresolved20% two-component case. POS holds all
+eight non-control inputs without original/ICV/HTTP. Enabled table/metadata checks
+hold the mixed-zero inputs, but cannot prove final XML agreement for matching
+two-component source rows. Disabled checks retain their existing contract.
+All responses are synthetic; no actual authority acceptance is claimed.
+
+The native facade now preserves DeclaredVatError/PosFinancialError rather than
+replacing the fiscal reason with a generic exception. Deferred child display is
+presented once after exact mute-flag restoration, existing English diagnostics
+are reused, and an enclosing review cannot append another popup. Twenty new
+local cases exercise both error families, logged/unlogged and actual Arabic
+catalog display, absent/false/true parent mute and an additional enclosing review.
+No financial formula, setting, schema, source amount or oracle changed.
+
+Final five-suite local selection:1,055 passed in15.85s. Final three-suite private
+selection:427 passed in49.29s (120 new/307 existing). Logs:
+`/tmp/zatca-axis3-financial-admission-local-final.log` and
+`/tmp/zatca-axis3-financial-admission-private-final.log`.
+Final fixed81 issuer-binding profile:20,760 passed in138.17s. Log:
+`/tmp/zatca-axis3-financial-admission-contract81-final.log`. Earlier focused and
+pre-final runs overlap; no counts are added. Manifest290 local/136 private/81
+fixed is inventory only. Detailed source, fixture limits and initial corrections:
+[FINANCIAL_RUNTIME_ADMISSION.md](FINANCIAL_RUNTIME_ADMISSION.md).
+Original240 remains91 identical/117 review/32 blocked, and its
+CSV is unchanged. The actual generated discrepancy is still an engineering
+release gap; green characterization does not fix or approve it. Next implement
+a common final source/XML financial admission before committed issuance or HTTP,
+with canonical tax/rounding/advance policy, then continue the full obligations in
+WORKSTREAM_3.md. No workstream4 transition is announced.
+
+No working source/site/database/schema/configuration/service or authority API
+changed. Live witness remains HEAD56e27b97 with only the pre-existing tooltip
+edit and customer-address SHA256d4360df7195ac4e3e63d74f005c000a3adadaa55caa7681cd1de1b058d4f7f01.
+Installed ERP/GL/queue/File, SDK/scanner, physical fleet/drain and fictional-company
+rehearsal/adoption are separate later gates. The complete seven-workstream goal
+remains active.
+
+## Earlier financial review inventory
 
 Workstream2 local engineering closure is committed/published as182a3df. Its ten
 requirements, explicit native/reviewed-history/compatibility contracts and

@@ -1,0 +1,155 @@
+"""Characterize actual fiscal admission gaps before changing financial policy.
+
+Actual builders, signing, native SQL custody and intercepted replies execute.
+Framework/master/CA inputs remain synthetic. Accepted below means acceptance
+of a synthetic receipt, never authority validation or installed ERP accounting.
+Known bad Sales outcomes are regression observations, not the desired contract.
+"""
+
+from decimal import Decimal
+import json
+import os
+from pathlib import Path
+from unittest.mock import Mock
+
+from lxml import etree
+import pytest
+
+from zatca_erpgulf.zatca_erpgulf import tax_error, native_dispatch, collection_intent, submission_intent_worker
+from zatca_erpgulf.zatca_erpgulf.artifact_evidence import NS
+from zatca_erpgulf.zatca_erpgulf.pos_financial_xml import PosFinancialError
+from zatca_erpgulf.zatca_erpgulf.tests.test_canonical_runtime_mariadb import (
+    canonical, case, boundary, materials, connections, isolated_server, tables,
+)
+from zatca_erpgulf.zatca_erpgulf.tests.test_legacy_runtime_reuse_mariadb import collection_parent
+
+
+pytestmark = pytest.mark.skipif(os.environ.get('ZATCA_RUN_ISOLATED_MARIADB') != '1',
+    reason='Fixture-owned Unix SQL only')
+
+FINANCIAL_CASES = ('invoice-template-15', 'invoice-template-two-taxes',
+    'item-template-two-taxes', 'zero-then-fifteen', 'fifteen-then-zero')
+MATRIX = [((route, 'company', 'Live', True), (financial, 'SAR', major))
+    for route in (0, 1) for financial in FINANCIAL_CASES for major in (15, 16)]
+
+
+@pytest.fixture(scope='session')
+def admission_report():
+    rows = []
+    yield rows
+    target = Path('/tmp/zatca-axis3-financial-runtime-admission.json')
+    target.write_text(json.dumps(dict(
+        scope='Actual application source with synthetic framework/CA/replies and private Unix SQL; no authority or installed ERP proof.',
+        accepted_for_release=False, cases=rows), indent=2) + '\n')
+
+
+@pytest.mark.parametrize(('case', 'canonical'), MATRIX, indirect=True)
+def test_current_canonical_generation_exposes_or_holds_the_exact_diagnosed_inputs(
+        canonical, request, admission_report):
+    c = canonical
+    financial, _, major = request.node.callspec.params['canonical']
+    pos = c.source.doctype == 'POS Invoice'
+    held = pos and financial != 'invoice-template-15'
+    before = c.runtime.get_doc(c.source.doctype, c.source.name)
+    original_amounts = (before.net_total, before.total_taxes_and_charges, before.grand_total)
+    if held:
+        with pytest.raises((PosFinancialError, native_dispatch.NativeDispatchError)) as caught:
+            c.run()
+        assert c.head() == '0' and not c.requests
+        assert native_dispatch.read_retained_invoice(c.source.doctype, c.source.name, runtime=c.runtime) is None
+        admission_report.append(dict(doctype=c.source.doctype, financial=financial, major=major,
+            result='HELD', code=caught.value.code))
+    else:
+        result = c.run()
+        assert result['accepted'] and c.head() == '1' and len(c.requests) == 1
+        retained = native_dispatch.read_retained_invoice(c.source.doctype, c.source.name, runtime=c.runtime)
+        root = etree.fromstring(retained.original_xml)
+        detailed = next(row for row in root.findall('cac:TaxTotal', NS) if row.findall('cac:TaxSubtotal', NS))
+        vat = Decimal(detailed.find('cbc:TaxAmount', NS).text)
+        gross = Decimal(root.find('cac:LegalMonetaryTotal/cbc:TaxInclusiveAmount', NS).text)
+        mismatch = vat != Decimal(str(before.total_taxes_and_charges)) or gross != Decimal(str(before.grand_total))
+        expected_mismatch = financial == 'item-template-two-taxes' or (
+            financial == 'invoice-template-two-taxes' and major == 15)
+        assert mismatch == expected_mismatch
+        zero_standard = root.xpath(".//cac:ClassifiedTaxCategory[cbc:ID='S']/cbc:Percent[text()='0.00']", namespaces=NS)
+        assert bool(zero_standard) == (financial in ('zero-then-fifteen', 'fifteen-then-zero'))
+        admission_report.append(dict(doctype=c.source.doctype, financial=financial, major=major,
+            result='SYNTHETIC_RECEIPT_ACCEPTED', icv=retained.icv,
+            source_vat=str(before.total_taxes_and_charges), xml_vat=str(vat),
+            source_gross=str(before.grand_total), xml_gross=str(gross),
+            amount_mismatch=mismatch, standard_zero=bool(zero_standard)))
+    after = c.runtime.get_doc(c.source.doctype, c.source.name)
+    assert (after.net_total, after.total_taxes_and_charges, after.grand_total) == original_amounts
+    c.source.save.assert_not_called(); c.source.db_set.assert_not_called()
+    c.b.request.assert_not_called()
+
+
+@pytest.mark.parametrize(('case', 'canonical'), MATRIX, indirect=True)
+@pytest.mark.parametrize('enabled', [True, False])
+@pytest.mark.parametrize('entry', ['table', 'tax-metadata-sequence'])
+def test_actual_tax_table_preflight_does_not_by_itself_prove_xml_reconciliation(
+        canonical, monkeypatch, enabled, entry, request, admission_report):
+    c = canonical
+    financial, _, major = request.node.callspec.params['canonical']
+    monkeypatch.setattr(tax_error, 'frappe', c.runtime)
+    monkeypatch.setattr(tax_error, '_', str)
+    c.company.custom_enforce_zatca_tax_table_validation = int(enabled)
+    get_value = c.database.get_value
+    def value(dt, name, fields, **options):
+        if dt == 'Account':
+            assert fields == ['account_type', 'root_type'] and options == {'as_dict': True}
+            return dict(account_type='Tax', root_type='Liability')
+        return get_value(dt, name, fields, **options)
+    monkeypatch.setattr(c.database, 'get_value', value)
+    monkeypatch.setattr(c.database, 'get_single_value', Mock(return_value=0), raising=False)
+    exists = c.database.exists
+    monkeypatch.setattr(c.database, 'exists', lambda dt, name:
+        bool(c.runtime.get_doc(dt, name)) if dt == 'Sales Taxes and Charges Template' else exists(dt, name))
+    def throwing(message, *args, exc=None, **options):
+        raise exc if isinstance(exc, Exception) else c.runtime.ValidationError(message)
+    c.runtime.throw = Mock(side_effect=throwing)
+    doc = c.runtime.get_doc(c.source.doctype, c.source.name)
+    # These are actual matching source/template/account rows. The validator
+    # checks those relationships; it is not supposed to render financial XML.
+    held = enabled and financial in ('zero-then-fifteen', 'fifteen-then-zero')
+    def validate():
+        if entry == 'table':
+            return tax_error.validate_zatca_tax_table(doc, company_doc=c.company)
+        return tax_error._validate_tax_metadata_for_phase(doc, c.company, enforce_source_consistency=True)
+    if held:
+        with pytest.raises(c.runtime.ValidationError, match='Tax amount mismatch'):
+            validate()
+    else:
+        validate()
+    assert c.head() == '0' and not c.requests
+    admission_report.append(dict(doctype=c.source.doctype, financial=financial, major=major,
+        table_validation_enabled=enabled, entry=entry,
+        result='PREFLIGHT_HELD' if held else 'PREFLIGHT_RETURNED',
+        proves_financial_xml_agreement=False))
+    c.b.request.assert_not_called()
+
+
+@pytest.mark.parametrize(('case', 'canonical'), MATRIX, indirect=True)
+def test_actual_committed_worker_preserves_the_same_financial_admission_evidence(
+        canonical, monkeypatch, request, admission_report):
+    c = canonical
+    financial, _, major = request.node.callspec.params['canonical']
+    held = c.source.doctype == 'POS Invoice' and financial != 'invoice-template-15'
+    c.runtime.flags = {}
+    c.no_build = Mock(side_effect=AssertionError('Unused synthetic builder'))
+    with collection_parent(c, monkeypatch):
+        permission = c.runtime.has_permission
+        c.runtime.has_permission = lambda dt, operation, *, doc, user, raise_exception=True: (
+            dt == 'Customer' and operation == 'read'
+            or permission(dt, operation, doc=doc, user=user, raise_exception=raise_exception))
+        command = collection_intent.register_native_collection(
+            c.runtime.get_doc(c.source.doctype, c.source.name), runtime=c.runtime, translate=str, intent='manual')
+        c.database.commit()
+        result = submission_intent_worker.run_submission_intent(command['request_id'],
+            runtime=c.runtime, translate=str,
+            build=lambda source: c.module._process_submitted_invoice(source, bypass_background_check=True))
+        assert result['status'] == ('REVIEW' if held else 'COMPLETE'), result
+        assert c.head() == ('0' if held else '1') and len(c.requests) == (0 if held else 1)
+        admission_report.append(dict(doctype=c.source.doctype, financial=financial, major=major,
+            result='WORKER_' + result['status'], proves_financial_xml_agreement=False))
+        c.b.request.assert_not_called()
