@@ -1,5 +1,10 @@
 # Generated financial admission — 2026-12-13
 
+Followup: [NATIVE_FINANCIAL_CALCULATION.md](NATIVE_FINANCIAL_CALCULATION.md) qualifies
+real native tax recomputation and distinguishes strict local holds from an
+authority verdict. Its primary-source nominal finding supersedes the proposed
+allowance-only repair below; legacy nominal arithmetic is not policy approval.
+
 Workstream3 development only; the workstream/release is not complete. New
 canonical generation now checks the actual financial XML against its bound
 source before signing/formatting can proceed, and native handoff independently

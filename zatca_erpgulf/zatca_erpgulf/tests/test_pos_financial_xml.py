@@ -475,6 +475,20 @@ def test_native_rounding_control_uses_schema_then_global_defaults(
         assert call.args == ("Global Defaults", "disable_rounded_total")
 
 
+@pytest.mark.parametrize('major', [15, 16])
+@pytest.mark.parametrize('has_flag', [False, True])
+@pytest.mark.parametrize('disabled', [False, True])
+def test_boolean_native_rounding_decisions_use_the_actual_controller(monkeypatch, erp16, major, has_flag, disabled):
+    test_native_rounding_control_uses_schema_then_global_defaults(
+        monkeypatch, erp16, major, has_flag, disabled, disabled)
+
+
+@pytest.mark.parametrize('value', [False, True])
+def test_accepting_boolean_rounding_controls_does_not_accept_boolean_money(value):
+    with pytest.raises(core.PosFinancialError, match='missing or invalid'):
+        core._number(value)
+
+
 def test_consolidated_saved_adjustment_does_not_read_a_later_disable_setting(monkeypatch):
     doc, records, _ = fixture_data("invoice-template-15", 15, "SAR", False)
     doc.is_consolidated = 1

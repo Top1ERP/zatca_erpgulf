@@ -18,6 +18,12 @@ outcome checks, translated review contracts and extensive local comparisons.
 It is not yet a release accepted on installed ERPNext15/16. A test count cannot
 supply a defensible project completion percentage or evidence of remote acceptance.
 
+The current native tax recomputation qualification and its concrete Grand Total/
+row-rounding and nominal policy findings are in
+[NATIVE_FINANCIAL_CALCULATION.md](NATIVE_FINANCIAL_CALCULATION.md). The proposed
+allowance-only nominal repair is superseded; source-owned valuation/accounting
+and a coherent rounding representation remain financial engineering obligations.
+
 ## Seven closure groups, in dependency order
 
 | Priority | Remaining engineering work | Evidence needed to close |

@@ -79,8 +79,13 @@ def _quantized(value, *, price=False):
         raise PosFinancialError("invalid_source", MISSING) from None
 
 
+def _flag_value(value):
+    """Native Check fields/controller decisions may be Boolean, unlike money."""
+    return Decimal(int(value)) if type(value) is bool else _number(value)
+
+
 def _flag(doc, field):
-    return _number(doc.get(field) or 0) != 0
+    return _flag_value(doc.get(field) or 0) != 0
 
 
 def _rounding_disabled(doc):
@@ -91,7 +96,7 @@ def _rounding_disabled(doc):
     bypasses that disabled branch in both inspected controller versions.
     """
     try:
-        return rounding_disabled(doc, flag=_number, amount=_number)
+        return rounding_disabled(doc, flag=_flag_value, amount=_number)
     except RoundingSourceError:
         raise PosFinancialError("rounding_source", MISSING) from None
 

@@ -1,6 +1,53 @@
-# Implementation status — 2026-12-13
+# Implementation status — 2026-12-14
 
-## Current: workstream3 active — generated financial admission adopted
+## Current: workstream3 active — native tax recomputation and POS control repair
+
+The new qualification executes the complete pinned15/16 controller class's real
+tax calculation and post-discount recomputation, rather than filling tax headers
+after a net-only allocation probe. Its3,072-case Sales/POS matrix covers invoice/
+item sources, inclusive prices, Net/Grand/no discount, returns, quantities1/3,
+SAR/USD, native row rounding and both framework rounding methods. Independent
+native literals and exact admission reasons are asserted:2,304 match and768 hold.
+Those holds are local source/XML disagreements, not authority rejections.
+Sixteen small-value and16 nominal/native-discount probes supplement the matrix.
+Source pins, real stages, explicit framework/master boundaries and concrete
+amount differences: [NATIVE_FINANCIAL_CALCULATION.md](NATIVE_FINANCIAL_CALCULATION.md).
+
+The actual composition exposed a POS bug: Boolean native rounding decisions
+went through its monetary Decimal reader. The flag reader now accepts Boolean
+Check/controller decisions; monetary values retain their old strict handling.
+Eight real15/pinned16 AccountsController cases and two Boolean-money regressions
+join the native composition matrix. No money formula or stored source changes.
+
+Final three-suite local selection:4,057 passed in57.16s, including3,114 new cases
+(3,104 native qualification and10 POS control cases). Final fixed81 issuer-binding
+selection:20,770 passed in123.82s. Actual ordinary/financial canonical private
+selection:388 passed in36.57s. These overlap and are not additive unique totals.
+Logs:
+`/tmp/zatca-axis3-native-financial-calc-final.log`,
+`/tmp/zatca-axis3-native-calculation-contract81-final.log`,
+`/tmp/zatca-axis3-native-calculation-private-final.log`.
+Matrix report: `/tmp/zatca-axis3-native-financial-calculation.json` (3,072 rows,
+not the additional32 probes). Manifest292 local/136 private/81 fixed is inventory,
+not a full-manifest run. Exploratory partial runs exposed fixture metadata/index/
+map-call differences, a Banker's tie and the POS Boolean bug; the final selection
+supersedes them. No production rate guard or native literal was relaxed to hide
+a mismatch. The only post-final-test change to test code is its scope docstring.
+
+Primary community guidance distinguishes Nominal from the related-party OOS
+allowance example. Native100% Net Total discount also removes its VAT basis.
+Therefore inserting the missing nominal allowance alone is no longer the next
+repair: establish the native taxable-valuation/accounting contract and align
+preflight/writers together. Existing nominal math/guards and the original240
+oracle/CSV remain untouched. Continue rounding representation, settlement/GL/VAT,
+advances and older prepared/retry/existing-file admission before workstream3
+closure. No transition to workstream4 or release acceptance is announced.
+
+No working source/site, database/schema/configuration/service or authority API
+changed. Installed15/16, SDK/scanner and fictional-company/adoption acceptance
+remain later separately gated work. The seven-workstream goal stays active.
+
+## Earlier: generated financial admission adopted
 
 New canonical Sales/POS/Debug/saved-invoice Compliance formatting and native
 final handoff now require source/XML financial admission. The pure reader reuses

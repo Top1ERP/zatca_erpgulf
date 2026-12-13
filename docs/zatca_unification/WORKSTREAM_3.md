@@ -44,16 +44,20 @@ cases remain supported. The v16 empty-default and POS Profile/category/reason
 fallbacks are explicit. Scope, evidence and older-custody limits:
 [FINAL_FINANCIAL_ADMISSION.md](FINAL_FINANCIAL_ADMISSION.md).
 
-Next fix the nominal distributed-discount allowance and SAR discrepancies now
-held by that gate, finish native calculation/GL/VAT/advance reconciliation and
+The full pinned native tax recomputation now exposes real row/group and Grand
+Total diffusion disagreements, and source research shows why the old nominal
+allowance should not simply be inserted. See
+[NATIVE_FINANCIAL_CALCULATION.md](NATIVE_FINANCIAL_CALCULATION.md).
+Next establish the nominal valuation/accounting contract and explicit native
+rounding representation, finish native GL/VAT/advance reconciliation and
 resolve financial admission for older prepared/retry/existing-file/historical
 operations. Do not apply current master changes to already accepted immutable
 originals or treat synthetic source matching as installed/authority acceptance.
 Any intended monetary difference must remain explicit before adoption; do not
 silently replace recorded ERP amounts or relabel the old baseline as correct.
 
-In parallel within this workstream, extend the pinned native tax/discount
-calculation probes beyond their existing net-total-only seam and connect advance
+Within this workstream, extend the native recomputation qualification to the
+outer calculation/settlement/accounting consumers and connect advance
 settlement to financial XML. Neither task may skip the source/GL/FX requirements
 in the table. Installed15/16, SDK/scanner and fictional-company/adoption acceptance
 remain later separately gated work; no workstream4 transition is announced.
