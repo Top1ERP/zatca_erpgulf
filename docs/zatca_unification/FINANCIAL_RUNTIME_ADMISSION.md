@@ -1,5 +1,10 @@
 # Financial admission and native error ownership — 2026-12-13
 
+Historical qualification at c342b33. New generated admission now holds the Sales
+cases documented below; current contracts/evidence are in FINAL_FINANCIAL_ADMISSION.md
+and STATUS.md. Temporary report paths can be superseded by later executions;
+the cited old hash belongs to this producing revision, not the current report.
+
 Workstream3 remains active. This joins the prior unsigned-fragment findings to
 actual generators, protected native custody and committed workers. It identifies
 a concrete unresolved fiscal gate; it does not claim that messaging fixes the

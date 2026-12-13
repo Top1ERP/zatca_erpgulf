@@ -1,9 +1,10 @@
-"""Characterize actual fiscal admission gaps before changing financial policy.
+"""Actual fiscal source admission before committed issuance and transport.
 
 Actual builders, signing, native SQL custody and intercepted replies execute.
 Framework/master/CA inputs remain synthetic. Accepted below means acceptance
 of a synthetic receipt, never authority validation or installed ERP accounting.
-Known bad Sales outcomes are regression observations, not the desired contract.
+The original unguarded Sales outcomes are retained in the prior committed
+qualification report; this suite now requires the common final gate to hold.
 """
 
 from decimal import Decimal
@@ -18,6 +19,7 @@ import pytest
 from zatca_erpgulf.zatca_erpgulf import tax_error, native_dispatch, collection_intent, submission_intent_worker
 from zatca_erpgulf.zatca_erpgulf.artifact_evidence import NS
 from zatca_erpgulf.zatca_erpgulf.pos_financial_xml import PosFinancialError
+from zatca_erpgulf.zatca_erpgulf.template_vat_source import DeclaredVatError
 from zatca_erpgulf.zatca_erpgulf.tests.test_canonical_runtime_mariadb import (
     canonical, case, boundary, materials, connections, isolated_server, tables,
 )
@@ -44,16 +46,15 @@ def admission_report():
 
 
 @pytest.mark.parametrize(('case', 'canonical'), MATRIX, indirect=True)
-def test_current_canonical_generation_exposes_or_holds_the_exact_diagnosed_inputs(
+def test_current_canonical_generation_admits_controls_and_holds_diagnosed_inputs(
         canonical, request, admission_report):
     c = canonical
     financial, _, major = request.node.callspec.params['canonical']
-    pos = c.source.doctype == 'POS Invoice'
-    held = pos and financial != 'invoice-template-15'
+    held = financial != 'invoice-template-15'
     before = c.runtime.get_doc(c.source.doctype, c.source.name)
     original_amounts = (before.net_total, before.total_taxes_and_charges, before.grand_total)
     if held:
-        with pytest.raises((PosFinancialError, native_dispatch.NativeDispatchError)) as caught:
+        with pytest.raises((DeclaredVatError, PosFinancialError, native_dispatch.NativeDispatchError)) as caught:
             c.run()
         assert c.head() == '0' and not c.requests
         assert native_dispatch.read_retained_invoice(c.source.doctype, c.source.name, runtime=c.runtime) is None
@@ -67,17 +68,15 @@ def test_current_canonical_generation_exposes_or_holds_the_exact_diagnosed_input
         detailed = next(row for row in root.findall('cac:TaxTotal', NS) if row.findall('cac:TaxSubtotal', NS))
         vat = Decimal(detailed.find('cbc:TaxAmount', NS).text)
         gross = Decimal(root.find('cac:LegalMonetaryTotal/cbc:TaxInclusiveAmount', NS).text)
-        mismatch = vat != Decimal(str(before.total_taxes_and_charges)) or gross != Decimal(str(before.grand_total))
-        expected_mismatch = financial == 'item-template-two-taxes' or (
-            financial == 'invoice-template-two-taxes' and major == 15)
-        assert mismatch == expected_mismatch
+        assert vat == Decimal(str(before.total_taxes_and_charges))
+        assert gross == Decimal(str(before.grand_total))
         zero_standard = root.xpath(".//cac:ClassifiedTaxCategory[cbc:ID='S']/cbc:Percent[text()='0.00']", namespaces=NS)
-        assert bool(zero_standard) == (financial in ('zero-then-fifteen', 'fifteen-then-zero'))
+        assert not zero_standard
         admission_report.append(dict(doctype=c.source.doctype, financial=financial, major=major,
             result='SYNTHETIC_RECEIPT_ACCEPTED', icv=retained.icv,
             source_vat=str(before.total_taxes_and_charges), xml_vat=str(vat),
             source_gross=str(before.grand_total), xml_gross=str(gross),
-            amount_mismatch=mismatch, standard_zero=bool(zero_standard)))
+            amount_mismatch=False, standard_zero=False))
     after = c.runtime.get_doc(c.source.doctype, c.source.name)
     assert (after.net_total, after.total_taxes_and_charges, after.grand_total) == original_amounts
     c.source.save.assert_not_called(); c.source.db_set.assert_not_called()
@@ -134,7 +133,7 @@ def test_actual_committed_worker_preserves_the_same_financial_admission_evidence
         canonical, monkeypatch, request, admission_report):
     c = canonical
     financial, _, major = request.node.callspec.params['canonical']
-    held = c.source.doctype == 'POS Invoice' and financial != 'invoice-template-15'
+    held = financial != 'invoice-template-15'
     c.runtime.flags = {}
     c.no_build = Mock(side_effect=AssertionError('Unused synthetic builder'))
     with collection_parent(c, monkeypatch):
@@ -153,3 +152,38 @@ def test_actual_committed_worker_preserves_the_same_financial_admission_evidence
         admission_report.append(dict(doctype=c.source.doctype, financial=financial, major=major,
             result='WORKER_' + result['status'], proves_financial_xml_agreement=False))
         c.b.request.assert_not_called()
+
+
+@pytest.mark.parametrize('case', [(n, 'company', 'Live', True) for n in (0, 1)], indirect=True)
+@pytest.mark.parametrize('canonical', [('invoice-template-15', currency, 16) for currency in ('SAR', 'USD')], indirect=True)
+def test_final_native_handoff_rechecks_finance_after_an_integrations_formatter_changes_it(canonical, monkeypatch):
+    c = canonical
+    formatter = c.module.xml_structuring
+    def altered(root):
+        xml = formatter(root)
+        tree = etree.fromstring(xml.encode())
+        tree.find('cac:InvoiceLine/cac:Price/cbc:PriceAmount', NS).text = '1.00'
+        return etree.tostring(tree).decode()
+    monkeypatch.setattr(c.module, 'xml_structuring', altered)
+    with pytest.raises(DeclaredVatError) as caught:
+        c.run()
+    assert caught.value.code == 'financial_xml_reconciliation'
+    assert 'financial_line_price_equation' in str(caught.value)
+    assert c.head() == '0' and not c.requests
+    assert native_dispatch.read_retained_invoice(c.source.doctype, c.source.name, runtime=c.runtime) is None
+    c.b.request.assert_not_called()
+
+
+@pytest.mark.parametrize('case', [(1, 'company', 'Live', True)], indirect=True)
+@pytest.mark.parametrize('canonical', [('invoice-template-zero', currency, major)
+    for currency in ('SAR', 'USD') for major in (15, 16)], indirect=True)
+def test_real_pos_generation_preserves_profile_tax_source_fallback_when_invoice_fields_are_blank(canonical):
+    c = canonical
+    c.source.taxes_and_charges = c.source.custom_zatca_tax_category = c.source.custom_exemption_reason_code = None
+    assert c.run()['accepted'] and c.head() == '1' and len(c.requests) == 1
+    retained = native_dispatch.read_retained_invoice(c.source.doctype, c.source.name, runtime=c.runtime)
+    root = etree.fromstring(retained.original_xml)
+    assert root.xpath('./cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:ID/text()', namespaces=NS) == ['Z']
+    assert root.xpath('./cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:TaxExemptionReasonCode/text()', namespaces=NS) == ['VATEX-SA-32']
+    assert c.source.taxes_and_charges is None and c.source.custom_zatca_tax_category is None
+    c.b.request.assert_not_called()

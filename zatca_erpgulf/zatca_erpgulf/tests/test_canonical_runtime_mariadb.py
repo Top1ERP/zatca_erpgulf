@@ -72,6 +72,8 @@ def native_record(doc,doctype,*,name=None,parent=None,parentfield=None):
 @pytest.fixture
 def canonical(case,monkeypatch,request):
     c=case
+    from zatca_erpgulf.zatca_erpgulf import financial_xml_gate
+    monkeypatch.setattr(financial_xml_gate, 'require_financial_xml', financial_xml_gate._CANONICAL_REQUIRE_FINANCIAL_XML)
     financial_case,currency,major=getattr(request,'param',('invoice-template-15','SAR',16))
     source,masters,_mode=fixture_data(financial_case,major,currency,False)
     identity={key:c.source.get(key) for key in ('doctype','name','company','customer','docstatus','custom_zatca_pos_name')}

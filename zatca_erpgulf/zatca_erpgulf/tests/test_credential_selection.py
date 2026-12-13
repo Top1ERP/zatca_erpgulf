@@ -72,6 +72,11 @@ def materials():
 
 @pytest.fixture
 def boundary(monkeypatch, materials):
+    # This fixture models issuer/crypto boundaries with no financial invoice
+    # rows. Its prepared onboarding XML is not financial-source qualification.
+    # Real canonical builder fixtures explicitly restore the financial gate.
+    from zatca_erpgulf.zatca_erpgulf import financial_xml_gate
+    monkeypatch.setattr(financial_xml_gate, 'require_financial_xml', Mock())
     def owner(doctype, name, material, **kwargs):
         return Document(
             doctype=doctype, name=name, custom_certificate=material.text,

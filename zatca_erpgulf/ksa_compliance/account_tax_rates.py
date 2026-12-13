@@ -67,6 +67,11 @@ def _item_map(item):
     return raw
 
 
+def has_item_account_overrides(item):
+    """Use the same strict map parser, preserving empty JSON representations."""
+    return bool(_item_map(item))
+
+
 @dataclass(frozen=True)
 class ItemAccountRates:
     """An immutable rate projection, not VAT-role or acceptance evidence."""

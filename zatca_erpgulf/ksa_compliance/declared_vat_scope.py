@@ -13,7 +13,7 @@ class VatScopeError(ValueError):
         self.code, self.details = code, details
         super().__init__(code + (": " + details if details else ""))
 
-def reconcile_vat_accounts(doc, prepared_lines, tax_by_account, sign, *, quantize, amount):
+def reconcile_vat_accounts(doc, prepared_lines, tax_by_account, sign, *, quantize, amount, native_rates=None):
     """Validate the new multi-account scope before any financial XML output.
 
     Each template declares one VAT role. Every invoice tax account must be used;
@@ -25,7 +25,7 @@ def reconcile_vat_accounts(doc, prepared_lines, tax_by_account, sign, *, quantiz
     if {line.account for line in prepared_lines} != set(tax_by_account):
         raise VatScopeError("tax_roles")
     try:
-        native = index_item_account_rates(doc)
+        native = index_item_account_rates(doc) if native_rates is None else native_rates
     except AccountTaxRateError as error:
         raise VatScopeError("account_source", str(error)) from None
     issues, groups = [], {}

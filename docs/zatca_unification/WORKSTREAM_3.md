@@ -36,10 +36,19 @@ for matching two-component source rows. Original fiscal errors now survive the
 native facade with one visible translated review and one English diagnostic:
 [FINANCIAL_RUNTIME_ADMISSION.md](FINANCIAL_RUNTIME_ADMISSION.md).
 
-The next finite implementation is a common final source/XML financial admission,
-before committed issuance/transport, with canonical account/rounding/advance
-policy. Do not repair recorded amounts or assume these synthetic runtime results
-are authority/installed accounting proof.
+The common generated source/XML admission is now adopted by scoped formatting
+and native final handoff, with actual canonical generation/Debug/Compliance/
+activation/renewal qualifications. It holds the diagnosed inputs without
+rewriting source money; native controls and declared multi-account/return/FX
+cases remain supported. The v16 empty-default and POS Profile/category/reason
+fallbacks are explicit. Scope, evidence and older-custody limits:
+[FINAL_FINANCIAL_ADMISSION.md](FINAL_FINANCIAL_ADMISSION.md).
+
+Next fix the nominal distributed-discount allowance and SAR discrepancies now
+held by that gate, finish native calculation/GL/VAT/advance reconciliation and
+resolve financial admission for older prepared/retry/existing-file/historical
+operations. Do not apply current master changes to already accepted immutable
+originals or treat synthetic source matching as installed/authority acceptance.
 Any intended monetary difference must remain explicit before adoption; do not
 silently replace recorded ERP amounts or relabel the old baseline as correct.
 

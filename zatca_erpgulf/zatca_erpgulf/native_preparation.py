@@ -199,6 +199,8 @@ class NativePreparation:
         except (ValueError,TypeError):
             invalid='native_preparation_xml_structure'
         if invalid is not None:raise NativePreparationError(invalid)
+        from .financial_xml_gate import require_financial_xml
+        require_financial_xml(xml, issuing_scope)
         # Match Requests' existing three-string JSON body contract. Keep this exact
         # value for storage and dispatch; never re-sign/re-serialize an unknown retry.
         body=json.dumps(self._payload.as_payload(),allow_nan=False).encode('utf-8')

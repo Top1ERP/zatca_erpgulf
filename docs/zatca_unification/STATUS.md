@@ -1,6 +1,65 @@
 # Implementation status — 2026-12-13
 
-## Current: workstream3 active — actual financial admission and error ownership
+## Current: workstream3 active — generated financial admission adopted
+
+New canonical Sales/POS/Debug/saved-invoice Compliance formatting and native
+final handoff now require source/XML financial admission. The pure reader reuses
+native account indexing, VAT selection, per-account reconciliation and final
+group rounding. It checks final item nets/quantity/unit/price, category/rate/reason
+groups, allowances/charges, document/SAR amounts, native rounding and386 advance
+references/prepaid equations. The wrapper uses the already authorized scope and
+one translated review/English diagnostic; it changes no monetary writer, source
+amount, setting, schema, counter policy, credential or HTTP route. Detailed
+contracts, compatibility limits and remaining scope:
+[FINAL_FINANCIAL_ADMISSION.md](FINAL_FINANCIAL_ADMISSION.md).
+
+The prior eight non-control Sales cases now hold before an original/ICV/request
+exists, alongside the existing POS holds. Controls still generate once. The
+separate source-admission matrix over240 unchanged raw financial fragments is
+120 SOURCE_MATCHED/88 FINAL_GATE_HELD/32 BUILDER_HELD. The additional24 nominal
+allocated-discount holds expose a pre-existing missing XML allowance; four also
+show the known SAR rounding disagreement. They remain explicit engineering work,
+not tolerance exceptions or approved monetary changes. The independent original
+oracle and tracked CSV remain91 identical/117 review/32 blocked.
+
+Final seven-suite local selection:3,602 passed in25.82s, including1,572 new pure/
+real-builder/scoped financial tests and the independent old/current comparisons.
+The actual multi-account builder matrix includes both line-discount display
+settings. Fixed81 issuer-binding profile:20,760 passed in120.64s after the POS
+fallback and semantic empty-map handling, before the final advance-reference
+VAT formula check. That last runtime check is covered by the final local and
+affected private runs. Four-suite actual canonical
+private selection:780 passed in283.37s across generation, workers, Debug,
+Compliance and actual local initial/renewal activation. That run precedes the
+final POS Profile fallback, semantic empty-map and advance-reference additions;
+final affected private selection:128 passed in6.17s, including actual profile-
+fallback generation in both currencies/v15-v16 shapes. Scopes overlap, not
+additive unique totals. Logs:
+`/tmp/zatca-axis3-final-financial-gate-local-final.log`,
+`/tmp/zatca-axis3-final-financial-gate-contract81-final.log`,
+`/tmp/zatca-axis3-final-financial-gate-private-final.log`,
+`/tmp/zatca-axis3-final-financial-gate-private-followup.log`.
+The earlier255/905/576/124/2,944/2,951/2,952/2,962/20,760 passes overlap and precede the final
+scope. One780-case attempt had24 v16 clone-reference failures; remapping the
+fixture's fresh item/tax names fixed them without relaxing a production guard.
+Existing issuer/crypto stubs explicitly mock financial admission; the actual
+canonical fixture restores it. Their older counts are not financial proof.
+Manifest291 local/136 private/81 fixed is inventory only, not a full-manifest run.
+
+Next repair the nominal allowance/SAR discrepancies, complete native tax/discount/
+GL/VAT/advance/outstanding reconciliation and resolve older prepared/retry/existing-
+file/historical financial admission without rewriting already accepted immutable
+originals or blindly re-reading changed masters. This increment closes new
+canonical generation admission, not those broader workstream3 obligations. No
+workstream4 transition or release acceptance is announced. Installed15/16,
+SDK/scanner, physical fleet/drain and fictional-company/adoption remain later
+separately gated acceptance; the full seven-workstream goal stays active.
+
+No working source/site/database/schema/config/service or authority API changed.
+Live witness remains HEAD56e27b97 with only the pre-existing tooltip edit and
+customer-address SHA256d4360df7195ac4e3e63d74f005c000a3adadaa55caa7681cd1de1b058d4f7f01.
+
+## Earlier actual admission and error ownership
 
 The new120-case private matrix joins five diagnosed financial inputs to actual
 ordinary Sales/POS generation, the tax-table validator, its full phase-aware

@@ -72,6 +72,8 @@ def xml_structuring(invoice):
         # xml_file_path = f"{frappe.local.site}/private/files/xml_files_{invoice_number}.xml"
         tree = ET.ElementTree(invoice)
         xml_string = ET.tostring(invoice, encoding="utf-8", method="xml")
+        from .financial_xml_gate import require_scoped_financial_xml
+        require_scoped_financial_xml(xml_string, runtime=frappe)
         xml_dom = minidom.parseString(xml_string)
         pretty_xml_string = xml_dom.toprettyxml(
             indent="  "

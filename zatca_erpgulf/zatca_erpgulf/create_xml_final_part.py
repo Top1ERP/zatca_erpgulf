@@ -1193,6 +1193,8 @@ def xml_structuring(invoice):
         # with open(xml_file_path, "r", encoding="utf-8") as file:
             # xml_string = file.read()
         xml_string = ET.tostring(invoice, encoding="utf-8", method="xml")
+        from .financial_xml_gate import require_scoped_financial_xml
+        require_scoped_financial_xml(xml_string, runtime=frappe)
 
         # Format the XML string to make it pretty
         xml_dom = minidom.parseString(xml_string)

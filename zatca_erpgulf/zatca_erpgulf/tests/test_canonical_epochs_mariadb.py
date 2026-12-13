@@ -303,10 +303,20 @@ def next_source(c):
     values.update(name='SYNTHETIC-EPOCH-' + uuid4().hex, custom_uuid=None, custom_zatca_icv=None,
         custom_zatca_issuing_unit=None, custom_zatca_status=None, custom_zatca_full_response=None)
     document = NativeRecord(**values, save=Mock(), db_set=Mock())
+    renamed = {}
     for field in ('items', 'taxes', 'item_wise_tax_details'):
         if document.get(field) is not None:
-            setattr(document, field, [native_record(SimpleNamespace(**vars(row)), row.doctype,
-                name='SYNTHETIC-' + uuid4().hex, parent=document, parentfield=field) for row in document.get(field)])
+            previous_rows = document.get(field)
+            current_rows = [native_record(SimpleNamespace(**vars(row)), row.doctype,
+                name='SYNTHETIC-' + uuid4().hex, parent=document, parentfield=field) for row in previous_rows]
+            renamed[field] = {previous.name: current.name for previous, current in zip(previous_rows, current_rows)}
+            setattr(document, field, current_rows)
+    # These are fresh physical child rows, so v16 tax-detail references must
+    # point to the cloned rows. Preserve unknown references for the real guard
+    # to reject rather than weakening native financial admission.
+    for detail in document.get('item_wise_tax_details') or []:
+        detail.item_row = renamed['items'].get(detail.item_row, detail.item_row)
+        detail.tax_row = renamed['taxes'].get(detail.tax_row, detail.tax_row)
     c.sources[document.name] = document
     with c.connection.cursor() as cursor:
         cursor.execute('INSERT INTO `tab' + document.doctype + '` (name,company,docstatus) VALUES (%s,%s,1)',
