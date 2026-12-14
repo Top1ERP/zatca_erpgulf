@@ -18,6 +18,8 @@ const financial = [
     'The generated financial XML does not match the saved invoice or its VAT sources. Review the invoice amounts, tax sources, discounts, rounding and advance allocations before trying again.',
     'Nominal invoices require a saved taxable valuation and its VAT. Review the invoice: a 100% discount cannot replace the deemed-supply valuation.',
     'The advance allocation exchange rate is missing or invalid. Recalculate both invoices and review their currency settings.',
+    'Advance reversal exceeds the remaining allocation of the original final invoice or the credit note total. Review the submitted returns and the reversal amounts.',
+    'The advance allocation row could not be matched to its saved source. Recalculate and save the invoice before posting.',
     'The QR amounts could not be verified. Review the invoice totals, currency and tax amounts before generating the QR code.',
     'The Company seller details are incomplete. Review the Arabic name and Tax ID before generating the ZATCA QR code.',
     'Select a valid invoice type for Debug XML: the original invoice or one of the six compliance sample types.',

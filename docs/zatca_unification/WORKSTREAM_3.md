@@ -73,3 +73,14 @@ reversals and the faulty last-debit residual branch. It also reproduces an
 unresolved0.01 base balance after two partial releases; balancing each map alone
 does not prove conservation. Contract, explicit monetary changes and boundaries:
 [ADVANCE_NATIVE_FINANCIAL_PIPELINE.md](ADVANCE_NATIVE_FINANCIAL_PIPELINE.md).
+
+Return reversals now use the original allocation's cumulative submitted-return
+budget, a current read under ordered advance locks, the current credit note's
+aggregate cap and cleared GL caches when rows are removed. Application GL rows
+carry their saved allocation-row identity through native merging, without adding
+against-voucher settlement references to non-party components. This is necessary attribution,
+not yet recorded-base conservation. A new small-value reference case exposes a
+15% source emitted as25% and still admitted by the current gate; bind reference
+classifications before completing the cumulative component allocator. Evidence,
+boundaries and required followup:
+[ADVANCE_REVERSAL_BUDGET.md](ADVANCE_REVERSAL_BUDGET.md).

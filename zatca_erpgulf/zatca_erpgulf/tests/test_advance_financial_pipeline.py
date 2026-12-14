@@ -46,6 +46,8 @@ def previous():
 def native_functions(major, runtime, flt, account_currency):
     namespace = dict(frappe=runtime, qb=runtime.qb, flt=flt, cint=cint, _=str,
         get_account_currency=account_currency, get_dimensions=lambda: [],
+        get_accounting_dimensions=lambda: [], StockOverReturnError=ValueError,
+        erpnext=SimpleNamespace(get_company_currency=lambda company: 'SAR'),
         get_field_precision=lambda *args, **kw: 2, update_accounting_dimensions=Mock(),
         get_round_off_account_and_cost_center=lambda *args: ('ROUND', 'COST', None))
     pins = json.loads((FIXTURES / 'advance_native_ledger_sources.json').read_text())[str(major)]
@@ -111,7 +113,20 @@ def environment(monkeypatch, major, flt, *, currency='USD', rate='3.123456', par
             item.enable_deferred_revenue = False
         for tax in current.taxes: tax.cost_center = 'COST'
         documents[name] = current
+    statements = []
     def sql(statement, values):
+        statements.append((statement, values))
+        if statement.startswith('select name from `tabSales Invoice`'):
+            assert values in documents
+            return [(values,)]
+        if 'parent_invoice.return_against =' in statement:
+            field, advance_name, reference, excluded = values
+            assert field == advances.DETAIL_FIELD
+            return [(row.allocated_total_amount,) for current in documents.values()
+                if current.docstatus == 1 and current.get('is_return') and current.name != excluded
+                and current.get('return_against') == reference
+                for row in current.custom_zatca_advance_deduction_details
+                if row.advance_invoice == advance_name]
         assert 'coalesce(sum(' in statement and 'ZATCA Sales Invoice Advance Deduction' in statement
         excluded = values[2] if len(values) > 2 else None
         total = sum(row.allocated_total_amount for current in documents.values()
@@ -149,11 +164,11 @@ def environment(monkeypatch, major, flt, *, currency='USD', rate='3.123456', par
     for current in documents.values():
         bind_gl(current, methods)
     return SimpleNamespace(doc=doc, advance=advance, records=records, runtime=runtime,
-        documents=documents, methods=methods, currencies=currencies)
+        documents=documents, methods=methods, currencies=currencies, statements=statements)
 
 
 def allocate(c, total):
-    c.doc.custom_zatca_advance_deduction_details = [NativeRecord(idx=1, advance_invoice='ADVANCE', allocated_total_amount=total)]
+    c.doc.custom_zatca_advance_deduction_details = [NativeRecord(name=c.doc.name+'-ADVANCE', idx=1, advance_invoice='ADVANCE', allocated_total_amount=total)]
     advances.validate_sales_invoice_advance_deductions(c.doc)
     return c.doc.flags.zatca_direct_advance_rows
 
@@ -210,7 +225,7 @@ def test_actual_return_enrichment_reverses_the_same_ledger_currency_and_vat(monk
             'cost_center', 'project', 'posting_date', 'posting_time', 'due_date', 'meta'):
         setattr(returned, field, getattr(c.doc, field))
     returned.name, returned.return_against = 'RETURN', 'FINAL'
-    returned.custom_zatca_advance_deduction_details = [NativeRecord(idx=1, advance_invoice='ADVANCE', allocated_total_amount=-total)]
+    returned.custom_zatca_advance_deduction_details = [NativeRecord(name='RETURN-ADVANCE', idx=1, advance_invoice='ADVANCE', allocated_total_amount=-total)]
     bind_gl(returned, c.methods)
     c.documents['RETURN'] = returned
     advances.validate_sales_invoice_advance_deductions(returned)
@@ -412,3 +427,26 @@ def test_outer_native_calculation_keeps_cash_and_fiscal_advance_distinct(
     assert root.find('cac:LegalMonetaryTotal/cbc:PrepaidAmount', NS).text == '115.00'
     assert root.find('cac:LegalMonetaryTotal/cbc:PayableAmount', NS).text == '115.00'
     doc.save.assert_not_called(); c.advance.save.assert_not_called()
+
+
+@pytest.mark.parametrize('major', [15, 16])
+@pytest.mark.parametrize('template', [False, True])
+def test_small_advance_reference_exposes_the_unbound_derived_rate(monkeypatch, upstream16, major, template):
+    """An unresolved fiscal-source finding, not approval of the derived25% rate."""
+    flt = framework(major, upstream16, monkeypatch, 'Commercial Rounding').flt
+    c = environment(monkeypatch, major, flt, template=template)
+    rows = allocate(c, .05)
+    assert rows[0]['allocated_taxable_amount'] == Decimal('.04')
+    assert rows[0]['allocated_tax_amount'] == Decimal('.01')
+    assert c.advance.taxes[0].rate == 15
+    if template:
+        assert all(c.records['Item Tax Template', item.item_tax_template].taxes[0].tax_rate == 15
+            for item in c.advance.items)
+    content = historical_financial_xml.render_current_financial_xml(c.doc, runtime=c.runtime)
+    validate(content, c.doc, c.records)
+    root = etree.fromstring(content)
+    reference = next(line for line in root.findall('cac:InvoiceLine', NS)
+        if line.find('cac:DocumentReference/cbc:DocumentTypeCode', NS) is not None)
+    assert reference.find('cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:Percent', NS).text == '25.00'
+    # The current gate checks arithmetic but never binds this reference rate to
+    # the original advance's declared15%. This must be corrected before release.

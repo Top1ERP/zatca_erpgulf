@@ -1,6 +1,30 @@
 # Implementation status — 2026-12-14
 
-## Current: workstream3 active — native advance FX/GL qualification
+## Current: workstream3 active — return budgets and GL attribution
+
+Return reversals now consume the original final/advance pair's remaining budget
+across submitted returns, under sorted advance locks and a current read. Their
+combined amount cannot exceed the current credit note total. Empty return tables
+clear cached GL releases. Income/VAT/rounding entries retain their saved allocation-row identity through
+the pinned native merger, without changing net money or adding schema. Native
+GL Entry callbacks confirm that this Data reference invokes no outstanding writer. The review is localized at display with canonical English diagnostics.
+Scope, proof and concrete remaining findings:
+[ADVANCE_REVERSAL_BUDGET.md](ADVANCE_REVERSAL_BUDGET.md).
+
+A separate source issue is now reproduced: a0.05 allocation against a15% advance
+emits25% in its reference because the writer derives a rate from rounded tax/net.
+The current gate accepts that arithmetic without original-rate binding. This is
+an unclosed finding, not an accepted fiscal model. It must be corrected alongside
+the cumulative transaction/base component contract; the prior0.01 receivable and
+0.02 deferred-income balances are not yet fixed. Workstream3 remains active;
+there is no installed/dummy Company rehearsal, live change or authority API call.
+
+Final checks:170 local cases (including4 explicitly unclosed rate findings),14
+real private SQL cases,914 canonical private cases,20,770 fixed profile cases and
+144 browser cases passed. Tests overlap; the rate finding is not fiscal approval.
+Logs and the unchanged live-source witness are in the linked budget note.
+
+## Previous increment — native advance FX/GL qualification
 
 Direct advance allocation now preserves the full stored exchange rate, reverses
 foreign account-currency amounts on the correct positive side, and uses the

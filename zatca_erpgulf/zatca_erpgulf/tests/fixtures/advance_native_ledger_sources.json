@@ -38,7 +38,25 @@
           "get_debit_credit_allowance": "7eff6b4a9f5850894517a5f4cc63c772bb3199e596ba1060879b60f724b724d1",
           "raise_debit_credit_not_equal_error": "7a27d3abb324647ed8e371b99cb6aa5be2a460a183178ded7188224524971e56",
           "has_opening_entries": "3e1e624646779277afbf742b7f8a8dd49383f842c330f2c05728d2bdd6a06103",
-          "make_round_off_gle": "3b8137710b9f4d3a16a86d91b536a28c61a4b356ce302a06467deaf3bb343c75"
+          "make_round_off_gle": "3b8137710b9f4d3a16a86d91b536a28c61a4b356ce302a06467deaf3bb343c75",
+          "merge_similar_entries": "06b58edb04978b89ce63351ef710f5e76f05622ef4f661da9ec85781014f26ae",
+          "get_merge_properties": "2275d737f34316b9066e6520805330fac4b0f3b39fa2038c03af42fbc4a6b0d8",
+          "get_merge_key": "4d89b67826acf7a8a4ce5f80f7800cb7ebf49a16b4956e533df65303711ecae5",
+          "check_if_in_list": "30b6b65a7ddfefaa8fc533e179903ded0ce2ddaf150659d877340b95b21d6764"
+        }
+      },
+      "controllers/sales_and_purchase_return.py": {
+        "sha256": "0c5b630a4459dbcc76f6055a2d59af402fc6f8e06e3342e3f58c83c7c3b4786c",
+        "class": null,
+        "methods": {
+          "validate_quantity": "622530649afffbc617779bcdbc0461be696f20b443fc48d43e4a95ed91757978"
+        }
+      },
+      "accounts/doctype/gl_entry/gl_entry.py": {
+        "sha256": "89bfecac58fede000091c38e843360122bb23b6f1cf8ad4f62e3ff56b7b4541d",
+        "class": "GLEntry",
+        "methods": {
+          "on_update": "615af3f7167c1fb142b5a9a111d3472dee16794a6c72db3d29dfee1fb871b4ac"
         }
       }
     }
@@ -81,7 +99,25 @@
           "get_debit_credit_allowance": "7eff6b4a9f5850894517a5f4cc63c772bb3199e596ba1060879b60f724b724d1",
           "raise_debit_credit_not_equal_error": "7a27d3abb324647ed8e371b99cb6aa5be2a460a183178ded7188224524971e56",
           "has_opening_entries": "3e1e624646779277afbf742b7f8a8dd49383f842c330f2c05728d2bdd6a06103",
-          "make_round_off_gle": "3fb21af00cc65c41a3e8b6c9c2ed87975cb77d0b8af7747b7b2caa16ff545134"
+          "make_round_off_gle": "3fb21af00cc65c41a3e8b6c9c2ed87975cb77d0b8af7747b7b2caa16ff545134",
+          "merge_similar_entries": "06b58edb04978b89ce63351ef710f5e76f05622ef4f661da9ec85781014f26ae",
+          "get_merge_properties": "2275d737f34316b9066e6520805330fac4b0f3b39fa2038c03af42fbc4a6b0d8",
+          "get_merge_key": "4d89b67826acf7a8a4ce5f80f7800cb7ebf49a16b4956e533df65303711ecae5",
+          "check_if_in_list": "30b6b65a7ddfefaa8fc533e179903ded0ce2ddaf150659d877340b95b21d6764"
+        }
+      },
+      "controllers/sales_and_purchase_return.py": {
+        "sha256": "95c63bcb5aab13f5c0f4d6611804f67375a82cb4b8d4eb807907fccfe10ba39b",
+        "class": null,
+        "methods": {
+          "validate_quantity": "26db8b3bcc9c122fe34dafba9333da672aaeee45ff5c0c7648b2b2dc9525a1ea"
+        }
+      },
+      "accounts/doctype/gl_entry/gl_entry.py": {
+        "sha256": "ddf924994ba4b81ed9be7761f697f690759fe8f15eb10c9d4db72f2c0ac14f9d",
+        "class": "GLEntry",
+        "methods": {
+          "on_update": "441a05ae68ab472e5166777120ab3db76229939dd0e85a1dfb5325da20bdc399"
         }
       }
     }

@@ -35,6 +35,14 @@ RATE_REVIEW = (
     "The advance allocation exchange rate is missing or invalid. "
     "Recalculate both invoices and review their currency settings."
 )
+REVERSAL_REVIEW = (
+    "Advance reversal exceeds the remaining allocation of the original final invoice "
+    "or the credit note total. Review the submitted returns and the reversal amounts."
+)
+ALLOCATION_REFERENCE_REVIEW = (
+    "The advance allocation row could not be matched to its saved source. "
+    "Recalculate and save the invoice before posting."
+)
 
 
 def _conversion_rate(doc) -> Decimal:
@@ -224,6 +232,38 @@ def _submitted_final_allocation_total(
         + ([exclude_sales_invoice] if exclude_sales_invoice else []),
     )
     return q2(result[0][0] if result else 0)
+
+
+def _submitted_return_allocation_total(
+    reference: str, advance_invoice: str, *, exclude_sales_invoice: str | None, current: bool,
+) -> Decimal:
+    """Count only submitted reversals of this final invoice/advance pair.
+
+    A locking read is required after acquiring the advance lock at submission:
+    an earlier REPEATABLE READ snapshot must not hide a just-committed return.
+    Draft inspection does not acquire transaction locks. No transaction ends here.
+    """
+    result = frappe.db.sql(
+        f"""
+        select detail.allocated_total_amount
+          from `tab{DETAIL_DOCTYPE}` detail
+          inner join `tabSales Invoice` parent_invoice
+                  on parent_invoice.name = detail.parent
+                 and detail.parenttype = 'Sales Invoice'
+                 and detail.parentfield = %s
+         where detail.advance_invoice = %s
+           and parent_invoice.return_against = %s
+           and parent_invoice.is_return = 1
+           and parent_invoice.docstatus = 1
+           and parent_invoice.name != %s
+         order by parent_invoice.name, detail.idx
+         {"for update" if current else ""}
+        """,
+        [DETAIL_FIELD, advance_invoice, reference, exclude_sales_invoice or ""],
+    )
+    # Earlier releases stored copied positive return rows too. Parent return
+    # identity determines reversal direction, as in the availability query.
+    return q2(sum((abs(q2(row[0])) for row in result), Decimal("0.00")))
 
 
 def get_advance_available_amount(
@@ -605,9 +645,14 @@ def _clear_advance_deduction_derived_fields(doc) -> None:
     for fieldname, value in field_defaults.items():
         if hasattr(doc, fieldname):
             setattr(doc, fieldname, value)
+    flags = getattr(doc, "flags", None)
+    if flags is not None:
+        # A user can remove copied rows after an earlier validation. GL must
+        # not reuse the previous in-memory reversal after the table is empty.
+        flags.zatca_direct_advance_rows = []
 
 
-def _validate_return_advance_reversals(doc, rows) -> list[dict]:
+def _validate_return_advance_reversals(doc, rows, *, current: bool = False) -> list[dict]:
     """Validate signed advance rows on a return without consuming the advance again.
 
     ERPNext copies custom child tables when a return is created.  A copied row is
@@ -630,6 +675,9 @@ def _validate_return_advance_reversals(doc, rows) -> list[dict]:
     if not frappe.db.exists("Sales Invoice", reference):
         frappe.throw(_("Sales Invoice not found: {0}").format(reference))
     source = read_issuing_doc(frappe, "Sales Invoice", reference)
+    if int(getattr(source, "docstatus", 0) or 0) != 1 or _is_return_invoice(source):
+        frappe.throw(_("The original final invoice must be submitted and must not be a return."))
+    _validate_same_party_and_currency(doc, source)
     source_rows = {
         str(_row_value(row, "advance_invoice", "") or "").strip(): row
         for row in _detail_rows(source)
@@ -674,13 +722,13 @@ def _validate_return_advance_reversals(doc, rows) -> list[dict]:
         source_amount = abs(q2(_row_value(source_row, "allocated_total_amount", 0)))
         if not amount:
             continue
-        if abs(amount) > source_amount + AMOUNT_TOLERANCE:
-            frappe.throw(
-                _(
-                    "Return reversal for advance invoice {0} cannot exceed the "
-                    "amount allocated by original invoice {1}: {2}."
-                ).format(advance_invoice, reference, source_amount)
-            )
+        returned = _submitted_return_allocation_total(
+            reference, advance_invoice, exclude_sales_invoice=getattr(doc, "name", None),
+            current=current,
+        )
+        if abs(amount) > source_amount - returned:
+            from .template_vat_source import fail_declared_vat
+            fail_declared_vat(frappe, _, "advance_reversal_balance", REVERSAL_REVIEW)
         _set_row_value(row, "allocated_total_amount", float(amount))
         _set_row_value(
             row,
@@ -718,8 +766,9 @@ def _validate_return_advance_reversals(doc, rows) -> list[dict]:
         ]
 
     total = q2(sum((abs(row["allocated_total_amount"]) for row in active_rows), Decimal("0.00")))
-    if total > abs(q2(getattr(source, "grand_total", 0))) + AMOUNT_TOLERANCE:
-        frappe.throw(_("ZATCA advance reversal cannot exceed the original invoice total."))
+    if total > abs(q2(getattr(doc, "grand_total", 0))):
+        from .template_vat_source import fail_declared_vat
+        fail_declared_vat(frappe, _, "advance_reversal_balance", REVERSAL_REVIEW)
     if hasattr(doc, "custom_zatca_prepaid_amount"):
         doc.custom_zatca_prepaid_amount = float(-total)
     if hasattr(doc, "custom_zatca_advance_deducted_taxable_amount"):
@@ -756,7 +805,11 @@ def _validate_sales_invoice_advance_deductions(doc, *, lock: bool) -> list[dict]
         doc.calculate_taxes_and_totals()
 
     if _is_return_invoice(doc):
-        return _validate_return_advance_reversals(doc, rows)
+        if lock:
+            for reference in sorted({str(_row_value(row, "advance_invoice", "") or "").strip()
+                                     for row in rows} - {""}):
+                _lock_advance_invoice(reference)
+        return _validate_return_advance_reversals(doc, rows, current=lock)
 
     if is_advance_payment_invoice(doc) and rows:
         frappe.throw(
@@ -895,6 +948,15 @@ def append_advance_deduction_gl_entries(sales_invoice_doc, gl_entries: list) -> 
 
     custom_entries = []
     for allocation in rows:
+        source_rows = [row for row in _detail_rows(sales_invoice_doc)
+                       if _row_value(row, "advance_invoice") == allocation["advance_invoice"]]
+        row_name = _row_value(source_rows[0], "name") if len(source_rows) == 1 else None
+        if not isinstance(row_name, str) or not row_name.strip() or len(row_name) > 140:
+            from .template_vat_source import fail_declared_vat
+            fail_declared_vat(frappe, _, "advance_allocation_reference", ALLOCATION_REFERENCE_REVIEW)
+        # This Data field separates native merge keys without invoking the
+        # non-receivable against-voucher outstanding updater. It identifies the
+        # actual saved custom child row; never guess one from a remark/rate.
         allocation_start = len(custom_entries)
         debit_accounts: list[str] = []
         gross_amount = q2(allocation["allocated_total_amount"])
@@ -910,6 +972,7 @@ def append_advance_deduction_gl_entries(sales_invoice_doc, gl_entries: list) -> 
             values = {
                 "account": account,
                 "against": sales_invoice_doc.customer,
+                "voucher_detail_no": row_name,
                 "cost_center": component.get("cost_center"),
                 "project": component.get("project"),
                 "remarks": _("Advance allocation from {0}").format(allocation["advance_invoice"]),
@@ -934,6 +997,7 @@ def append_advance_deduction_gl_entries(sales_invoice_doc, gl_entries: list) -> 
             values = {
                 "account": account,
                 "against": sales_invoice_doc.customer,
+                "voucher_detail_no": row_name,
                 "cost_center": component.get("cost_center"),
                 "remarks": _("Advance VAT allocation from {0}").format(allocation["advance_invoice"]),
             }
@@ -957,6 +1021,7 @@ def append_advance_deduction_gl_entries(sales_invoice_doc, gl_entries: list) -> 
             values = {
                 "account": account,
                 "against": sales_invoice_doc.customer,
+                "voucher_detail_no": row_name,
                 "cost_center": component.get("cost_center"),
                 "remarks": _("Advance rounding allocation from {0}").format(
                     allocation["advance_invoice"]
@@ -1020,6 +1085,7 @@ def append_advance_deduction_gl_entries(sales_invoice_doc, gl_entries: list) -> 
                     {
                         "account": account,
                         "against": sales_invoice_doc.customer,
+                        "voucher_detail_no": row_name,
                         side: amount,
                         f"{side}_in_account_currency": amount,
                         f"{side}_in_transaction_currency": 0.0,

@@ -1,6 +1,7 @@
 """Explicit reviewed test selection; no runtime/site discovery or broad pytest."""
 
 LOCAL_SUITES = (
+    "advance_reversal_budget",
     "advance_financial_pipeline",
     "native_financial_calculation",
     "financial_xml_validation",
@@ -258,6 +259,7 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    "advance_reversal_budget_mariadb",
     "canonical_nominal_mariadb",
     "financial_runtime_admission_mariadb",
     "canonical_receipt_recovery_mariadb",
