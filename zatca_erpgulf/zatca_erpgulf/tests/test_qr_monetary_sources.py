@@ -259,7 +259,7 @@ def test_actual_financial_builders_supply_qr_monetary_pair_without_sar_mixing(
     values = qr_tags(xml_qr)
     expected_vat = abs(Decimal(str(doc.total_taxes_and_charges)))
     assert Decimal(values[5]) == expected_vat
-    assert Decimal(values[4]) == (expected_vat if family == "nominal" else abs(Decimal(str(doc.grand_total))))
+    assert Decimal(values[4]) == abs(Decimal(str(doc.grand_total)))
     # Run the real encoder as well; this does not validate the mocked keys or
     # missing signature nodes. Decode the existing TLV wire format, not an image.
     payload = base64.b64decode(encode_qr_payload(values, phase2.get_tlv_for_value))

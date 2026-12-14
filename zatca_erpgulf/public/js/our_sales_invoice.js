@@ -549,7 +549,7 @@ frappe.ui.form.on('Sales Invoice', {
             {
                 fieldname: "custom_zatca_nominal_invoice",
                 text: [
-                    __("Nominal invoice: used when goods or services are supplied for free or at a reduced price as part of a promotional activity."),
+                    __("Nominal invoice: records a deemed supply without consideration. Keep its saved taxable valuation and VAT; selecting this flag does not apply a discount."),
                 ].join("<br>"),
                 links: [],
             },

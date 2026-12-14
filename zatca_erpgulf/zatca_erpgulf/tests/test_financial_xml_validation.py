@@ -65,12 +65,9 @@ def test_current_240_fragments_receive_a_separate_source_admission_result(
         fiscal_report.append(dict(row, status='BUILDER_HELD'))
     else:
         content = historical_financial_xml.render_current_financial_xml(doc, runtime=runtime)
-        known_nominal_gap = family == 'nominal' and discount
-        if scenario in ('invoice-template-two-taxes', 'item-template-two-taxes', 'zero-then-fifteen', 'fifteen-then-zero') or known_nominal_gap:
+        if scenario in ('invoice-template-two-taxes', 'item-template-two-taxes', 'zero-then-fifteen', 'fifteen-then-zero'):
             with pytest.raises(gate.FinancialXMLValidationError) as caught:
                 validate(content, doc, records)
-            if known_nominal_gap and scenario not in ('invoice-template-two-taxes', 'item-template-two-taxes', 'zero-then-fifteen', 'fifteen-then-zero'):
-                assert any('financial_allowance_sum' in issue for issue in caught.value.issues)
             fiscal_report.append(dict(row, status='FINAL_GATE_HELD', issues=caught.value.issues))
         else:
             validate(content, doc, records)
@@ -142,13 +139,14 @@ def test_ambiguous_or_external_xml_never_gets_financial_admission(monkeypatch, f
 @pytest.mark.parametrize('returned', [False, True])
 @pytest.mark.parametrize('inclusive', [False, True])
 @pytest.mark.parametrize('quantity', [1, 3])
-@pytest.mark.parametrize('family', ['sales', 'pos'])
+@pytest.mark.parametrize('family', ['sales', 'nominal', 'pos'])
 @pytest.mark.parametrize('show_discount', [False, True])
 def test_declared_multiple_accounts_and_duplicate_item_codes_match_actual_financial_output(
         monkeypatch, pattern, major, currency, discount, returned, inclusive, quantity, family, show_discount):
     doc, records = model(major, currency, pattern=pattern, discount=discount, returned=returned,
         inclusive=inclusive, quantity=quantity)
-    doc.doctype = 'Sales Invoice' if family == 'sales' else 'POS Invoice'
+    doc.doctype = 'POS Invoice' if family == 'pos' else 'Sales Invoice'
+    doc.custom_zatca_nominal_invoice = int(family == 'nominal')
     records['Company', doc.company].custom_submit_line_item_discount_to_zatca = int(show_discount)
     runtime = SimpleNamespace(get_doc=lambda dt, name: records[dt, name], get_installed_apps=lambda: [],
         log_error=Mock(), throw=fail)
@@ -289,13 +287,20 @@ def test_changed_quantity_unit_cannot_be_hidden_by_matching_line_and_header_amou
 
 
 @pytest.mark.parametrize('language', ['en', 'ar'])
-def test_scoped_financial_failure_has_one_translated_display_and_english_diagnostic(monkeypatch, language):
+@pytest.mark.parametrize('fault', ['vat', 'missing-nominal-valuation'])
+def test_scoped_financial_failure_has_one_translated_display_and_english_diagnostic(monkeypatch, language, fault):
     import csv
     from zatca_erpgulf.zatca_erpgulf import financial_xml_gate as scoped
     from zatca_erpgulf.zatca_erpgulf.template_vat_source import DeclaredVatError
     doc, records, runtime = prepare(monkeypatch)
     content = historical_financial_xml.render_current_financial_xml(doc, runtime=runtime)
-    doc.total_taxes_and_charges += 1
+    if fault == 'vat':
+        doc.total_taxes_and_charges += 1
+        message, issue = scoped.REVIEW, 'financial_document_vat'
+    else:
+        doc.custom_zatca_nominal_invoice = 1
+        doc.net_total = doc.base_net_total = 0
+        message, issue = scoped.NOMINAL_REVIEW, 'financial_nominal_valuation_missing'
     with (Path(__file__).resolve().parents[2] / 'translations/ar.csv').open() as stream:
         catalog = {row[0]: row[1] for row in csv.reader(stream) if len(row) > 1}
     translated = (lambda text: catalog.get(text, text)) if language == 'ar' else str
@@ -307,10 +312,10 @@ def test_scoped_financial_failure_has_one_translated_display_and_english_diagnos
     with pytest.raises(DeclaredVatError) as caught:
         scoped._CANONICAL_REQUIRE_FINANCIAL_XML(content, scope)
     assert caught.value.code == 'financial_xml_reconciliation' and caught.value.diagnostic_logged
-    runtime.throw.assert_called_once_with(translated(scoped.REVIEW), exc=caught.value)
+    runtime.throw.assert_called_once_with(translated(message), exc=caught.value)
     runtime.log_error.assert_called_once()
-    assert 'financial_document_vat' in runtime.log_error.call_args.kwargs['message']
-    assert str(caught.value).startswith(scoped.REVIEW)
+    assert issue in runtime.log_error.call_args.kwargs['message']
+    assert str(caught.value).startswith(message)
 
 
 @pytest.mark.parametrize('representation', [None, '', {}, '{}', ' { } '])

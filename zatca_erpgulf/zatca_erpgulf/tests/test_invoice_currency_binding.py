@@ -186,7 +186,7 @@ def test_frozen_parent_monetary_delta_is_explicit(monkeypatch, major, mode, fami
     assert doc.net_total == 200 and doc.base_net_total == 750
     if family == "nominal":
         assert money(old, "PayableAmount") == Decimal("112.50" if mode == "invoice" else "75.00")
-        assert money(new, "PayableAmount") == Decimal("30.00" if mode == "invoice" else "20.00")
+        assert money(new, "PayableAmount") == Decimal("230.00" if mode == "invoice" else "220.00")
 
 
 @pytest.mark.parametrize("family", ["sales", "nominal", "advance"])

@@ -10,7 +10,7 @@ API call is authorized by this transition.
 
 | Requirement | Current evidence | Remaining engineering proof |
 | --- | --- | --- |
-| Original240 compatibility | Independent frozen original2e97708 and current canonical replay retain91 identical/117 review/32 blocked. New per-case CSV records amounts, groups and unresolved findings without approval | Resolve each intended difference/rejection against source ownership/accounting and complete full XML comparison, not just matching header totals |
+| Original240 compatibility | Frozen original2e97708 and historical CSV retain91/117/32. Current nominal source valuation yields48 identical/160 review/32 blocked, recorded separately in NOMINAL_SOURCE_REVIEW_240.csv with no approval; the original fixture is untouched | Resolve each intended difference/rejection against source ownership/accounting and complete full XML comparison, not just matching header totals |
 | Tax source ownership | Existing declared Item Tax Template selectors and strict per-account v15/v16 readers; POS checks account scope/amounts. Legacy Sales native readers retain first-rate/summed-rate behaviors | Qualify both invoice/item-template sources, several VAT accounts and multiple tax components per physical row. Establish explicit non-VAT charge/deduction and omitted/not-applicable v16 semantics; do not infer roles from Account type or rate |
 | Discounts and inclusive prices | Existing native allocation probes and final-net Sales/POS builders preserve supplied distributed nets for Net/Grand Total | Complete native recalculation and runtime guards, quantity/price/line-discount display, mixed groups, full/nominal/cash workflows and charges; no second allowance or second inclusive-tax division |
 | VAT groups, FX and rounding | Shared half-up group arithmetic, per-account reconciliation and recorded accounting-VAT header policies; current matrix exposes unchanged output/source mismatches | Reconcile line nets, category/rate totals, actual document VAT and SAR VAT with native settings/currency/precision. Qualify row-wise rounding, group merge, FX and return signs; retain coherent XML/QR money and show unsupported disagreement |
@@ -48,8 +48,12 @@ The full pinned native tax recomputation now exposes real row/group and Grand
 Total diffusion disagreements, and source research shows why the old nominal
 allowance should not simply be inserted. See
 [NATIVE_FINANCIAL_CALCULATION.md](NATIVE_FINANCIAL_CALCULATION.md).
-Next establish the nominal valuation/accounting contract and explicit native
-rounding representation, finish native GL/VAT/advance reconciliation and
+Nominal saved-source valuation and coordinated preflight/QR behavior are now
+adopted in DEV with an explicit monetary delta:
+[NOMINAL_SOURCE_VALUATION.md](NOMINAL_SOURCE_VALUATION.md). Missing valuation remains
+review; no source or accounting repair is inferred from the flag.
+Next establish explicit native cash/charge/rounding representation, finish native
+GL/VAT/advance and nominal accounting-workflow reconciliation and
 resolve financial admission for older prepared/retry/existing-file/historical
 operations. Do not apply current master changes to already accepted immutable
 originals or treat synthetic source matching as installed/authority acceptance.

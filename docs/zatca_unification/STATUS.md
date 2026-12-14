@@ -1,6 +1,62 @@
 # Implementation status — 2026-12-14
 
-## Current: workstream3 active — native tax recomputation and POS control repair
+## Current: workstream3 active — nominal saved-source valuation adopted
+
+Nominal Sales and Sales `is_pos` now use ordinary saved-source financial builders
+while retaining the Nominal transaction flag. The public allowance/tax adapters
+share the ordinary implementation; no artificial OOS offset or VAT-only payable
+is generated. Both Sales preflight paths drop the100% discount/display/negative-
+discount restrictions and use the same actual native allocation evidence as
+ordinary Sales. The declared-VAT check no longer exempts nominal discounts.
+Missing nominal valuation gives one Arabic/English review and creates no new
+native original/head/HTTP. Existing monetary sources, counter/signature/transport
+algorithms and live data are unchanged. The field help and Debug notice map are
+translated; English diagnostics remain canonical. Contract, evidence and explicit
+financial deltas: [NOMINAL_SOURCE_VALUATION.md](NOMINAL_SOURCE_VALUATION.md).
+
+The original six-module fixture and historical FINANCIAL_REVIEW_240.csv retain
+their earlier91 identical/117 review/32 blocked evidence. The **current** independent
+comparison is48 identical/160 review/32 blocked: all80 nominal outputs now differ
+from the original (43 formerly identical,37 already different). The new separate
+NOMINAL_SOURCE_REVIEW_240.csv records each current amount/remaining finding with
+approval false. The tool requires the explicit nominal source-policy marker to
+compare source money; old unmarked reports retain their historical interpretation.
+Separate final admission is144 source-matched/64 gate-held/32 builder-held. No
+ambiguous role or S0 is admitted merely because its header matches.
+
+Final four-suite local selection:5,706 passed in56.52s, including640 further
+multi-account nominal builder cases and32 actual native sale/return valuation/XML
+probes. Fixed81 profile:20,770 passed in123.09s. Final four-suite private selection:
+792 passed in63.84s (212 new nominal/580 existing). New actual cases cover176 Sales/
+Sales-is_pos generator combinations,4 missing-valuation holds,24 committed workers
+and8 Debug comparisons. The report-only adapters retain their existing simplified
+scope; primary covers standard/simplified. Browser:132 Debug outcomes and8
+simplified-warning cases passed, with actual Arabic catalog/English technical
+details. Counts overlap, not additive unique totals. Logs:
+`/tmp/zatca-axis3-nominal-source-local-final.log`,
+`/tmp/zatca-axis3-nominal-contract81.log`,
+`/tmp/zatca-axis3-canonical-nominal-final.log`,
+`/tmp/zatca-axis3-nominal-display-browser-final.log`.
+The earlier5,050 local/112 private/32 native passes overlap and precede the final
+test scope. An initial targeted run had4,745 pass/1 obsolete nominal-guard
+expectation; it was updated for the intentional policy. An initial private
+matrix had route/mode/projection/ICV-type fixture mistakes, documented in the
+valuation report, not runtime fiscal/permission fixes. The final clean selections
+supersede those runs. Manifest292 local/137 private/81 fixed is inventory only.
+
+No invoice or accounting amount is rewritten; the complete saved source remains
+equal apart from the existing accepted-issuance five-field identity/status
+projection. Already accepted originals are not regenerated with this policy.
+POS Invoice nominal remains explicit review because its current type adapters
+do not emit that flag. Legacy private nominal component helpers are historical/
+integration consumers for workstream4's audit, not a second new-invoice policy.
+Native cash/charges/rounding, GL/VAT/advance/outstanding and older prepared/retry/
+existing-file admission remain workstream3 obligations. No workstream4 transition
+or release acceptance is announced. Installed15/16, SDK/scanner and fictional-
+company/adoption remain separately gated. No working source/site, database/schema,
+configuration/service or authority API changed. The seven-workstream goal stays active.
+
+## Earlier: native tax recomputation and POS control repair
 
 The new qualification executes the complete pinned15/16 controller class's real
 tax calculation and post-discount recomputation, rather than filling tax headers

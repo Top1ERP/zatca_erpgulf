@@ -213,8 +213,8 @@ def test_actual_tax_xml_has_one_subtotal_per_rate_and_consistent_document_totals
     operation = sales.tax_data_nominal if nominal else totals.tax_data
     assert operation(root, doc) is root
     subtotals = [subtotal for total in root.findall("cac:TaxTotal") for subtotal in total.findall("cac:TaxSubtotal")]
-    # Nominal's existing final OOS offset subtotal is retained separately.
-    actual_rate_rows = subtotals[:-1] if nominal else subtotals
+    # Nominal uses ordinary groups; its transaction flag adds no OOS offset.
+    actual_rate_rows = subtotals
     assert [(node.find("cac:TaxCategory").find("cbc:Percent").text,
              node.find("cbc:TaxableAmount").text, node.find("cbc:TaxAmount").text) for node in actual_rate_rows] == [
         (format(D(str(rate)), ".2f"), net, amount) for rate, net, amount, _ in expected]
@@ -226,8 +226,8 @@ def test_actual_tax_xml_has_one_subtotal_per_rate_and_consistent_document_totals
                        for line in root.findall("cac:InvoiceLine"))
         assert line_sum == (D("0.45") if rates == [15, 15] else tax_sum)
     legal = root.find("cac:LegalMonetaryTotal")
-    assert D(legal.find("cbc:TaxInclusiveAmount").text) == (tax_sum if nominal else net_sum + tax_sum)
-    assert D(legal.find("cbc:PayableAmount").text) == (tax_sum if nominal else net_sum + tax_sum)
+    assert D(legal.find("cbc:TaxInclusiveAmount").text) == (net_sum + tax_sum)
+    assert D(legal.find("cbc:PayableAmount").text) == (net_sum + tax_sum)
     if rates == [0, 0]:
         assert all(node.find("cac:TaxCategory").find("cbc:ID").text == "Z" for node in actual_rate_rows)
     no_writes(s, doc)
@@ -245,8 +245,8 @@ def test_empty_and_homogeneous_xml_retains_bytes_except_declared_rounding_delta(
     monkeypatch.setattr(totals, "frappe", s.runtime)
     monkeypatch.setattr(totals, "_", lambda message, *args: message)
     monkeypatch.setattr(advance_deduction, "supports_advance_deduction_schema", lambda doc: False)
-    module = sales if nominal else totals
-    name = "_nominal_breakdown_without_template" if nominal else "_get_tax_breakdown_without_template"
+    module = totals
+    name = "_get_tax_breakdown_without_template"
     current = getattr(module, name)
     operation = sales.tax_data_nominal if nominal else totals.tax_data
     outputs = []

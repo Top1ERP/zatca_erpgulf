@@ -53,6 +53,24 @@ def test_equal_summary_and_matching_source_never_become_approval_or_mix_currenci
     assert not result["approved"]
 
 
+def test_new_nominal_policy_compares_saved_source_without_reinterpreting_historical_reports():
+    row = sample(family='nominal', identical=False)
+    row['input']['gross'] = '229.99'
+    assert 'NOMINAL_ACCOUNTING_REVIEW' in review.review_case(row)['findings']
+    row['nominal_money_policy'] = 'SOURCE_VALUATION_V1'
+    current = review.review_case(row)
+    assert current['findings'] == ['SOURCE_GROSS_MISMATCH', 'SOURCE_PAYABLE_MISMATCH']
+    assert not current['approved']
+
+
+@pytest.mark.parametrize('family,policy', [('sales', 'SOURCE_VALUATION_V1'), ('nominal', 'UNKNOWN'), ('nominal', True)])
+def test_unknown_or_rebound_nominal_policy_does_not_skip_source_comparison(family, policy):
+    row = sample(family=family)
+    row['nominal_money_policy'] = policy
+    with pytest.raises(ValueError, match='financial_review_nominal_policy'):
+        review.review_case(row)
+
+
 @pytest.mark.parametrize("case", ["invoice-template-two-taxes", "item-template-two-taxes"])
 def test_unchanged_two_component_taxes_still_need_explicit_vat_ownership(case):
     result = review.review_case(sample(case=case))

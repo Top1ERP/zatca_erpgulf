@@ -23,6 +23,9 @@ row-rounding and nominal policy findings are in
 [NATIVE_FINANCIAL_CALCULATION.md](NATIVE_FINANCIAL_CALCULATION.md). The proposed
 allowance-only nominal repair is superseded; source-owned valuation/accounting
 and a coherent rounding representation remain financial engineering obligations.
+The coordinated saved-source nominal generation/preflight change is now adopted
+in DEV under [NOMINAL_SOURCE_VALUATION.md](NOMINAL_SOURCE_VALUATION.md), with a new
+separate240-case review. Its native accounting/adoption acceptance remains open.
 
 ## Seven closure groups, in dependency order
 

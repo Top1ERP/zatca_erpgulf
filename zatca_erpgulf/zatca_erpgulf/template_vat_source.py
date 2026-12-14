@@ -192,7 +192,7 @@ class DeclaredVatContext:
         # Explicit VAT selection checks Company ownership of base amounts,
         # including conflicts hidden by an invoice-only helper attribute.
         self._bind_currency()
-        if (not doc.get("custom_zatca_nominal_invoice") and q2(doc.get("discount_amount") or 0) != 0
+        if (q2(doc.get("discount_amount") or 0) != 0
                 and not any(q2(item.get("distributed_discount_amount") or 0) != 0 for item in doc.items)):
             raise VatSelectionError("declared_vat_discount_not_allocated")
         sign = Decimal(-1 if doc.get("is_return") else 1)

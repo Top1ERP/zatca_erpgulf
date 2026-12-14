@@ -215,6 +215,8 @@ def _nominal_abs_q2(value):
 
 
 def _nominal_tax_category_code(category):
+    # Legacy component helpers below remain for historical/integration review.
+    # Current nominal adapters use ordinary financial builders, never OOS offsets.
     if category == "Standard":
         return "S"
     if category == ZERO_RATED:
@@ -478,62 +480,14 @@ def _build_nominal_legal_monetary_total(invoice, sales_invoice_doc, total_taxabl
 
 
 def tax_data_with_template_nominal(invoice, sales_invoice_doc):
-    """
-    Clean nominal invoice tax builder for invoices using Item Tax Template.
-
-    Uses the same line-net source of truth adopted elsewhere in the app,
-    while preserving nominal invoice monetary semantics.
-    """
-    try:
-        tax_breakdown = _nominal_breakdown_with_template(sales_invoice_doc)
-        total_taxable, total_tax = _append_nominal_tax_totals(
-            invoice, sales_invoice_doc, tax_breakdown
-        )
-        _build_nominal_legal_monetary_total(
-            invoice, sales_invoice_doc, total_taxable, total_tax
-        )
-        return invoice
-
-    except (ValueError, AttributeError, KeyError, TypeError) as error:
-        frappe.throw(
-            _(
-                f"Error in nominal tax data with template due to invalid value or missing data: {str(error)}"
-            )
-        )
-        return None
-
-    except ET.ParseError as error:
-        frappe.throw(_(f"XML Parse Error in nominal tax data with template: {str(error)}"))
-        return None
+    """Keep the integration name while sharing ordinary declared-VAT arithmetic."""
+    from .xml_tax_data import tax_data_with_template
+    return tax_data_with_template(invoice, sales_invoice_doc)
 
 def tax_data_nominal(invoice, sales_invoice_doc):
-    """
-    Clean nominal invoice tax builder without Item Tax Template.
-
-    Uses line net amounts as the source of truth and preserves
-    nominal invoice monetary behavior.
-    """
-    try:
-        tax_breakdown = _nominal_breakdown_without_template(sales_invoice_doc)
-        total_taxable, total_tax = _append_nominal_tax_totals(
-            invoice, sales_invoice_doc, tax_breakdown
-        )
-        _build_nominal_legal_monetary_total(
-            invoice, sales_invoice_doc, total_taxable, total_tax
-        )
-        return invoice
-
-    except (ValueError, AttributeError, KeyError, TypeError) as error:
-        frappe.throw(
-            _(
-                f"Error in nominal tax data due to invalid value or missing data: {str(error)}"
-            )
-        )
-        return None
-
-    except ET.ParseError as error:
-        frappe.throw(_(f"XML Parse Error in nominal tax data: {str(error)}"))
-        return None
+    """Nominal fiscal money follows the same saved-source rules as ordinary Sales."""
+    from .xml_tax_data import tax_data
+    return tax_data(invoice, sales_invoice_doc)
 
 def add_line_item_discount(cac_price, single_item, sales_invoice_doc):
     """

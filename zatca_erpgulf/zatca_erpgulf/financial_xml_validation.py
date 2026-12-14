@@ -181,8 +181,8 @@ def _source_lines(doc, read_template, issues):
 def validate_financial_xml(content, doc, *, company_currency, read_template):
     """Validate complete source/line/group/document money, preserving exact bytes.
 
-    Nominal documents retain their existing free-supply offset: line extension
-    is the saved final net, tax-exclusive is zero, gross is recorded VAT. Returns
+    Nominal documents use their saved fiscal valuation and ordinary totals;
+    the transaction flag never supplies a discount or a missing valuation. Returns
     use the existing positive fiscal representation. Prepayment reference lines
     are separate zero-money lines, never added to source item/VAT amounts.
     """
@@ -301,13 +301,15 @@ def _validate(content, doc, company_currency, read_template):
     match('financial_charge_sum', amounts['ChargeTotalAmount'], charge)
     match('financial_net_equation', amounts['TaxExclusiveAmount'], net - allowance + charge)
     nominal = flag(doc.get('custom_zatca_nominal_invoice'))
-    match('financial_document_net', amounts['TaxExclusiveAmount'], ZERO if nominal else source_net)
+    if nominal and source_net <= 0:
+        issues.append('financial_nominal_valuation_missing')
+    match('financial_document_net', amounts['TaxExclusiveAmount'], source_net)
     match('financial_gross_equation', amounts['TaxInclusiveAmount'], amounts['TaxExclusiveAmount'] + tax)
-    match('financial_document_gross', amounts['TaxInclusiveAmount'], tax if nominal else abs(q2(doc.get('grand_total'))))
+    match('financial_document_gross', amounts['TaxInclusiveAmount'], abs(q2(doc.get('grand_total'))))
     disabled = rounding_disabled(doc, flag=flag, amount=number)
     rounding = ZERO if disabled else q2(doc.get('rounding_adjustment')) * (-1 if flag(doc.get('is_return')) else 1)
     match('financial_rounding', amounts['PayableRoundingAmount'], rounding)
-    if not disabled and not nominal:
+    if not disabled:
         match('financial_rounded_total', amounts['TaxInclusiveAmount'] + rounding, abs(q2(doc.get('rounded_total'))))
     allocations = {}
     for row in doc.get('custom_zatca_advance_deduction_details') or []:

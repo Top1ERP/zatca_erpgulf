@@ -245,18 +245,32 @@ def test_native_small_line_rounding_is_not_replaced_with_a_manufactured_matching
 @pytest.mark.parametrize('currency', ['SAR', 'USD'])
 @pytest.mark.parametrize('inclusive', [False, True])
 @pytest.mark.parametrize('has_template', [False, True])
+@pytest.mark.parametrize('returned', [False, True])
 def test_native_nominal_flag_does_not_make_a_hundred_percent_discount_a_taxable_valuation(
-        monkeypatch, upstream16, major, currency, inclusive, has_template):
+        monkeypatch, upstream16, major, currency, inclusive, has_template, returned):
     flt = framework(major, upstream16, monkeypatch, 'Commercial Rounding').flt
-    ordinary, _, _ = calculate(major, flt, currency=currency, inclusive=inclusive, has_template=has_template)
-    nominal, _, _ = calculate(major, flt, currency=currency, inclusive=inclusive, has_template=has_template, nominal=True)
-    free, _, _ = calculate(major, flt, currency=currency, inclusive=inclusive,
-        has_template=has_template, nominal=True, discount='full-net')
+    ordinary, _, _ = calculate(major, flt, currency=currency, inclusive=inclusive, has_template=has_template, returned=returned)
+    nominal, records, runtime = calculate(major, flt, currency=currency, inclusive=inclusive, has_template=has_template, nominal=True, returned=returned)
+    free, free_records, free_runtime = calculate(major, flt, currency=currency, inclusive=inclusive,
+        has_template=has_template, nominal=True, discount='full-net', returned=returned)
     amounts = lambda doc: tuple(Decimal(str(doc.get(field))) for field in
         ('net_total', 'total_taxes_and_charges', 'grand_total'))
-    assert amounts(ordinary) == amounts(nominal) == (Decimal('200'), Decimal('30'), Decimal('230'))
+    sign = -1 if returned else 1
+    assert amounts(ordinary) == amounts(nominal) == tuple(Decimal(value) * sign for value in ('200', '30', '230'))
     assert amounts(free) == (Decimal('0'), Decimal('0'), Decimal('0'))
     assert free.additional_discount_percentage == 100
-    # This qualification makes no choice to rewrite the old nominal XML or GL.
-    # Its100% prerequisite cannot supply a missing deemed-supply valuation.
+    for module in MODULES:
+        monkeypatch.setattr(module, 'frappe', runtime)
+        monkeypatch.setattr(module, '_', str)
+    before = input_snapshot((nominal, records))
+    content = historical_financial_xml.render_current_financial_xml(nominal, runtime=runtime)
+    validate(content, nominal, records)
+    assert content == historical_financial_xml.render_current_financial_xml(ordinary, runtime=runtime)
+    assert input_snapshot((nominal, records)) == before
+    for module in MODULES:
+        monkeypatch.setattr(module, 'frappe', free_runtime)
+    before = input_snapshot((free, free_records))
+    with pytest.raises(FinancialXMLValidationError, match='financial_nominal_valuation_missing'):
+        validate(historical_financial_xml.render_current_financial_xml(free, runtime=free_runtime), free, free_records)
+    assert input_snapshot((free, free_records)) == before
 

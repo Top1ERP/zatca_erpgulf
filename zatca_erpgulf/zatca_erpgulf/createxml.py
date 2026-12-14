@@ -1375,108 +1375,12 @@ def add_document_level_discount_with_tax_template(invoice, sales_invoice_doc):
 
 
 def add_nominal_discount_tax(invoice, sales_invoice_doc):
+    """Retain the public adapter; Nominal changes the transaction flag only.
+
+    Use saved native final nets and the ordinary allowance policy. Never invent
+    an Out of Scope allowance or a second100% discount from the nominal flag.
     """
-    Adds nominal discount and related tax details to the XML structure.
-    When invoice discounts are already reflected in line net amounts,
-    the document-level AllowanceCharge is skipped to avoid double-discounting.
-    """
-    try:
-        if _use_line_net_amounts_discount_model(sales_invoice_doc):
-            return invoice
-
-        cac_allowance_charge = ET.SubElement(invoice, "cac:AllowanceCharge")
-        cbc_charge_indicator = ET.SubElement(
-            cac_allowance_charge, "cbc:ChargeIndicator"
-        )
-        cbc_charge_indicator.text = "false"  # Indicates a discount
-
-        cbc_allowance_charge_reason_code = ET.SubElement(
-            cac_allowance_charge, "cbc:AllowanceChargeReasonCode"
-        )
-        cbc_allowance_charge_reason_code.text = get_zatca_discount_reason_code(
-            sales_invoice_doc.custom_zatca_discount_reason
-        )
-
-        cbc_allowance_charge_reason = ET.SubElement(
-            cac_allowance_charge, "cbc:AllowanceChargeReason"
-        )
-        cbc_allowance_charge_reason.text = sales_invoice_doc.custom_zatca_discount_reason or ""
-
-        cbc_amount = ET.SubElement(
-            cac_allowance_charge, "cbc:Amount", currencyID=sales_invoice_doc.currency
-        )
-
-        total_line_extension = 0
-
-        for single_item in sales_invoice_doc.items:
-            line_extension_amount = abs(
-                round(
-                    single_item.amount / (1 + sales_invoice_doc.taxes[0].rate / 100), 2
-                )
-            )
-            total_line_extension += round(line_extension_amount, 2)
-        discount_amount = abs(round(sales_invoice_doc.discount_amount, 2))
-        difference = abs(round(discount_amount - total_line_extension, 2))
-
-        if (
-            sales_invoice_doc.currency == "SAR"
-            and sales_invoice_doc.taxes[0].included_in_print_rate == 0
-        ):
-            base_discount_amount = sales_invoice_doc.base_total
-            cbc_amount.text = f"{base_discount_amount:.2f}"
-
-        elif (
-            sales_invoice_doc.currency == "SAR"
-            and sales_invoice_doc.taxes[0].included_in_print_rate == 1
-        ):
-            base_discount_amount = (
-                total_line_extension
-                if difference == 0.01
-                else sales_invoice_doc.base_discount_amount
-            )
-            cbc_amount.text = f"{base_discount_amount:.2f}"
-
-        elif (
-            sales_invoice_doc.currency != "SAR"
-            and sales_invoice_doc.taxes[0].included_in_print_rate == 0
-        ):
-            discount_amount = sales_invoice_doc.total
-            cbc_amount.text = f"{discount_amount:.2f}"
-
-        elif (
-            sales_invoice_doc.currency != "SAR"
-            and sales_invoice_doc.taxes[0].included_in_print_rate == 1
-        ):
-            discount_amount = (
-                total_line_extension
-                if difference == 0.01
-                else sales_invoice_doc.discount_amount
-            )
-            cbc_amount.text = f"{discount_amount:.2f}"
-
-        cac_tax_category = ET.SubElement(cac_allowance_charge, "cac:TaxCategory")
-        cbc_id = ET.SubElement(cac_tax_category, CBC_ID)
-        cbc_id.text = "O"
-
-        cbc_percent = ET.SubElement(cac_tax_category, "cbc:Percent")
-        cbc_percent.text = "0.00"
-
-        cbc_tax_exemption_reason_code = ET.SubElement(
-            cac_tax_category, "cbc:TaxExemptionReasonCode"
-        )
-        cbc_tax_exemption_reason_code.text = "VATEX-SA-OOS"
-
-        cbc_tax_exemption_reason = ET.SubElement(
-            cac_tax_category, "cbc:TaxExemptionReason"
-        )
-        cbc_tax_exemption_reason.text = getattr(sales_invoice_doc, "custom_exemption_reason", None) or "Discount"
-
-        cac_tax_scheme = ET.SubElement(cac_tax_category, "cac:TaxScheme")
-        cbc_tax_scheme_id = ET.SubElement(cac_tax_scheme, CBC_ID)
-        cbc_tax_scheme_id.text = "VAT"
-
-        return invoice
-
-    except (ValueError, KeyError, AttributeError) as error:
-        frappe.throw(_(f"Error occurred in nominal discount: {str(error)}"))
-        return None
+    from .template_vat_source import resolve_invoice_template_mode
+    has_template = resolve_invoice_template_mode(sales_invoice_doc, runtime=frappe, translate=_)
+    builder = add_document_level_discount_with_tax_template if has_template else add_document_level_discount_with_tax
+    return builder(invoice, sales_invoice_doc)

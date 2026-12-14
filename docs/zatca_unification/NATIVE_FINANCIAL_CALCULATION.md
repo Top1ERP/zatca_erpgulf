@@ -1,5 +1,9 @@
 # Native financial calculation — 2026-12-14
 
+Followup: [NOMINAL_SOURCE_VALUATION.md](NOMINAL_SOURCE_VALUATION.md) adopts the
+coordinated nominal saved-source/preflight model. The nominal investigation and
+counts below describe the preceding5d8829d increment, not current monetary policy.
+
 Workstream3 remains active. This increment executes the real pinned tax and
 discount recomputation chain instead of supplying a matching tax header after
 allocation. It also fixes a native Boolean rounding decision rejected by POS.

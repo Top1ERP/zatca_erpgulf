@@ -93,12 +93,17 @@ def _sequence_changes(before, after, fields):
 
 def review_case(row):
     old = amounts(row["original"])
+    nominal_policy = row.get("nominal_money_policy")
+    if nominal_policy is not None and (row["family"] != "nominal" or nominal_policy != "SOURCE_VALUATION_V1"):
+        raise ValueError("financial_review_nominal_policy")
+    legacy_nominal = row["family"] == "nominal" and nominal_policy is None
     findings = set()
     if row["case"] in ("invoice-template-two-taxes", "item-template-two-taxes"):
         findings.add("VAT_ACCOUNT_OWNERSHIP_UNRESOLVED")
-    if row["family"] == "nominal":
-        # Nominal ERP net/gross are not the taxable/payable XML amounts. Their
-        # free-supply offsets need their own accounting policy, not a false DIFF.
+    if legacy_nominal:
+        # Preserve historical reports of the former VAT-only nominal model.
+        # A new producer must explicitly identify saved-source valuation;
+        # a policy marker is still not provenance or approval.
         findings.add("NOMINAL_ACCOUNTING_REVIEW")
     if row["xml_identical"] is None:
         if set(row["development"]) != {"blocked_code"}:
@@ -126,7 +131,7 @@ def review_case(row):
     source = {key: str(row["input"][key]) for key in ("net", "tax", "gross")}
     for value in source.values():
         number(value)
-    if row["family"] != "nominal":
+    if not legacy_nominal:
         for field, source_field in (("net", "net"), ("vat", "tax"), ("gross", "gross"), ("payable", "gross")):
             if number(new[field]) != number(source[source_field]):
                 findings.add("SOURCE_" + field.upper() + "_MISMATCH")

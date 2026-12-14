@@ -7,6 +7,7 @@ from .template_vat_source import fail_declared_vat
 
 
 REVIEW = 'The generated financial XML does not match the saved invoice or its VAT sources. Review the invoice amounts, tax sources, discounts, rounding and advance allocations before trying again.'
+NOMINAL_REVIEW = 'Nominal invoices require a saved taxable valuation and its VAT. Review the invoice: a 100% discount cannot replace the deemed-supply valuation.'
 
 
 def require_financial_xml(content, scope):
@@ -20,7 +21,8 @@ def require_financial_xml(content, scope):
         validate_financial_xml(content, source, company_currency=scope.company.get('default_currency'),
             read_template=lambda dt, name: read_issuing_doc(scope.runtime, dt, name))
     except FinancialXMLValidationError as error:
-        fail_declared_vat(scope.runtime, scope.translate, 'financial_xml_reconciliation', REVIEW, str(error))
+        message = NOMINAL_REVIEW if 'financial_nominal_valuation_missing' in error.issues else REVIEW
+        fail_declared_vat(scope.runtime, scope.translate, 'financial_xml_reconciliation', message, str(error))
     scope.confirm_current()
 
 

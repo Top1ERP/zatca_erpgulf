@@ -249,7 +249,7 @@ def test_distribution_marker_is_not_subtracted_to_reconstruct_final_net(monkeypa
 
 
 @pytest.mark.parametrize("case", ["flag-only", "inclusive-only", "missing-net", "cash", "nominal"])
-def test_new_mixed_category_exception_requires_native_allocation_and_keeps_special_rules(monkeypatch, upstream16, case):
+def test_mixed_category_exception_requires_native_allocation_for_ordinary_and_nominal(monkeypatch, upstream16, case):
     probe = framework(15, upstream16, monkeypatch, setting="Commercial Rounding")
     doc, _ = allocate(15, probe.flt, CASES[3])
     if case in {"flag-only", "inclusive-only"}:
@@ -264,8 +264,11 @@ def test_new_mixed_category_exception_requires_native_allocation_and_keeps_speci
     elif case == "nominal":
         doc.custom_zatca_nominal_invoice = 1
     for guard in guarded_functions(True):
-        with pytest.raises(ValidationError):
+        if case == 'nominal':
             guard(doc, {"Standard", "Zero Rated"}, doc.base_discount_amount)
+        else:
+            with pytest.raises(ValidationError):
+                guard(doc, {"Standard", "Zero Rated"}, doc.base_discount_amount)
 
 
 @pytest.mark.parametrize("case", CASES[:2], ids=[row[0] for row in CASES[:2]])

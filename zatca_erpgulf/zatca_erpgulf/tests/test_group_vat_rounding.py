@@ -153,7 +153,7 @@ def test_complete_groups_match_literal_amounts_preserve_sources_and_reconcile_su
     detailed = next(total for total in root.findall("cac:TaxTotal") if total.findall("cac:TaxSubtotal"))
     assert Decimal(detailed.find("cbc:TaxAmount").text) == Decimal(new)
     monetary = root.find("cac:LegalMonetaryTotal")
-    assert Decimal(monetary.find("cbc:PayableAmount").text) == (Decimal(new) if nominal else abs(doc.grand_total))
+    assert Decimal(monetary.find("cbc:PayableAmount").text) == abs(doc.grand_total)
     if old == new and (not nominal or currency == "SAR" or old_sar == new_sar):
         assert previous == current
     assert input_snapshot((doc, records)) == source

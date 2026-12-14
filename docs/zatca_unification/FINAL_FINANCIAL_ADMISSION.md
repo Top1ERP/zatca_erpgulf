@@ -4,6 +4,8 @@ Followup: [NATIVE_FINANCIAL_CALCULATION.md](NATIVE_FINANCIAL_CALCULATION.md) qua
 real native tax recomputation and distinguishes strict local holds from an
 authority verdict. Its primary-source nominal finding supersedes the proposed
 allowance-only repair below; legacy nominal arithmetic is not policy approval.
+The later [nominal saved-source change](NOMINAL_SOURCE_VALUATION.md) replaces that
+old nominal model in current generation; the amounts/counts below are historical.
 
 Workstream3 development only; the workstream/release is not complete. New
 canonical generation now checks the actual financial XML against its bound

@@ -1255,18 +1255,6 @@ def zatca_background(invoice_number, source_doc, bypass_background_check=False):
                 )
             )
         base_discount_amount = sales_invoice_doc.get("base_discount_amount", 0.0)
-        if (
-            sales_invoice_doc.custom_zatca_nominal_invoice == 1
-            and sales_invoice_doc.get("base_discount_amount", 0.0) < 0
-        ):
-            frappe.throw(
-                _(
-                    (
-                        "As per ZATCA regulations, Only the document level discount is possible for  "
-                        "ZATCA nominal invoices.Please ensure the discount is applied correctly."
-                    )
-                )
-            )
         customer_doc = read_issuing_doc(frappe, "Customer", sales_invoice_doc.customer)
         if get_alias_value("customer_b2c", customer_doc, 0) == 0:
             if not get_alias_value("customer_buyer_id", customer_doc, ""):
@@ -1362,36 +1350,8 @@ def zatca_background(invoice_number, source_doc, bypass_background_check=False):
                             "non B2C customers. Please change the Customer type to B2B."
                         )
                     )
-        if (
-            sales_invoice_doc.custom_zatca_nominal_invoice == 1
-            and sales_invoice_doc.get("additional_discount_percentage", 0.0) != 100
-        ):
-            frappe.throw(
-                _(
-                    "As per ZATCA regulations,Only a 100% discount is allowed for ZATCA"
-                    " nominal invoices.Please ensure the additional discount percentage is set to 100."
-                )
-            )
 
-        if (
-            sales_invoice_doc.custom_zatca_nominal_invoice == 1
-            and sales_invoice_doc.get("custom_submit_line_item_discount_to_zatca")
-        ):
-            frappe.throw(
-                _(
-                    "As per ZATCA regulations, For nominal invoices, please disable line item"
-                    "discounts by unchecking 'Submit Line Item Discount to ZATCA'."
-                )
-            )
-
-        if (
-            len(tax_categories) > 1
-            and base_discount_amount > 0
-            and (
-                sales_invoice_doc.custom_zatca_nominal_invoice == 1
-                or not _has_erp_distributed_discount(sales_invoice_doc)
-            )
-        ):
+        if len(tax_categories) > 1 and base_discount_amount > 0 and (not _has_erp_distributed_discount(sales_invoice_doc)):
             frappe.throw(
                 _(
                     "As per ZATCA regulations, ZATCA does not respond for multiple items with multiple tax categories"
@@ -1670,16 +1630,6 @@ def _process_submitted_invoice(doc, _method=None, bypass_background_check=False)
                         )
 
         base_discount_amount = sales_invoice_doc.get("base_discount_amount", 0.0)
-        if (
-            sales_invoice_doc.custom_zatca_nominal_invoice == 1
-            and sales_invoice_doc.get("base_discount_amount", 0.0) < 0
-        ):
-            frappe.throw(
-                _(
-                    "As per ZATCA regulation, only the document level discount is possible for ZATCA nominal invoices."
-                    " Please ensure the discount is applied correctly."
-                )
-            )
         if not company_doc.tax_id:
             frappe.throw(_("As per ZATCA regulations, Company Tax ID is mandatory"))
         if company_doc.tax_id:
@@ -1826,34 +1776,7 @@ def _process_submitted_invoice(doc, _method=None, bypass_background_check=False)
                         )
                     )
 
-        if (
-            sales_invoice_doc.custom_zatca_nominal_invoice == 1
-            and sales_invoice_doc.get("additional_discount_percentage", 0.0) != 100
-        ):
-            frappe.throw(
-                _(
-                    "As per ZATCA regulations,Only a 100% discount is allowed for ZATCA nominal invoices."
-                    " Please ensure the additional discount percentage is set to 100."
-                )
-            )
-        if (
-            sales_invoice_doc.custom_zatca_nominal_invoice == 1
-            and sales_invoice_doc.get("custom_submit_line_item_discount_to_zatca")
-        ):
-            frappe.throw(
-                _(
-                    "As per ZATCA regulations, For nominal invoices, please disable line item discounts"
-                    " by unchecking 'Submit Line Item Discount to ZATCA'."
-                )
-            )
-        if (
-            len(tax_categories) > 1
-            and base_discount_amount > 0
-            and (
-                sales_invoice_doc.custom_zatca_nominal_invoice == 1
-                or not _has_erp_distributed_discount(sales_invoice_doc)
-            )
-        ):
+        if len(tax_categories) > 1 and base_discount_amount > 0 and (not _has_erp_distributed_discount(sales_invoice_doc)):
             frappe.throw(
                 _(
                     "As per ZATCA regulations, ZATCA does not respond for multiple items with multiple tax categories "
