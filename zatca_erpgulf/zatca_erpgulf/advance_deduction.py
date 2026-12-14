@@ -2,7 +2,7 @@ from __future__ import annotations
 from .issuing_reads import read_issuing_all, read_issuing_cached_doc, read_issuing_doc
 
 from collections import defaultdict
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 import frappe
 from frappe import _
@@ -31,6 +31,41 @@ ZATCA_ADVANCE_VAT_DEDUCTION_MARKER = "[ZATCA Advance VAT Deduction]"
 DETAIL_FIELD = "custom_zatca_advance_deduction_details"
 DETAIL_DOCTYPE = "ZATCA Sales Invoice Advance Deduction"
 AMOUNT_TOLERANCE = Decimal("0.01")
+RATE_REVIEW = (
+    "The advance allocation exchange rate is missing or invalid. "
+    "Recalculate both invoices and review their currency settings."
+)
+
+
+def _conversion_rate(doc) -> Decimal:
+    """Keep the stored rate precision; only converted monetary amounts use q2.
+
+    Older local-SAR helper inputs can omit the native unit rate. Foreign rates,
+    zero, Boolean or nonfinite values cannot silently become 1 or a rounded rate.
+    No lookup, cross-rate inference or source mutation belongs to this reader.
+    """
+    value = getattr(doc, "conversion_rate", None)
+    if (
+        value in (None, "")
+        and getattr(doc, "currency", None) == "SAR"
+        and getattr(doc, "company_currency", "SAR") in (None, "", "SAR")
+    ):
+        value = 1
+    if not isinstance(value, bool) and isinstance(value, (str, int, float, Decimal)):
+        try:
+            rate = Decimal(str(value))
+            if (
+                rate.is_finite()
+                and rate > 0
+                and len(rate.as_tuple().digits) <= 64
+                and abs(rate.as_tuple().exponent) <= 64
+            ):
+                return rate
+        except InvalidOperation:
+            pass
+    from .template_vat_source import fail_declared_vat
+
+    fail_declared_vat(frappe, _, "advance_exchange_rate", RATE_REVIEW)
 
 
 def q2(value) -> Decimal:
@@ -103,8 +138,8 @@ def _validate_same_party_and_currency(sales_invoice_doc, advance) -> None:
             ).format(advance.name, advance_currency, invoice_currency)
         )
 
-    invoice_rate = q2(getattr(sales_invoice_doc, "conversion_rate", 1) or 1)
-    advance_rate = q2(getattr(advance, "conversion_rate", 1) or 1)
+    invoice_rate = _conversion_rate(sales_invoice_doc)
+    advance_rate = _conversion_rate(advance)
     if invoice_rate != advance_rate:
         frappe.throw(
             _(
@@ -272,7 +307,7 @@ def populate_zatca_advance_deductions(sales_invoice_doc) -> list:
 
     populated_rows = []
     current_invoice = str(getattr(sales_invoice_doc, "name", "") or "").strip()
-    final_rate = q2(getattr(sales_invoice_doc, "conversion_rate", 1) or 1)
+    final_rate = _conversion_rate(sales_invoice_doc)
 
     for candidate in candidates:
         if remaining_final_total <= 0:
@@ -290,7 +325,7 @@ def populate_zatca_advance_deductions(sales_invoice_doc) -> list:
             getattr(advance, "company", None) != company
             or getattr(advance, "customer", None) != customer
             or getattr(advance, "currency", None) != currency
-            or q2(getattr(advance, "conversion_rate", 1) or 1) != final_rate
+            or _conversion_rate(advance) != final_rate
         ):
             continue
 
@@ -424,27 +459,29 @@ def _source_tax_breakdown(advance, allocated_tax: Decimal) -> list[dict]:
     ]
 
 
-def _source_rounding_breakdown(advance, allocated_rounding: Decimal) -> list[dict]:
-    allocated_rounding = q2(allocated_rounding)
-    if not allocated_rounding:
-        return []
-
-    account = frappe.get_cached_value(
-        "Company", advance.company, "round_off_account"
-    )
+def _round_off_account(company: str, advance_invoice: str) -> tuple[str, str | None]:
+    """Use the configured Company account; never choose a VAT/income residual."""
+    account = frappe.get_cached_value("Company", company, "round_off_account")
     if not account:
         frappe.throw(
             _(
                 "Company {0} requires a Round Off Account to allocate advance payment invoice {1}."
-            ).format(advance.company, advance.name)
+            ).format(company, advance_invoice)
         )
+
+    return account, frappe.get_cached_value("Company", company, "round_off_cost_center")
+
+
+def _source_rounding_breakdown(advance, allocated_rounding: Decimal) -> list[dict]:
+    allocated_rounding = q2(allocated_rounding)
+    if not allocated_rounding:
+        return []
+    account, cost_center = _round_off_account(advance.company, advance.name)
 
     return [
         {
             "account": account,
-            "cost_center": frappe.get_cached_value(
-                "Company", advance.company, "round_off_cost_center"
-            ),
+            "cost_center": cost_center,
             "allocated_amount": allocated_rounding,
         }
     ]
@@ -837,7 +874,7 @@ def append_advance_deduction_gl_entries(sales_invoice_doc, gl_entries: list) -> 
 
     company_currency = str(getattr(sales_invoice_doc, "company_currency", "") or "")
     invoice_currency = str(getattr(sales_invoice_doc, "currency", "") or "")
-    conversion_rate = q2(getattr(sales_invoice_doc, "conversion_rate", 1) or 1)
+    conversion_rate = _conversion_rate(sales_invoice_doc)
     party_account_currency = str(
         getattr(sales_invoice_doc, "party_account_currency", "") or company_currency
     )
@@ -963,26 +1000,43 @@ def append_advance_deduction_gl_entries(sales_invoice_doc, gl_entries: list) -> 
         )
         expected_net = -base_gross if reversal else base_gross
         base_rounding_delta = q2(expected_net - base_net_debit)
-        if base_rounding_delta and allocation_entries:
-            last_debit = next(
-                (
-                    entry
-                    for entry in reversed(allocation_entries)
-                    if q2(entry.get("debit", 0)) > 0 or q2(entry.get("credit", 0)) > 0
-                ),
-                None,
-            )
-            if not last_debit:
+        if base_rounding_delta:
+            if not allocation_entries:
                 frappe.throw(_("Advance deduction could not balance its base-currency entries."))
-            side = "credit" if reversal else "debit"
-            last_debit[side] = float(q2(last_debit.get(side, 0) + base_rounding_delta))
-            if last_debit.get("account_currency") == company_currency:
-                last_debit[f"{side}_in_account_currency"] = last_debit[side]
+            account, cost_center = _round_off_account(
+                sales_invoice_doc.company, allocation["advance_invoice"]
+            )
+            if get_account_currency(account) != company_currency:
+                frappe.throw(_(
+                    "Advance allocation base-currency rounding requires "
+                    "a Round Off Account in the Company Currency."
+                ))
+            # Monetary component conversion can leave a base-only cent. Do not
+            # change recorded VAT, income or transaction-currency allocations.
+            side = "debit" if base_rounding_delta > 0 else "credit"
+            amount = float(abs(base_rounding_delta))
+            custom_entries.append(
+                sales_invoice_doc.get_gl_dict(
+                    {
+                        "account": account,
+                        "against": sales_invoice_doc.customer,
+                        side: amount,
+                        f"{side}_in_account_currency": amount,
+                        f"{side}_in_transaction_currency": 0.0,
+                        "cost_center": cost_center,
+                        "remarks": "Advance allocation currency rounding from {0}".format(
+                            allocation["advance_invoice"]
+                        ),
+                    },
+                    company_currency,
+                    item=sales_invoice_doc,
+                )
+            )
 
         if party_account_currency == company_currency:
             credit_in_account_currency = base_gross
         elif party_account_currency == invoice_currency:
-            credit_in_account_currency = gross_amount
+            credit_in_account_currency = abs(gross_amount)
         else:
             frappe.throw(
                 _(

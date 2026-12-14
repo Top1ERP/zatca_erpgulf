@@ -1,6 +1,7 @@
 """Explicit reviewed test selection; no runtime/site discovery or broad pytest."""
 
 LOCAL_SUITES = (
+    "advance_financial_pipeline",
     "native_financial_calculation",
     "financial_xml_validation",
     "financial_release_review",

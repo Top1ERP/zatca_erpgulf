@@ -1,6 +1,32 @@
 # Implementation status — 2026-12-14
 
-## Current: workstream3 active — nominal saved-source valuation adopted
+## Current: workstream3 active — native advance FX/GL qualification
+
+Direct advance allocation now preserves the full stored exchange rate, reverses
+foreign account-currency amounts on the correct positive side, and uses the
+configured Company Round Off Account for a base-only residual. It no longer
+attempts a float+Decimal update of the last VAT debit. The rate review is localized
+at display while retaining its English diagnostic. The new joined121-case probe
+runs native calculation, actual application enrichment/XML/gate, pinned native
+GL components/balancing and payment-ledger projection, including16 selected outer
+calculation/cash/outstanding cases. Concrete amounts, source
+pins, boundaries and remaining obligations:
+[ADVANCE_NATIVE_FINANCIAL_PIPELINE.md](ADVANCE_NATIVE_FINANCIAL_PIPELINE.md).
+
+A release finding remains: two115USD allocations at3.123456 each release359.20SAR
+against an original718.39SAR base receivable, leaving-0.01 despite zero transaction
+availability. This is characterized, not approved or repaired. Workstream3 stays
+open for recorded-base conservation, native accounting/workflow and the other
+financial scope. No workstream4 transition, installed/dummy Company rehearsal,
+live-source/site change or authority API call has occurred.
+
+Final verification:121 joined cases,5,334 native/financial regressions,20,770 fixed
+profile cases,999 selected private SQL cases and136 browser presenter cases all
+passed. These selections overlap. The seven-suite private run took1,080.00s and
+includes existing inspection-graph tests; it is not a submission latency measure.
+Detailed logs and source/live witnesses are recorded in the linked pipeline note.
+
+## Previous increment — nominal saved-source valuation adopted
 
 Nominal Sales and Sales `is_pos` now use ordinary saved-source financial builders
 while retaining the Nominal transaction flag. The public allowance/tax adapters

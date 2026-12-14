@@ -69,7 +69,8 @@ def controller_class(major, runtime, flt, tax_maps):
 
 
 def calculate(major, flt, *, inclusive=False, discount='none', rates=(15, 15), currency='SAR',
-        row_round=False, returned=False, small=False, has_template=True, quantity=1, family='sales', nominal=False):
+        row_round=False, returned=False, small=False, has_template=True, quantity=1, family='sales', nominal=False,
+        conversion_rate=None):
     """Calculate raw item prices, tax rows and native allocated discount twice.
 
     Explicit boundaries: master tax-map service, source precision, tax-row
@@ -79,6 +80,8 @@ def calculate(major, flt, *, inclusive=False, discount='none', rates=(15, 15), c
     """
     base, records, _ = fixture_data('invoice-template-15', major, currency, False)
     doc = NativeRecord(**vars(base))
+    if conversion_rate is not None:
+        doc.conversion_rate = conversion_rate
     doc.doctype = 'Sales Invoice' if family == 'sales' else 'POS Invoice'
     doc.meta = SimpleNamespace(get_field=lambda field: field in ('discount_amount', 'rounded_total')
         or major == 16 and field == 'item_wise_tax_details', get_label=str)

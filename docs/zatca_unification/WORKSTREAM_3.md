@@ -65,3 +65,11 @@ outer calculation/settlement/accounting consumers and connect advance
 settlement to financial XML. Neither task may skip the source/GL/FX requirements
 in the table. Installed15/16, SDK/scanner and fictional-company/adoption acceptance
 remain later separately gated work; no workstream4 transition is announced.
+
+The first joined advance qualification now executes actual native computation,
+application enrichment/XML/gate, native GL components/balancing and payment-ledger
+projection. It corrects exchange-rate truncation, negative account-currency
+reversals and the faulty last-debit residual branch. It also reproduces an
+unresolved0.01 base balance after two partial releases; balancing each map alone
+does not prove conservation. Contract, explicit monetary changes and boundaries:
+[ADVANCE_NATIVE_FINANCIAL_PIPELINE.md](ADVANCE_NATIVE_FINANCIAL_PIPELINE.md).

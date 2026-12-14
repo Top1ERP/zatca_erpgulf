@@ -1,0 +1,89 @@
+{
+  "license": "Upstream ERPNext: GNU General Public License v3; copyright Frappe Technologies and contributors.",
+  "15": {
+    "commit": "572d8530b6258231e31f294474cc1818f693d10b",
+    "files": {
+      "accounts/doctype/sales_invoice/sales_invoice.py": {
+        "sha256": "3743d2ac4bcb7eca516e45ff5c78165be354a66d64d7e6f398ce65b12f334468",
+        "class": "SalesInvoice",
+        "methods": {
+          "make_customer_gl_entry": "6689d80502a4257a2ae3f2dcd4fc8bec648fdbc7ca4adb46b94575f8547a214e",
+          "make_tax_gl_entries": "d81582d7cfc41670f445c8f24a80020d2fce19640902abdf5a09ebb1628b882b",
+          "make_item_gl_entries": "7786354450d690f6f936487eb841b7ce3110807abd71603603fc6afcb6046ca7"
+        }
+      },
+      "controllers/accounts_controller.py": {
+        "sha256": "6c0bb7a8d45fd3bc51dc22021182cb3bcb6f3e1673d95dbb7774132d32c1ee29",
+        "class": "AccountsController",
+        "methods": {
+          "make_precision_loss_gl_entry": "3945d9f4825aca89f44c88bdcb3891ef0095dfe8fcf27f720f00ab662cff5628",
+          "get_amount_and_base_amount": "f63d07fd3b5bea9bd146a09c3cf30caf74c44e5a7cdfece371939926aa60b500",
+          "get_tax_amounts": "8a5a761df0503c99f87e0b610b6bbca612ba653fa7067a9ee4ada7c54a02584f",
+          "set_transaction_currency_and_rate_in_gl_map": "d9b210e7f7e8747e6ffe9ff4417a37e6bb4cddaa1b61a6eb9e06c071ba283b17"
+        }
+      },
+      "accounts/utils.py": {
+        "sha256": "936768739f644c878f658ec7da1cf7d53b30e434ec02cac32b08bb61bc0a8542",
+        "class": null,
+        "methods": {
+          "get_payment_ledger_entries": "6cb492fdb7eec413559f0c9c77b4a44f045168ed90aa8c208125429a4f2f76a5"
+        }
+      },
+      "accounts/general_ledger.py": {
+        "sha256": "38dbe49e4e9fff0bfa9f8bfbf3e00d28817caebf5fddc91643d0580e4f96b40e",
+        "class": null,
+        "methods": {
+          "process_debit_credit_difference": "4043c2d64f720625bd45df60dde462d2c3e7f3142a28d9e5218d76ce1d299282",
+          "get_debit_credit_difference": "194b3f666ba020530a881f98aad0dc4935337b959944e6782434a3369dd5c40e",
+          "get_debit_credit_allowance": "7eff6b4a9f5850894517a5f4cc63c772bb3199e596ba1060879b60f724b724d1",
+          "raise_debit_credit_not_equal_error": "7a27d3abb324647ed8e371b99cb6aa5be2a460a183178ded7188224524971e56",
+          "has_opening_entries": "3e1e624646779277afbf742b7f8a8dd49383f842c330f2c05728d2bdd6a06103",
+          "make_round_off_gle": "3b8137710b9f4d3a16a86d91b536a28c61a4b356ce302a06467deaf3bb343c75"
+        }
+      }
+    }
+  },
+  "16": {
+    "commit": "ade850bbd6a7412e9994a9637d2c5c713771632a",
+    "files": {
+      "accounts/doctype/sales_invoice/sales_invoice.py": {
+        "sha256": "d429600bec1abb62bd45c28a5a198e01d3ccb72841340f7db4b3693e2bc4343f",
+        "class": "SalesInvoice",
+        "methods": {
+          "make_customer_gl_entry": "6689d80502a4257a2ae3f2dcd4fc8bec648fdbc7ca4adb46b94575f8547a214e",
+          "make_tax_gl_entries": "aa80c76f8dc32f69240c7e6436e1f25e00da6784e150705df1280e9eae1d6f8f",
+          "make_item_gl_entries": "6afea62355be83ef576ed60ccc518fbb1761f77ed75b57dde1c49d04a3deb519"
+        }
+      },
+      "controllers/accounts_controller.py": {
+        "sha256": "a884d477a602b750d696833832f4f1404b395cf534037ecf11eaa8055cf4b3a0",
+        "class": "AccountsController",
+        "methods": {
+          "make_precision_loss_gl_entry": "3945d9f4825aca89f44c88bdcb3891ef0095dfe8fcf27f720f00ab662cff5628",
+          "get_amount_and_base_amount": "f63d07fd3b5bea9bd146a09c3cf30caf74c44e5a7cdfece371939926aa60b500",
+          "get_tax_amounts": "8a5a761df0503c99f87e0b610b6bbca612ba653fa7067a9ee4ada7c54a02584f",
+          "set_transaction_currency_and_rate_in_gl_map": "d9b210e7f7e8747e6ffe9ff4417a37e6bb4cddaa1b61a6eb9e06c071ba283b17"
+        }
+      },
+      "accounts/utils.py": {
+        "sha256": "814e71ad03ef4f5bbd5608d1eec966ab2129436d3e1af564f7427c3a36875aa4",
+        "class": null,
+        "methods": {
+          "get_payment_ledger_entries": "6634475b61acf72585f4d332f1024bc6bd96af22ab577562b8bc0425a20a354d"
+        }
+      },
+      "accounts/general_ledger.py": {
+        "sha256": "11781f49c8e9e57722adf507a8a8f69c351076817273abf87f08fa023811e8c2",
+        "class": null,
+        "methods": {
+          "process_debit_credit_difference": "4043c2d64f720625bd45df60dde462d2c3e7f3142a28d9e5218d76ce1d299282",
+          "get_debit_credit_difference": "194b3f666ba020530a881f98aad0dc4935337b959944e6782434a3369dd5c40e",
+          "get_debit_credit_allowance": "7eff6b4a9f5850894517a5f4cc63c772bb3199e596ba1060879b60f724b724d1",
+          "raise_debit_credit_not_equal_error": "7a27d3abb324647ed8e371b99cb6aa5be2a460a183178ded7188224524971e56",
+          "has_opening_entries": "3e1e624646779277afbf742b7f8a8dd49383f842c330f2c05728d2bdd6a06103",
+          "make_round_off_gle": "3fb21af00cc65c41a3e8b6c9c2ed87975cb77d0b8af7747b7b2caa16ff545134"
+        }
+      }
+    }
+  }
+}
