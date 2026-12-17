@@ -1,6 +1,34 @@
 # Implementation status — 2026-12-17
 
-## Current: workstream3 active — serialized advance balances
+## Current: workstream3 active — recorded advance accounting components
+
+Direct releases now consume actual recorded original/prior GL components in
+transaction/account/base currencies. Full use closes every account/dimension;
+returns reverse the recorded allocation. The diagnosed two115USD release case
+now credits359.20 then359.19SAR and closes the original718.39, including income,
+VAT and Round Off. Three10USD VAT releases distribute31.23/31.24/31.23SAR,
+conserving the recorded93.70 with unchanged fiscal amounts/XML. These intended
+base/dimension changes require adoption review. Scope, proof and limits:
+[ADVANCE_RECORDED_LEDGER.md](ADVANCE_RECORDED_LEDGER.md).
+
+The native posting hook verifies the actual saved components against the
+request-local plan before caller commit, rejecting native redistribution,
+missing history or an absent plan. Automatic-commit-on-many-writes is held;
+missing optional schema and cancellation retain their compatibility/native
+paths. SQL qualifications include exact replay, partial returns, original advance
+credit notes, POS cash separation and disabled dimensions through native merging.
+Current native/source/default/ORM boundaries are explicit. This is not installed
+posting, full cash/outstanding reconciliation or tax-report acceptance.
+
+Workstream3 remains active: issued-original VAT provenance, full fiscal allocation
+and cash/charges/reporting, legacy adapters and older prepared/retry/history
+financial admission remain open. No workstream4 transition or live/API operation.
+
+Final checks:313 local,107 private ledger/posting/balance,986 canonical private,
+20,770 fixed profile and152 browser cases passed. Counts overlap; exact scope,
+logs, native/framework boundaries and intended money differences are in the note.
+
+## Previous increment — serialized advance balances
 
 Positive allocations and advance credit notes now read committed consumption
 under the same original-advance lock, even with an older REPEATABLE READ

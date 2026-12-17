@@ -1,5 +1,10 @@
 # Advance reference VAT groups and cent apportionment — 2026-12-17
 
+Followup: [ADVANCE_RECORDED_LEDGER.md](ADVANCE_RECORDED_LEDGER.md) now adopts
+recorded GL component budgets and closes the specific repeated-partial base
+finding. Fiscal reference grouping below is unchanged; its issued-original
+classification/provenance and remaining fiscal allocation obligations stay open.
+
 Workstream 3 remains active. Direct Sales Invoice advance references now use the
 saved advance's reconciled VAT declarations. The reference builder and final
 financial admission share the same source/group reader and allocation policy.

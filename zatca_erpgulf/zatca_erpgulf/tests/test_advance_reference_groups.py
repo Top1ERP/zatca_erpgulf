@@ -25,16 +25,21 @@ PATTERNS = ['uniform', 'mixed', 'zero', 'exempt', 'outside', 'four']
 
 def case(monkeypatch, upstream16, major, currency, pattern):
     flt = framework(major, upstream16, monkeypatch, 'Commercial Rounding').flt
-    c = environment(monkeypatch, major, flt, currency=currency, rate='1' if currency == 'SAR' else '3.123456')
+    c = environment(monkeypatch, major, flt, currency=currency, party_currency=currency,
+        rate='1' if currency == 'SAR' else '3.123456')
     rates = {'uniform': (15, 15), 'mixed': (5, 15), 'zero': (0, 15),
         'exempt': (0, 15), 'outside': (0, 15), 'four': (5, 15, 0, 0)}[pattern]
     advance, records, _ = calculate(major, flt, currency=currency,
         conversion_rate=c.advance.conversion_rate, rates=rates, has_template=pattern != 'uniform')
     for field in ('name', 'customer', 'docstatus', 'is_advance_payment', 'custom_zatca_status',
-            'posting_date', 'posting_time', 'custom_uuid', 'cost_center', 'project', 'meta'):
+            'posting_date', 'posting_time', 'custom_uuid', 'cost_center', 'project', 'meta',
+            'due_date', 'debit_to', 'party_account_currency', 'against_income_account', 'update_stock',
+            'is_internal_transfer', 'update_outstanding_for_self', 'use_company_roundoff_cost_center'):
         setattr(advance, field, getattr(c.advance, field))
     for item in advance.items:
         item.income_account, item.cost_center, item.project = 'DEFERRED', 'COST', None
+        item.is_fixed_asset, item.enable_deferred_revenue = False, False
+    for tax in advance.taxes: tax.cost_center = 'COST'
     if pattern in ('exempt', 'outside', 'four'):
         item = advance.items[3 if pattern == 'four' else 0]
         template = records['Item Tax Template', item.item_tax_template]
@@ -45,6 +50,8 @@ def case(monkeypatch, upstream16, major, currency, pattern):
     c.documents['ADVANCE'] = advance
     c.records.update(records)
     c.records['Sales Invoice', 'ADVANCE'] = advance
+    from zatca_erpgulf.zatca_erpgulf.tests.test_advance_financial_pipeline import bind_gl
+    bind_gl(advance, c.methods)
     if pattern == 'four':
         doc, _, _ = calculate(major, flt, currency=currency, conversion_rate=advance.conversion_rate,
             rates=(15, 15, 15, 15), has_template=False)
@@ -53,6 +60,7 @@ def case(monkeypatch, upstream16, major, currency, pattern):
                 'posting_time', 'due_date', 'update_stock'):
             setattr(doc, field, getattr(c.doc, field))
         c.doc = doc; c.documents['FINAL'] = doc
+        bind_gl(doc, c.methods)
     return c
 
 
@@ -185,6 +193,7 @@ def test_partial_return_cannot_round_each_original_component_up_independently(mo
     flt = framework(major, upstream16, monkeypatch, 'Commercial Rounding').flt
     c = case(monkeypatch, upstream16, major, 'USD', 'four')
     allocate(c, '.02')
+    c.record_posted(c.doc, advance_deduction.append_advance_deduction_gl_entries(c.doc, []))
     doc = return_document(c, major, flt, total=-.01)
     advance_deduction.validate_sales_invoice_advance_deductions_on_submit(doc)
     components = doc.flags.zatca_direct_advance_rows[0]['income_breakdown']

@@ -681,6 +681,7 @@ def _clear_advance_deduction_derived_fields(doc) -> None:
         # A user can remove copied rows after an earlier validation. GL must
         # not reuse the previous in-memory reversal after the table is empty.
         flags.zatca_direct_advance_rows = []
+        flags.zatca_advance_ledger_plan = ()
 
 
 def _validate_return_advance_reversals(doc, rows, *, current: bool = False) -> list[dict]:
@@ -934,241 +935,75 @@ def get_direct_advance_prepaid_amount(sales_invoice_doc, strict: bool = False) -
 
 
 def append_advance_deduction_gl_entries(sales_invoice_doc, gl_entries: list) -> list:
-    """Append the accounting release for directly allocated advance invoices.
+    """Release recorded advance components, retaining every currency/dimension.
 
-    The original advance invoice credited its selected advance-income account and
-    its VAT account. The final invoice therefore debits those same accounts and
-    credits the customer's receivable by the applied tax-inclusive amount.
+    Sorted original locks protect the posted consumption read. No historical GL
+    is regenerated or converted again at the current exchange rate. The native
+    caller owns insertion/rollback; extend its map only after every row succeeds.
     """
-    if not supports_advance_deduction_schema(sales_invoice_doc):
+    if (not supports_advance_deduction_schema(sales_invoice_doc) or is_advance_payment_invoice(sales_invoice_doc)
+            or int(getattr(sales_invoice_doc, "docstatus", 0) or 0) == 2):
         return gl_entries
-
-    if is_advance_payment_invoice(sales_invoice_doc):
-        return gl_entries
-
-    rows = getattr(
-        getattr(sales_invoice_doc, "flags", None),
-        "zatca_direct_advance_rows",
-        None,
-    )
+    rows = getattr(getattr(sales_invoice_doc, "flags", None), "zatca_direct_advance_rows", None)
     if rows is None:
         rows = get_direct_advance_deduction_rows(sales_invoice_doc, strict=False)
     if not rows:
         return gl_entries
 
     from erpnext.accounts.utils import get_account_currency
+    from .advance_ledger_release import REVIEW, RecordedReleasePlan, read_component_release
+    from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudgetError
+    from .template_vat_source import fail_declared_vat
 
-    company_currency = str(getattr(sales_invoice_doc, "company_currency", "") or "")
-    invoice_currency = str(getattr(sales_invoice_doc, "currency", "") or "")
-    conversion_rate = _conversion_rate(sales_invoice_doc)
-    party_account_currency = str(
-        getattr(sales_invoice_doc, "party_account_currency", "") or company_currency
-    )
-
-    def account_amount(account: str, transaction_amount: Decimal) -> tuple[Decimal, Decimal]:
-        base_amount = q2(transaction_amount * conversion_rate)
-        currency = get_account_currency(account)
-        if currency == company_currency:
-            return base_amount, base_amount
-        if currency == invoice_currency:
-            return base_amount, transaction_amount
-        frappe.throw(
-            _(
-                "Account {0} currency {1} must match either Company Currency {2} "
-                "or Sales Invoice Currency {3} for an advance deduction."
-            ).format(account, currency, company_currency, invoice_currency)
-        )
-
-    custom_entries = []
+    _conversion_rate(sales_invoice_doc)
+    for reference in sorted({row["advance_invoice"] for row in rows}):
+        _lock_advance_invoice(reference)
+    custom_entries, plans = [], []
     for allocation in rows:
         source_rows = [row for row in _detail_rows(sales_invoice_doc)
                        if _row_value(row, "advance_invoice") == allocation["advance_invoice"]]
         row_name = _row_value(source_rows[0], "name") if len(source_rows) == 1 else None
         if not isinstance(row_name, str) or not row_name.strip() or len(row_name) > 140:
-            from .template_vat_source import fail_declared_vat
             fail_declared_vat(frappe, _, "advance_allocation_reference", ALLOCATION_REFERENCE_REVIEW)
-        # This Data field separates native merge keys without invoking the
-        # non-receivable against-voucher outstanding updater. It identifies the
-        # actual saved custom child row; never guess one from a remark/rate.
-        allocation_start = len(custom_entries)
-        debit_accounts: list[str] = []
-        gross_amount = q2(allocation["allocated_total_amount"])
-        reversal = gross_amount < 0
-
-        for component in allocation["income_breakdown"]:
-            amount = abs(q2(component["allocated_amount"]))
-            if not amount:
-                continue
-            account = component["account"]
-            base_amount, amount_in_account_currency = account_amount(account, amount)
-            debit_accounts.append(account)
-            values = {
-                "account": account,
-                "against": sales_invoice_doc.customer,
-                "voucher_detail_no": row_name,
-                "cost_center": component.get("cost_center"),
-                "project": component.get("project"),
-                "remarks": _("Advance allocation from {0}").format(allocation["advance_invoice"]),
-            }
-            side = "credit" if reversal else "debit"
-            values.update({side: float(base_amount), f"{side}_in_account_currency": float(amount_in_account_currency), f"{side}_in_transaction_currency": float(amount)})
-            custom_entries.append(
-                sales_invoice_doc.get_gl_dict(
-                    values,
-                    get_account_currency(account),
-                    item=sales_invoice_doc,
-                )
-            )
-
-        for component in allocation["tax_breakdown"]:
-            amount = abs(q2(component["allocated_amount"]))
-            if not amount:
-                continue
-            account = component["account"]
-            base_amount, amount_in_account_currency = account_amount(account, amount)
-            debit_accounts.append(account)
-            values = {
-                "account": account,
-                "against": sales_invoice_doc.customer,
-                "voucher_detail_no": row_name,
-                "cost_center": component.get("cost_center"),
-                "remarks": _("Advance VAT allocation from {0}").format(allocation["advance_invoice"]),
-            }
-            side = "credit" if reversal else "debit"
-            values.update({side: float(base_amount), f"{side}_in_account_currency": float(amount_in_account_currency), f"{side}_in_transaction_currency": float(amount)})
-            custom_entries.append(
-                sales_invoice_doc.get_gl_dict(
-                    values,
-                    get_account_currency(account),
-                    item=sales_invoice_doc,
-                )
-            )
-
-        for component in allocation.get("rounding_breakdown", []):
-            signed_amount = q2(component["allocated_amount"])
-            if not signed_amount:
-                continue
-            account = component["account"]
-            amount = abs(signed_amount)
-            base_amount, amount_in_account_currency = account_amount(account, amount)
-            values = {
-                "account": account,
-                "against": sales_invoice_doc.customer,
-                "voucher_detail_no": row_name,
-                "cost_center": component.get("cost_center"),
-                "remarks": _("Advance rounding allocation from {0}").format(
-                    allocation["advance_invoice"]
-                ),
-            }
-            if signed_amount > 0:
-                debit_accounts.append(account)
-                values.update(
-                    {
-                        "debit": float(base_amount),
-                        "debit_in_account_currency": float(amount_in_account_currency),
-                        "debit_in_transaction_currency": float(amount),
-                    }
-                )
+        # Load the original and its children with a current read after all locks;
+        # an earlier snapshot must not supply cancelled/reassigned eligibility.
+        source = read_issuing_doc(frappe, "Sales Invoice", allocation["advance_invoice"], for_update=True)
+        if not is_accepted_advance_sales_invoice(source):
+            fail_declared_vat(frappe, _, "advance_ledger_source", REVIEW)
+        _validate_same_party_and_currency(sales_invoice_doc, source)
+        try:
+            movements = read_component_release(frappe, sales_invoice_doc, allocation, row_name,
+                source=source, account_currency=get_account_currency)
+        except AdvanceLedgerBudgetError as error:
+            fail_declared_vat(frappe, _, "advance_ledger_components", REVIEW, error.code)
+        plans.append(RecordedReleasePlan(source.name, row_name, movements))
+        for movement in movements:
+            # Recorded disabled dimensions must survive the native merger too;
+            # its current active-dimension key would otherwise collapse them.
+            values = dict(account=movement.key.account, against=sales_invoice_doc.customer, _skip_merge=True,
+                **dict(movement.key.dimensions))
+            if movement.key.role == "receivable":
+                values.update(party_type="Customer", party=sales_invoice_doc.customer,
+                    against_voucher_type="Sales Invoice", against_voucher=source.name,
+                    remarks="Advance payment applied from {0}".format(source.name))
             else:
-                values.update(
-                    {
-                        "credit": float(base_amount),
-                        "credit_in_account_currency": float(amount_in_account_currency),
-                        "credit_in_transaction_currency": float(amount),
-                    }
-                )
-            custom_entries.append(
-                sales_invoice_doc.get_gl_dict(
-                    values,
-                    get_account_currency(account),
-                    item=sales_invoice_doc,
-                )
-            )
-
-        base_gross = q2(abs(gross_amount) * conversion_rate)
-        allocation_entries = custom_entries[allocation_start:]
-        base_net_debit = q2(
-            sum(
-                (
-                    q2(entry.get("debit", 0)) - q2(entry.get("credit", 0))
-                    for entry in allocation_entries
-                ),
-                Decimal("0.00"),
-            )
-        )
-        expected_net = -base_gross if reversal else base_gross
-        base_rounding_delta = q2(expected_net - base_net_debit)
-        if base_rounding_delta:
-            if not allocation_entries:
-                frappe.throw(_("Advance deduction could not balance its base-currency entries."))
-            account, cost_center = _round_off_account(
-                sales_invoice_doc.company, allocation["advance_invoice"]
-            )
-            if get_account_currency(account) != company_currency:
-                frappe.throw(_(
-                    "Advance allocation base-currency rounding requires "
-                    "a Round Off Account in the Company Currency."
-                ))
-            # Monetary component conversion can leave a base-only cent. Do not
-            # change recorded VAT, income or transaction-currency allocations.
-            side = "debit" if base_rounding_delta > 0 else "credit"
-            amount = float(abs(base_rounding_delta))
-            custom_entries.append(
-                sales_invoice_doc.get_gl_dict(
-                    {
-                        "account": account,
-                        "against": sales_invoice_doc.customer,
-                        "voucher_detail_no": row_name,
-                        side: amount,
-                        f"{side}_in_account_currency": amount,
-                        f"{side}_in_transaction_currency": 0.0,
-                        "cost_center": cost_center,
-                        "remarks": "Advance allocation currency rounding from {0}".format(
-                            allocation["advance_invoice"]
-                        ),
-                    },
-                    company_currency,
-                    item=sales_invoice_doc,
-                )
-            )
-
-        if party_account_currency == company_currency:
-            credit_in_account_currency = base_gross
-        elif party_account_currency == invoice_currency:
-            credit_in_account_currency = abs(gross_amount)
-        else:
-            frappe.throw(
-                _(
-                    "Customer account currency {0} must match either Company Currency {1} "
-                    "or Sales Invoice Currency {2} for an advance deduction."
-                ).format(party_account_currency, company_currency, invoice_currency)
-            )
-
-        party_side = "debit" if reversal else "credit"
-        custom_entries.append(
-            sales_invoice_doc.get_gl_dict(
-                {
-                    "account": sales_invoice_doc.debit_to,
-                    "party_type": "Customer",
-                    "party": sales_invoice_doc.customer,
-                    "against": ", ".join(sorted(set(debit_accounts))),
-                    party_side: float(base_gross),
-                    f"{party_side}_in_account_currency": float(credit_in_account_currency),
-                    f"{party_side}_in_transaction_currency": float(abs(gross_amount)),
-                    "against_voucher_type": "Sales Invoice",
-                    "against_voucher": allocation["advance_invoice"],
-                    "cost_center": getattr(sales_invoice_doc, "cost_center", None),
-                    "project": getattr(sales_invoice_doc, "project", None),
-                    "remarks": _("Advance payment applied from {0}").format(
-                        allocation["advance_invoice"]
-                    ),
-                },
-                party_account_currency,
-                item=sales_invoice_doc,
-            )
-        )
-
+                # Data attribution separates native merging without causing a
+                # non-party against-voucher outstanding update.
+                values.update(voucher_detail_no=row_name,
+                    remarks="Advance {0} allocation from {1}".format(movement.key.role, source.name))
+            for amount, debit, credit in (
+                (movement.base, "debit", "credit"),
+                (movement.account, "debit_in_account_currency", "credit_in_account_currency"),
+                (movement.transaction, "debit_in_transaction_currency", "credit_in_transaction_currency"),
+            ):
+                values[debit], values[credit] = float(max(amount, 0)), float(max(-amount, 0))
+            entry = sales_invoice_doc.get_gl_dict(values, movement.key.currency, item=sales_invoice_doc)
+            # Native default conversion fills a zero account amount from base.
+            # Exact recorded zero/base-only tails must retain all planned values.
+            entry.update(values)
+            custom_entries.append(entry)
     sales_invoice_doc.set_transaction_currency_and_rate_in_gl_map(custom_entries)
+    sales_invoice_doc.flags.zatca_advance_ledger_plan = tuple(plans)
     gl_entries.extend(custom_entries)
     return gl_entries
 

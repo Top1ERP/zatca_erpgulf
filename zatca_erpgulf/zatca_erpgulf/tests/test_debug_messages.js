@@ -20,6 +20,7 @@ const financial = [
     'The advance allocation exchange rate is missing or invalid. Recalculate both invoices and review their currency settings.',
     'Advance reversal exceeds the remaining allocation of the original final invoice or the credit note total. Review the submitted returns and the reversal amounts.',
     'The advance allocation row could not be matched to its saved source. Recalculate and save the invoice before posting.',
+    'The advance accounting components could not be reconciled with their recorded ledger. Review the original advance, allocations, returns and currency balances before posting.',
     'The advance payment reference does not match the saved advance invoice VAT groups. Review the advance allocation and tax sources.',
     'The QR amounts could not be verified. Review the invoice totals, currency and tax amounts before generating the QR code.',
     'The Company seller details are incomplete. Review the Arabic name and Tax ID before generating the ZATCA QR code.',

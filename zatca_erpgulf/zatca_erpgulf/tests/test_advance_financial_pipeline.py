@@ -44,9 +44,10 @@ def previous():
 
 
 def native_functions(major, runtime, flt, account_currency):
-    namespace = dict(frappe=runtime, qb=runtime.qb, flt=flt, cint=cint, _=str,
+    namespace = dict(frappe=runtime, qb=runtime.qb, flt=flt, cint=cint, _=str, copy=copy,
         get_account_currency=account_currency, get_dimensions=lambda: [],
         get_accounting_dimensions=lambda: [], StockOverReturnError=ValueError,
+        InvalidAccountCurrency=ValueError, validate_party_gle_currency=Mock(),
         erpnext=SimpleNamespace(get_company_currency=lambda company: 'SAR'),
         get_field_precision=lambda *args, **kw: 2, update_accounting_dimensions=Mock(),
         get_round_off_account_and_cost_center=lambda *args: ('ROUND', 'COST', None))
@@ -63,6 +64,12 @@ def native_functions(major, runtime, flt, account_currency):
                 assert hashlib.sha256(source.encode()).hexdigest() == record['methods'][node.name]
                 exec(compile(source, relative + '/' + node.name, 'exec',
                     flags=__future__.annotations.compiler_flag), namespace)
+        for node in tree.body:
+            if isinstance(node, ast.FunctionDef) and node.name in record.get('functions', {}):
+                source = textwrap.dedent(ast.get_source_segment(content.decode(), node))
+                assert hashlib.sha256(source.encode()).hexdigest() == record['functions'][node.name]
+                exec(compile(source, relative + '/' + node.name, 'exec',
+                    flags=__future__.annotations.compiler_flag), namespace)
     return namespace
 
 
@@ -77,12 +84,14 @@ def bind_gl(current, methods):
     """Explicit get_gl_dict metadata boundary, not a GL amount calculator."""
     def gl_dict(values, account_currency=None, item=None):
         values = dict(values)
-        return frappe._dict(dict(company=current.company, voucher_type=current.doctype, voucher_no=current.name,
+        entry = frappe._dict(dict(company=current.company, voucher_type=current.doctype, voucher_no=current.name,
             account_currency=account_currency or 'SAR', debit=0, credit=0, debit_in_account_currency=0,
             credit_in_account_currency=0, debit_in_transaction_currency=0, credit_in_transaction_currency=0,
             posting_date=current.posting_date, party_type=None, party=None, cost_center=None, project=None,
             finance_book=None, due_date=None, voucher_detail_no=None, against_voucher=None,
             against_voucher_type=None, advance_voucher_no=None, remarks=None) | values)
+        methods['set_balance_in_account_currency'](entry, account_currency or 'SAR', current.conversion_rate, 'SAR')
+        return entry
     current.get_gl_dict = gl_dict
     for name in ('get_amount_and_base_amount', 'get_tax_amounts', 'set_transaction_currency_and_rate_in_gl_map'):
         setattr(current, name, MethodType(methods[name], current))
@@ -113,7 +122,31 @@ def environment(monkeypatch, major, flt, *, currency='USD', rate='3.123456', par
             item.enable_deferred_revenue = False
         for tax in current.taxes: tax.cost_center = 'COST'
         documents[name] = current
-    statements = []
+    statements, posted = [], []
+    def record_posted(current, entries):
+        # Explicit GL insertion boundary: append_advance_deduction_gl_entries
+        # itself never posts. Preserve exact prior output, not a reconstruction.
+        for index, row in enumerate(entries):
+            saved = copy.deepcopy(row)
+            saved.update(name=current.name+'-GL-'+str(index), voucher_no=current.name,
+                is_cancelled=0, transaction_currency=current.currency)
+            methods['validate_currency'](saved)
+            # Frappe's MariaDB Currency storage is DECIMAL(21,9). Simulate that
+            # persistence boundary, retaining real sub-cent values while removing
+            # binary float noise such as0.009999999999990905. No q2 repair.
+            for field in ('debit', 'credit', 'debit_in_account_currency', 'credit_in_account_currency',
+                    'debit_in_transaction_currency', 'credit_in_transaction_currency'):
+                saved[field] = Decimal(str(saved.get(field) or 0)).quantize(Decimal('.000000001'), rounding='ROUND_HALF_UP')
+            posted.append(saved)
+    def record_original(current=None):
+        current = current or documents['ADVANCE']
+        if any(row.voucher_no == current.name for row in posted): return
+        original = []
+        for name in ('make_customer_gl_entry', 'make_tax_gl_entries', 'make_item_gl_entries', 'make_precision_loss_gl_entry'):
+            methods[name](current, original)
+        methods['process_debit_credit_difference'](original)
+        current.set_transaction_currency_and_rate_in_gl_map(original)
+        record_posted(current, original)
     records['Sales Invoice', 'ADVANCE'] = advance
     def sql(statement, values, **options):
         statements.append((statement, values))
@@ -123,6 +156,28 @@ def environment(monkeypatch, major, flt, *, currency='USD', rate='3.123456', par
         if 'select name, grand_total, rounded_total' in statement:
             assert options == {'as_dict': True}
             return []  # Explicit empty prior advance-credit fixture.
+        if 'select detail.name, detail.parent' in statement:
+            field, reference, company = values
+            assert field == advances.DETAIL_FIELD
+            return [frappe._dict(name=row.name, parent=current.name,
+                is_return=int(current.get('is_return') or 0), return_against=current.get('return_against'),
+                allocated_total_amount=row.allocated_total_amount,
+                allocated_taxable_amount=row.allocated_taxable_amount, allocated_tax_amount=row.allocated_tax_amount)
+                for current in documents.values() if current.docstatus == 1 and current.company == company
+                for row in current.get(advances.DETAIL_FIELD, []) if row.advance_invoice == reference]
+        if 'select name, net_total, total_taxes_and_charges' in statement:
+            return []  # Explicit empty native credit-note GL fixture.
+        if 'select distinct voucher_no from `tabGL Entry`' in statement:
+            company, account, customer, reference, _ = values
+            return [frappe._dict(voucher_no=name) for name in sorted({row.voucher_no for row in posted
+                if not row.is_cancelled and row.voucher_no != reference and row.account == account
+                and row.party == customer and row.against_voucher == reference})]
+        if 'select entry.* from `tabGL Entry`' in statement:
+            reference = values[2]
+            record_original(documents[reference])
+            return [row for row in posted if not row.is_cancelled and documents[row.voucher_no].docstatus == 1
+                and (row.voucher_no == reference or documents[row.voucher_no].get('return_against') == reference
+                    or any(child.advance_invoice == reference for child in documents[row.voucher_no].get(advances.DETAIL_FIELD, [])))]
         if 'parent_invoice.return_against =' in statement:
             field, advance_name, reference, excluded = values
             assert field == advances.DETAIL_FIELD
@@ -151,7 +206,7 @@ def environment(monkeypatch, major, flt, *, currency='USD', rate='3.123456', par
     runtime.get_list = lambda dt, **kw: [frappe._dict(name='ADVANCE')]
     runtime.get_meta = lambda dt: SimpleNamespace(has_field=lambda field: True, get_field=lambda field: object())
     runtime.get_cached_value = lambda dt, name, field: {'round_off_account': 'ROUND', 'round_off_cost_center': 'COST', 'default_currency': 'SAR'}[field]
-    runtime.get_doc = lambda dt, name: documents[name] if dt == 'Sales Invoice' else records[dt, name]
+    runtime.get_doc = lambda dt, name, **options: documents[name] if dt == 'Sales Invoice' else records[dt, name]
     runtime.log_error = Mock()
     def throwing(message, *args, exc=None, **kw):
         raise exc if isinstance(exc, Exception) else ValueError(message)
@@ -175,7 +230,8 @@ def environment(monkeypatch, major, flt, *, currency='USD', rate='3.123456', par
     for current in documents.values():
         bind_gl(current, methods)
     return SimpleNamespace(doc=doc, advance=advance, records=records, runtime=runtime,
-        documents=documents, methods=methods, currencies=currencies, statements=statements)
+        documents=documents, methods=methods, currencies=currencies, statements=statements,
+        posted=posted, record_posted=record_posted, record_original=record_original)
 
 
 def allocate(c, total):
@@ -208,13 +264,16 @@ def test_native_calculated_enriched_advance_keeps_fiscal_vat_and_balances_base_g
     # of a precision-loss entry; do not assume component methods alone balance.
     c.methods['process_debit_credit_difference'](original)
     assert sum(Decimal(str(entry.debit)) - Decimal(str(entry.credit)) for entry in original).quantize(Decimal('.01')) == 0
-    before = input_snapshot(c.doc)
+    # Posting now adds only a request-local expected-plan flag. Compare the
+    # canonical saved business observation, not transient validation flags.
+    from zatca_erpgulf.zatca_erpgulf.issuing_attempt import _source_observation
+    before = _source_observation(c.doc)
     entries = advances.append_advance_deduction_gl_entries(c.doc, [])
     assert sum(Decimal(str(entry.debit)) - Decimal(str(entry.credit)) for entry in entries).quantize(Decimal('.01')) == 0
     tax = next(entry for entry in entries if entry.account == 'TAX-ACCOUNT-0')
     expected_tax = (Decimal(total) / Decimal('1.15') * Decimal('.15') * Decimal(rate)).quantize(Decimal('.01'), rounding='ROUND_HALF_UP')
     assert Decimal(str(tax.debit)) == expected_tax
-    assert input_snapshot(c.doc) == before
+    assert _source_observation(c.doc) == before
     mapped = c.methods['get_payment_ledger_entries'](entries)
     assert len(mapped) == 1 and mapped[0].against_voucher_no == 'ADVANCE'
     assert Decimal(str(mapped[0].amount_in_account_currency)) == -(
@@ -231,6 +290,7 @@ def test_actual_return_enrichment_reverses_the_same_ledger_currency_and_vat(monk
     c = environment(monkeypatch, major, flt, rate=rate, party_currency=party)
     allocate(c, total)
     released = advances.append_advance_deduction_gl_entries(c.doc, [])
+    c.record_posted(c.doc, released)
     returned, _, _ = calculate(major, flt, currency='USD', conversion_rate=float(rate), returned=True)
     for field in ('customer', 'docstatus', 'is_advance_payment', 'party_account_currency', 'debit_to',
             'cost_center', 'project', 'posting_date', 'posting_time', 'due_date', 'meta'):
@@ -285,7 +345,11 @@ def test_base_rounding_is_not_assigned_to_the_last_vat_entry(monkeypatch, upstre
         previous()['append_advance_deduction_gl_entries'](c.doc, [])
     new = advances.append_advance_deduction_gl_entries(c.doc, [])
     assert next(row for row in new if row.account == 'TAX-ACCOUNT-0').debit == .56
-    assert next(row for row in new if row.account == 'ROUND').credit == .01
+    # The recorded income shares have the same accounting key. Their single
+    # remaining pool releases3.75, rather than converting two0.50 shares to1.88
+    # each and manufacturing a0.01 Round Off credit.
+    assert sum(Decimal(str(row.debit)) for row in new if row.account == 'DEFERRED') == Decimal('3.75')
+    assert not any(row.account == 'ROUND' for row in new)
     assert sum(Decimal(str(row.debit)) - Decimal(str(row.credit)) for row in new).quantize(Decimal('.01')) == 0
     assert not any(row.account == 'ROUND' and row.debit_in_transaction_currency for row in new)
 
@@ -335,24 +399,27 @@ def test_base_rounding_cannot_pick_a_vat_account_or_append_half_a_gl_map(monkeyp
     flt = framework(16, upstream16, monkeypatch, 'Commercial Rounding').flt
     c = environment(monkeypatch, 16, flt)
     allocate(c, 230)
+    c.record_original()
     if fault == 'missing-account':
         c.runtime.get_cached_value = lambda *args: None
     else:
         c.currencies['ROUND'] = 'USD'
     untouched = [frappe._dict(account='EXISTING', debit=1, credit=1)]
     before = copy.deepcopy(untouched)
-    with pytest.raises(ValueError, match='Round Off Account'):
+    from zatca_erpgulf.zatca_erpgulf.template_vat_source import DeclaredVatError
+    with pytest.raises(DeclaredVatError, match='recorded ledger'):
         advances.append_advance_deduction_gl_entries(c.doc, untouched)
     assert untouched == before
 
 
 @pytest.mark.parametrize('major', [15, 16])
 @pytest.mark.parametrize('party', ['SAR', 'USD'])
-def test_repeated_partial_allocations_expose_the_remaining_base_conservation_obligation(monkeypatch, upstream16, major, party):
+def test_repeated_partial_allocations_close_recorded_base_components(monkeypatch, upstream16, major, party):
     flt = framework(major, upstream16, monkeypatch, 'Commercial Rounding').flt
     c = environment(monkeypatch, major, flt, party_currency=party)
     allocate(c, 115)
     first = advances.append_advance_deduction_gl_entries(c.doc, [])
+    c.record_posted(c.doc, first)
     next_doc = copy.copy(c.doc)
     next_doc.name = 'NEXT-FINAL'
     next_doc.flags = frappe._dict()
@@ -366,20 +433,16 @@ def test_repeated_partial_allocations_expose_the_remaining_base_conservation_obl
         c.methods[name](c.advance, original)
     c.methods['process_debit_credit_difference'](original)
     ledger = c.methods['get_payment_ledger_entries'](original + first + second)
-    assert sum(Decimal(str(row.amount)) for row in ledger) == Decimal('-.01')
-    assert sum(Decimal(str(row.amount_in_account_currency)) for row in ledger) == (
-        Decimal('-.01') if party == 'SAR' else Decimal('0'))
+    assert sum(Decimal(str(row.amount)) for row in ledger) == 0
+    assert sum(Decimal(str(row.amount_in_account_currency)) for row in ledger) == 0
     assert advances.get_advance_available_amount(c.advance) == 0
     movements = {account: sum(Decimal(str(row.debit)) - Decimal(str(row.credit))
         for row in original + first + second if row.account == account).quantize(Decimal('.01'))
         for account in ('AR', 'DEFERRED', 'TAX-ACCOUNT-0', 'ROUND')}
-    assert movements == {'AR': Decimal('-.01'), 'DEFERRED': Decimal('-.02'),
-        'TAX-ACCOUNT-0': Decimal('0'), 'ROUND': Decimal('.03')}
+    assert movements == dict.fromkeys(('AR', 'DEFERRED', 'TAX-ACCOUNT-0', 'ROUND'), Decimal('0'))
     assert sum(movements.values()) == 0
-    # Concrete unresolved release finding: transaction allocations consume230,
-    # but two separately rounded115 base credits exceed the original by0.01.
-    # Deferred income also remains0.02 and rounding0.03; fixing AR alone would
-    # not close the recorded component balances. This is not posting acceptance.
+    # Prior literals were AR-.01, deferred-.02 and Round+.03. Actual recorded
+    # components now close individually; this is still not installed posting.
 
 
 

@@ -1,5 +1,10 @@
 # Native advance financial pipeline — 2026-12-14
 
+Followup: [ADVANCE_RECORDED_LEDGER.md](ADVANCE_RECORDED_LEDGER.md) adopts actual
+recorded-component release and closes the repeated-partial residual below in the
+qualified contract. This document's literals/counts describe the preceding
+investigation; they are not current residual assertions or adoption acceptance.
+
 Workstream3 remains active. This development increment joins actual pinned native
 calculation to the application's direct advance enrichment, financial XML/gate,
 GL release and native payment-ledger projection. It does not initialize an ERP

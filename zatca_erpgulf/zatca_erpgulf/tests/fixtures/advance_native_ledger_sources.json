@@ -9,7 +9,10 @@
         "methods": {
           "make_customer_gl_entry": "6689d80502a4257a2ae3f2dcd4fc8bec648fdbc7ca4adb46b94575f8547a214e",
           "make_tax_gl_entries": "d81582d7cfc41670f445c8f24a80020d2fce19640902abdf5a09ebb1628b882b",
-          "make_item_gl_entries": "7786354450d690f6f936487eb841b7ce3110807abd71603603fc6afcb6046ca7"
+          "make_item_gl_entries": "7786354450d690f6f936487eb841b7ce3110807abd71603603fc6afcb6046ca7",
+          "make_pos_gl_entries": "54b844848027c9db172bb616d8454fcc7eb93d2c55eb7782c137109ad4e9bea9",
+          "make_write_off_gl_entry": "83ea85c47065aa3f80d45ab1b9f5d43f995d0769f19d4bfc4129fbd7a3ddef4d",
+          "make_gl_entries": "be6eee49f8818cf383b11e756b858b430747d6cd98d882e53daedb24e3b3576b"
         }
       },
       "controllers/accounts_controller.py": {
@@ -20,6 +23,9 @@
           "get_amount_and_base_amount": "f63d07fd3b5bea9bd146a09c3cf30caf74c44e5a7cdfece371939926aa60b500",
           "get_tax_amounts": "8a5a761df0503c99f87e0b610b6bbca612ba653fa7067a9ee4ada7c54a02584f",
           "set_transaction_currency_and_rate_in_gl_map": "d9b210e7f7e8747e6ffe9ff4417a37e6bb4cddaa1b61a6eb9e06c071ba283b17"
+        },
+        "functions": {
+          "set_balance_in_account_currency": "0b268aaf5f8e415e17f3c0b2f7a58396a058b504e1a4c4da7524b9aa6476362f"
         }
       },
       "accounts/utils.py": {
@@ -42,7 +48,10 @@
           "merge_similar_entries": "06b58edb04978b89ce63351ef710f5e76f05622ef4f661da9ec85781014f26ae",
           "get_merge_properties": "2275d737f34316b9066e6520805330fac4b0f3b39fa2038c03af42fbc4a6b0d8",
           "get_merge_key": "4d89b67826acf7a8a4ce5f80f7800cb7ebf49a16b4956e533df65303711ecae5",
-          "check_if_in_list": "30b6b65a7ddfefaa8fc533e179903ded0ce2ddaf150659d877340b95b21d6764"
+          "check_if_in_list": "30b6b65a7ddfefaa8fc533e179903ded0ce2ddaf150659d877340b95b21d6764",
+          "toggle_debit_credit_if_negative": "177a7ffa4549e9b0eed7c0221e85f0262a8ed35a2bd25a003933f1cdfa5d5e84",
+          "process_gl_map": "b84a518e4021d20e031cd0c903d09d0afc31f48ea03e7a0e76db2d3f6b2b6204",
+          "distribute_gl_based_on_cost_center_allocation": "b600dda6232e5eed59f6f7b01f15daa8ca72487fe8070ccacb004470f680feab"
         }
       },
       "controllers/sales_and_purchase_return.py": {
@@ -56,7 +65,8 @@
         "sha256": "89bfecac58fede000091c38e843360122bb23b6f1cf8ad4f62e3ff56b7b4541d",
         "class": "GLEntry",
         "methods": {
-          "on_update": "615af3f7167c1fb142b5a9a111d3472dee16794a6c72db3d29dfee1fb871b4ac"
+          "on_update": "615af3f7167c1fb142b5a9a111d3472dee16794a6c72db3d29dfee1fb871b4ac",
+          "validate_currency": "030b7839fdb7bd2a5870b175141aff8fe5c3877882b03362c286f3ec49e781ec"
         }
       }
     }
@@ -70,7 +80,10 @@
         "methods": {
           "make_customer_gl_entry": "6689d80502a4257a2ae3f2dcd4fc8bec648fdbc7ca4adb46b94575f8547a214e",
           "make_tax_gl_entries": "aa80c76f8dc32f69240c7e6436e1f25e00da6784e150705df1280e9eae1d6f8f",
-          "make_item_gl_entries": "6afea62355be83ef576ed60ccc518fbb1761f77ed75b57dde1c49d04a3deb519"
+          "make_item_gl_entries": "6afea62355be83ef576ed60ccc518fbb1761f77ed75b57dde1c49d04a3deb519",
+          "make_pos_gl_entries": "5d667357b9a6f9810637b791a86d92df3c45605d0ef57b159c3ab37d85197380",
+          "make_write_off_gl_entry": "83ea85c47065aa3f80d45ab1b9f5d43f995d0769f19d4bfc4129fbd7a3ddef4d",
+          "make_gl_entries": "be6eee49f8818cf383b11e756b858b430747d6cd98d882e53daedb24e3b3576b"
         }
       },
       "controllers/accounts_controller.py": {
@@ -81,6 +94,9 @@
           "get_amount_and_base_amount": "f63d07fd3b5bea9bd146a09c3cf30caf74c44e5a7cdfece371939926aa60b500",
           "get_tax_amounts": "8a5a761df0503c99f87e0b610b6bbca612ba653fa7067a9ee4ada7c54a02584f",
           "set_transaction_currency_and_rate_in_gl_map": "d9b210e7f7e8747e6ffe9ff4417a37e6bb4cddaa1b61a6eb9e06c071ba283b17"
+        },
+        "functions": {
+          "set_balance_in_account_currency": "0b268aaf5f8e415e17f3c0b2f7a58396a058b504e1a4c4da7524b9aa6476362f"
         }
       },
       "accounts/utils.py": {
@@ -103,7 +119,10 @@
           "merge_similar_entries": "06b58edb04978b89ce63351ef710f5e76f05622ef4f661da9ec85781014f26ae",
           "get_merge_properties": "2275d737f34316b9066e6520805330fac4b0f3b39fa2038c03af42fbc4a6b0d8",
           "get_merge_key": "4d89b67826acf7a8a4ce5f80f7800cb7ebf49a16b4956e533df65303711ecae5",
-          "check_if_in_list": "30b6b65a7ddfefaa8fc533e179903ded0ce2ddaf150659d877340b95b21d6764"
+          "check_if_in_list": "30b6b65a7ddfefaa8fc533e179903ded0ce2ddaf150659d877340b95b21d6764",
+          "toggle_debit_credit_if_negative": "177a7ffa4549e9b0eed7c0221e85f0262a8ed35a2bd25a003933f1cdfa5d5e84",
+          "process_gl_map": "b84a518e4021d20e031cd0c903d09d0afc31f48ea03e7a0e76db2d3f6b2b6204",
+          "distribute_gl_based_on_cost_center_allocation": "b600dda6232e5eed59f6f7b01f15daa8ca72487fe8070ccacb004470f680feab"
         }
       },
       "controllers/sales_and_purchase_return.py": {
@@ -117,7 +136,8 @@
         "sha256": "ddf924994ba4b81ed9be7761f697f690759fe8f15eb10c9d4db72f2c0ac14f9d",
         "class": "GLEntry",
         "methods": {
-          "on_update": "441a05ae68ab472e5166777120ab3db76229939dd0e85a1dfb5325da20bdc399"
+          "on_update": "441a05ae68ab472e5166777120ab3db76229939dd0e85a1dfb5325da20bdc399",
+          "validate_currency": "030b7839fdb7bd2a5870b175141aff8fe5c3877882b03362c286f3ec49e781ec"
         }
       }
     }

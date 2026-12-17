@@ -15,7 +15,7 @@ API call is authorized by this transition.
 | Discounts and inclusive prices | Existing native allocation probes and final-net Sales/POS builders preserve supplied distributed nets for Net/Grand Total | Complete native recalculation and runtime guards, quantity/price/line-discount display, mixed groups, full/nominal/cash workflows and charges; no second allowance or second inclusive-tax division |
 | VAT groups, FX and rounding | Shared half-up group arithmetic, per-account reconciliation and recorded accounting-VAT header policies; current matrix exposes unchanged output/source mismatches | Reconcile line nets, category/rate totals, actual document VAT and SAR VAT with native settings/currency/precision. Qualify row-wise rounding, group merge, FX and return signs; retain coherent XML/QR money and show unsupported disagreement |
 | Advance and final invoices | Existing386 references, legacy/direct deduction choices, source access/currency/party checks and aggregate/settlement inspection | Join ordinary advance/final generation to partial/multiple/legacy allocation, returns/cancel/relink/outstanding and current native calculation. Preserve original IDs/UUIDs/timestamps and prove no double VAT/prepayment |
-| Accounting and reporting | Existing source/precision/rounding/advance observation services and pinned15/16 controller excerpts are available | Execute relevant complete native controller stages with explicit framework boundaries and compare GL/VAT-report/outstanding consumers. Installed GL evidence remains workstream5; a manufactured matching header is insufficient |
+| Accounting and reporting | Pinned15/16 calculation, GL monetary/outer-posting/cash/distribution bodies join actual application recorded-component release and private SQL; the diagnosed cumulative base residual closes | Complete full cash/charge/VAT-report/outstanding consumer reconciliation and legacy attribution/source provenance. Installed GL evidence remains workstream5; a balanced synthetic map or isolated principal is insufficient |
 | Runtime adoption and user outcomes | Lifecycle contracts from workstreams1/2, existing aggregate translation/English diagnostics and canonical financial composition | Validate ordinary Sales, Sales is_pos, POS, workers, Debug and Compliance with the same financial gate. A rejection must precede committed issuance/transport, retain current permissions and display one localized outcome |
 
 ## Initial review disposition — 2026-12-13
@@ -102,3 +102,16 @@ See [ADVANCE_BALANCE_SERIALIZATION.md](ADVANCE_BALANCE_SERIALIZATION.md). This
 does not make snapshot-loaded original eligibility current, conserve recorded
 component/base pools, qualify whole cancellation/posting rollback or resolve
 the other requirements above. Workstream3 remains active.
+
+Recorded-component accounting is now adopted by the direct GL facade and native
+posting hook. It reads original/prior posted GL, conserves base/account/transaction
+vectors per dimension, reuses exact postings and reverses the actual original
+allocation. The concrete repeated-partial residual now closes all accounts;
+base VAT cents can move between requests while original/transaction totals stay
+fixed. Actual posted components are checked after native distribution and before
+caller commit. Scope, explicit monetary changes, qualified history/credit/cash
+cases and remaining obligations:
+[ADVANCE_RECORDED_LEDGER.md](ADVANCE_RECORDED_LEDGER.md). This does not close
+issued-original VAT provenance, every fiscal ratio/rounding case, deleted legacy
+dimension metadata, full cash/outstanding/VAT reporting or earlier-operation
+financial admission. No installed/adoption acceptance or next-axis transition.

@@ -30,7 +30,6 @@ Keys & Certificate For Zatca,المفاتيح والشهادة الخاصة بـ
 Consider Cost-Center as branch. ( If checked- Need to add Branch CRN and Address in Cost Center ),اعتبر مركز التكلفة فرعًا. عند التفعيل يجب إضافة الرقم التجاري للفرع وعنوانه في مركز التكلفة.
 Display ZATCA response on the screen ( Untick for silent submission ),عرض استجابة ZATCA على الشاشة (ألغِ التحديد للإرسال الصامت)
 Select submission method for B2C ( B2B always send Live as per ZATCA instruction ),اختر طريقة إرسال فواتير B2C (تُرسل فواتير B2B دائمًا بشكل مباشر وفق تعليمات ZATCA)
-"If Invoice is still in Draft status, submit it and send it to ZATCA automatically through Background submission (Applicable for B2C/POS invoices only)",إذا كانت الفاتورة لا تزال مسودة، فقم بترحيلها ثم إرسالها إلى ZATCA تلقائيًا عبر الإرسال في الخلفية Background (ينطبق على فواتير B2C وPOS فقط)
 ZATCA Compliance Check. Check all options below.,فحص امتثال ZATCA. تحقق من جميع الخيارات أدناه.
 Controls ZATCA validation behavior for this company.,يتحكم في سلوك تحقق ZATCA لهذه الشركة.
 Controls ZATCA buyer-identification validation when saving Customer records.,يتحكم في التحقق من بيانات تعريف المشتري لدى ZATCA عند حفظ سجلات العملاء.
@@ -1212,3 +1211,4 @@ Advance reversal exceeds the remaining allocation of the original final invoice 
 The original final invoice must be submitted and must not be a return.,يجب أن تكون الفاتورة النهائية الأصلية معتمدة وألّا تكون إشعارًا دائنًا.
 The advance allocation row could not be matched to its saved source. Recalculate and save the invoice before posting.,تعذّرت مطابقة صف تسوية الدفعة المقدمة مع مصدره المحفوظ. أعد حساب الفاتورة واحفظها قبل ترحيلها.
 The advance payment reference does not match the saved advance invoice VAT groups. Review the advance allocation and tax sources.,مرجع الدفعة المقدمة لا يطابق مجموعات ضريبة فاتورة الدفعة المحفوظة. راجع تخصيص الدفعة ومصادر الضريبة.
+"The advance accounting components could not be reconciled with their recorded ledger. Review the original advance, allocations, returns and currency balances before posting.",تعذّرت مطابقة مكونات تسوية الدفعة المقدمة مع قيودها المحاسبية المسجلة. راجع أصل الدفعة وتسوياتها ومردوداتها وأرصدة العملات قبل الترحيل.
