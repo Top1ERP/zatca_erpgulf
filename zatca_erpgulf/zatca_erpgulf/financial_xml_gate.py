@@ -1,6 +1,8 @@
 """Bind pure financial admission to one authorized issuance execution scope."""
 
-from .financial_xml_validation import FinancialXMLValidationError, validate_financial_xml
+from .financial_xml_validation import (
+    ADVANCE_REFERENCE_REVIEW, FinancialXMLValidationError, validate_financial_xml,
+)
 from .issuing_attempt import ACTIVE
 from .issuing_reads import read_issuing_doc
 from .template_vat_source import fail_declared_vat
@@ -15,13 +17,22 @@ def require_financial_xml(content, scope):
     scope.require_runtime(scope.runtime)
     scope.confirm_current()
     source = scope.prepared_source
+    def read_advance(name):
+        from .zatca_runtime import is_advance_payment_invoice
+        advance = read_issuing_doc(scope.runtime, 'Sales Invoice', name)
+        if not is_advance_payment_invoice(advance):
+            raise FinancialXMLValidationError(('financial_reference_original_marker',))
+        return advance
     try:
         if source is None or source.get('doctype') not in ('Sales Invoice', 'POS Invoice'):
             raise FinancialXMLValidationError(('financial_source_unbound',))
         validate_financial_xml(content, source, company_currency=scope.company.get('default_currency'),
-            read_template=lambda dt, name: read_issuing_doc(scope.runtime, dt, name))
+            read_template=lambda dt, name: read_issuing_doc(scope.runtime, dt, name),
+            read_advance=read_advance)
     except FinancialXMLValidationError as error:
         message = NOMINAL_REVIEW if 'financial_nominal_valuation_missing' in error.issues else REVIEW
+        if any(issue.startswith('financial_reference') for issue in error.issues):
+            message = ADVANCE_REFERENCE_REVIEW
         fail_declared_vat(scope.runtime, scope.translate, 'financial_xml_reconciliation', message, str(error))
     scope.confirm_current()
 

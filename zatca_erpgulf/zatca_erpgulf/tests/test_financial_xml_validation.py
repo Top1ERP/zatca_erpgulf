@@ -35,7 +35,8 @@ def prepare(monkeypatch, *, scenario='invoice-template-15', family='sales', majo
 
 def validate(content, doc, records):
     return gate.validate_financial_xml(content, doc, company_currency='SAR',
-        read_template=lambda dt, name: records[dt, name])
+        read_template=lambda dt, name: records[dt, name],
+        read_advance=lambda name: records['Sales Invoice', name])
 
 
 @pytest.fixture(scope='session')
@@ -181,9 +182,17 @@ def test_actual_386_reference_builder_keeps_allocations_separate_from_invoice_li
     doc.custom_zatca_advance_deduction_details = [Document(advance_invoice=name,
         allocated_taxable_amount=100 * sign, allocated_tax_amount=15 * sign,
         allocated_total_amount=115 * sign) for name in ('ADV-A', 'ADV-B')]
-    advances = {name: Document(name=name, posting_date='2026-10-01', posting_time='09:05:42',
-        custom_zatca_tax_category='Standard', custom_uuid='40000000-0000-4000-8000-000000000001')
-        for name in ('ADV-A', 'ADV-B')}
+    doc.customer = 'SYNTHETIC-CUSTOMER'
+    advances = {}
+    for name in ('ADV-A', 'ADV-B'):
+        original, _, _ = prepare(monkeypatch)
+        original.name, original.docstatus, original.is_advance_payment = name, 1, 1
+        original.customer = doc.customer
+        original.posting_date, original.posting_time = '2026-10-01', '09:05:42'
+        original.custom_uuid = '40000000-0000-4000-8000-000000000001'
+        advances[name] = records['Sales Invoice', name] = original
+    for module in MODULES:
+        monkeypatch.setattr(module, 'frappe', runtime)
     # Actual reference appender with a declared framework/schema boundary.
     literal = ET.fromstring(etree.tostring(root))
     literal.set('xmlns:cac', NS['cac'])

@@ -1,6 +1,33 @@
-# Implementation status — 2026-12-14
+# Implementation status — 2026-12-17
 
-## Current: workstream3 active — return budgets and GL attribution
+## Current: workstream3 active — declared prepayment groups and cent apportionment
+
+Direct advance references now keep reconciled declared VAT categories/rates/
+reasons, with one zero-money line per allocated group and unique line IDs. A
+0.04 net/0.01 VAT allocation at15% retains15%, replacing the derived25% defect.
+Mixed5/15% advances retain separate groups instead of an averaged10%. Final
+financial admission independently binds the expected groups to the saved advance;
+forged/duplicate/missing/unbound references are held before original/head/transport.
+One translated review preserves canonical English diagnostics. Scope and evidence:
+[ADVANCE_REFERENCE_VAT_GROUPS.md](ADVANCE_REFERENCE_VAT_GROUPS.md).
+
+A shared Decimal largest-remainder kernel now distributes fiscal reference nets
+and income/VAT components without a negative last residual. Partial reversals
+apportion their target across the original components. This changes cent ties
+between components: first source order wins, and the total is preserved. The
+recorded-base0.01 receivable/0.02 deferred-income finding remains open. Issued-
+original financial provenance when mutable zero-rate classifications change,
+legacy adapters, cumulative component budgets and the other financial requirements
+remain workstream3 obligations. No workstream4 transition or live/API operation.
+
+Final checks:2,450 local financial cases,986 canonical private cases (72 added
+for advances),20,770 fixed profile cases,2,176 affected wrapper cases and148
+browser cases passed. Counts overlap. The original financial baseline/review
+files and prior-function oracle are unchanged; detailed logs and scope are in
+the linked reference-groups note.
+
+## Previous increment — return budgets and GL attribution
+
 
 Return reversals now consume the original final/advance pair's remaining budget
 across submitted returns, under sorted advance locks and a current read. Their

@@ -114,6 +114,7 @@ def environment(monkeypatch, major, flt, *, currency='USD', rate='3.123456', par
         for tax in current.taxes: tax.cost_center = 'COST'
         documents[name] = current
     statements = []
+    records['Sales Invoice', 'ADVANCE'] = advance
     def sql(statement, values):
         statements.append((statement, values))
         if statement.startswith('select name from `tabSales Invoice`'):
@@ -431,8 +432,8 @@ def test_outer_native_calculation_keeps_cash_and_fiscal_advance_distinct(
 
 @pytest.mark.parametrize('major', [15, 16])
 @pytest.mark.parametrize('template', [False, True])
-def test_small_advance_reference_exposes_the_unbound_derived_rate(monkeypatch, upstream16, major, template):
-    """An unresolved fiscal-source finding, not approval of the derived25% rate."""
+def test_small_advance_reference_keeps_its_declared_original_rate(monkeypatch, upstream16, major, template):
+    """The saved .04/.01 allocation retains its source15%, never derived25%."""
     flt = framework(major, upstream16, monkeypatch, 'Commercial Rounding').flt
     c = environment(monkeypatch, major, flt, template=template)
     rows = allocate(c, .05)
@@ -447,6 +448,9 @@ def test_small_advance_reference_exposes_the_unbound_derived_rate(monkeypatch, u
     root = etree.fromstring(content)
     reference = next(line for line in root.findall('cac:InvoiceLine', NS)
         if line.find('cac:DocumentReference/cbc:DocumentTypeCode', NS) is not None)
-    assert reference.find('cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:Percent', NS).text == '25.00'
-    # The current gate checks arithmetic but never binds this reference rate to
-    # the original advance's declared15%. This must be corrected before release.
+    assert reference.find('cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:Percent', NS).text == '15.00'
+    reference.find('cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:Percent', NS).text = '25.00'
+    reference.find('cac:Item/cac:ClassifiedTaxCategory/cbc:Percent', NS).text = '25.00'
+    from zatca_erpgulf.zatca_erpgulf.financial_xml_validation import FinancialXMLValidationError
+    with pytest.raises(FinancialXMLValidationError, match='financial_reference_original_groups'):
+        validate(etree.tostring(root), c.doc, c.records)

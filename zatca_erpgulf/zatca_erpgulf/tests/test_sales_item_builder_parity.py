@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from zatca_erpgulf.zatca_erpgulf import create_xml_final_part as core
+from zatca_erpgulf.zatca_erpgulf import create_xml_final_part as core, financial_xml_validation as financial
 from zatca_erpgulf.zatca_erpgulf.tests.test_nonproduction_isolation import Document, fail
 
 
@@ -43,6 +43,20 @@ def source(monkeypatch):
     monkeypatch.setattr(core, "frappe", runtime)
     monkeypatch.setattr(core, "_", lambda message: message)
     monkeypatch.setattr(core, "supports_advance_deduction_schema", lambda doc: True)
+    # These historical regular-line probes intentionally have no billing-party
+    # context. Supply that context only at the reference resolver boundary;
+    # preserve the old line-input shape, bytes and read-order oracle. Actual
+    # context enforcement is exercised by advance_reference_groups/canonical
+    # tests with real saved-source shapes, not by this wrapper comparison.
+    resolve_groups = financial.advance_reference_groups
+    def reference_context(doc, advance, allocation, *, read_template):
+        def value(field, default=None):
+            if field == "company": return "SYNTHETIC-COMPANY"
+            if field == "customer": return "SYNTHETIC-CUSTOMER"
+            return doc.get(field, default)
+        return resolve_groups(SimpleNamespace(get=value), advance, allocation, read_template=read_template)
+    monkeypatch.setattr(financial, "advance_reference_groups", reference_context)
+
     # The module is frozen test data, compiled with the same explicit synthetic
     # dependencies as the current builders. No import, Git or subprocess here.
     content = REFERENCE.read_bytes()
@@ -78,6 +92,19 @@ def invoice(source, *, currency="SAR", erp_major=15, quantity=3, category="Stand
         custom_zatca_tax_category=category, items=items, is_return=int(quantity < 0),
         taxes=[Document(name="TAX", rate=rate, account_head="VAT", item_wise_tax_detail=json.dumps({"ITEM": [rate, 99]}))],
         custom_zatca_advance_deduction_details=rows, save=Mock(), db_set=Mock())
+    source.advance.company, source.advance.customer = "SYNTHETIC-COMPANY", "SYNTHETIC-CUSTOMER"
+    source.advance.currency, source.advance.company_currency = currency, "SAR"
+    source.advance.docstatus, source.advance.is_return = 1, 0
+    source.advance.net_total, source.advance.total_taxes_and_charges = 20, 3
+    source.advance.base_total_taxes_and_charges = 3 if currency == "SAR" else 11.25
+    source.advance.items = [source.document("advance-item", name="ADV-ITEM", idx=1, item_code="ADV-ITEM",
+        qty=1, net_amount=20, base_net_amount=20 if currency == "SAR" else 75,
+        item_tax_rate='{"ADV-VAT":15}', item_tax_template=None)]
+    source.advance.taxes = [source.document("advance-tax", name="ADV-TAX", account_head="ADV-VAT", rate=15,
+        charge_type="On Net Total", tax_amount=3, tax_amount_after_discount_amount=3,
+        base_tax_amount=3 if currency == "SAR" else 11.25,
+        base_tax_amount_after_discount_amount=3 if currency == "SAR" else 11.25,
+        item_wise_tax_detail='{"ADV-ITEM":[15,3]}')]
     if company_field:
         doc.company_currency = "SAR"
     if erp_major == 16:

@@ -1,5 +1,9 @@
 # Advance reversal budgets and GL attribution — 2026-12-14
 
+Followup: [ADVANCE_REFERENCE_VAT_GROUPS.md](ADVANCE_REFERENCE_VAT_GROUPS.md) fixes
+the derived-rate finding below and unifies cent apportionment. The investigation
+and counts in this document describe806f810; other stated obligations stay open.
+
 Workstream 3 remains active. This increment corrects return authorization against
 a financial allocation and preserves advance attribution through native GL merging.
 It does not resolve the recorded-base conservation finding in

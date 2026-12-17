@@ -7,6 +7,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import frappe
 from frappe import _
 
+from zatca_erpgulf.ksa_compliance.money_apportionment import apportion_money
 from zatca_erpgulf.zatca_erpgulf.advance_lifecycle import (
     ACCEPTED_ZATCA_ADVANCE_STATUSES,
     is_accepted_advance_sales_invoice,
@@ -411,16 +412,7 @@ def _allocate_proportionally(total: Decimal, components: list[Decimal]) -> list[
     if total <= 0 or source_total <= 0:
         return [Decimal("0.00") for _ in components]
 
-    allocated: list[Decimal] = []
-    running = Decimal("0.00")
-    for index, component in enumerate(components):
-        if index == len(components) - 1:
-            value = q2(total - running)
-        else:
-            value = q2(total * component / source_total)
-            running += value
-        allocated.append(value)
-    return allocated
+    return apportion_money(total, components)
 
 
 def _source_income_breakdown(advance, allocated_taxable: Decimal) -> list[dict]:
@@ -756,14 +748,16 @@ def _validate_return_advance_reversals(doc, rows, *, current: bool = False) -> l
             "allocated_taxable_amount": -q2(source_taxable * ratio),
             "allocated_tax_amount": -q2(source_tax * ratio),
         })
-        active_rows[-1]["income_breakdown"] = [
-            {**item, "allocated_amount": -q2(item["allocated_amount"] * ratio)}
-            for item in _source_income_breakdown(active_rows[-1]["advance"], source_taxable)
-        ]
-        active_rows[-1]["tax_breakdown"] = [
-            {**item, "allocated_amount": -q2(item["allocated_amount"] * ratio)}
-            for item in _source_tax_breakdown(active_rows[-1]["advance"], source_tax)
-        ]
+        for field, original, target in (
+            ("income_breakdown", _source_income_breakdown(active_rows[-1]["advance"], source_taxable),
+             abs(active_rows[-1]["allocated_taxable_amount"])),
+            ("tax_breakdown", _source_tax_breakdown(active_rows[-1]["advance"], source_tax),
+             abs(active_rows[-1]["allocated_tax_amount"])),
+        ):
+            amounts = _allocate_proportionally(target, [item["allocated_amount"] for item in original])
+            active_rows[-1][field] = [
+                {**item, "allocated_amount": -value} for item, value in zip(original, amounts)
+            ]
 
     total = q2(sum((abs(row["allocated_total_amount"]) for row in active_rows), Decimal("0.00")))
     if total > abs(q2(getattr(doc, "grand_total", 0))):

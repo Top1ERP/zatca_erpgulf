@@ -6,6 +6,7 @@ This is financial admission, not XSD/SDK, signature or authority acceptance.
 """
 
 from collections import defaultdict
+from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, localcontext
 from types import SimpleNamespace
 
@@ -14,12 +15,17 @@ from zatca_erpgulf.ksa_compliance.declared_vat_scope import VatScopeError, recon
 from zatca_erpgulf.ksa_compliance.item_vat_selection import VatSelectionError, select_declared_vat
 from zatca_erpgulf.ksa_compliance.native_rounding import RoundingSourceError, rounding_disabled
 from zatca_erpgulf.ksa_compliance.vat_math import vat_from_group
+from zatca_erpgulf.ksa_compliance.money_apportionment import apportion_money
 from .artifact_evidence import ArtifactEvidenceError, NS, parse_diagnostic_xml
 
 
 ZERO = Decimal('0.00')
 CATEGORIES = {'Standard': 'S', 'Zero Rated': 'Z', 'Exempted': 'E',
     'Services outside scope of tax / Not subject to VAT': 'O'}
+ADVANCE_REFERENCE_REVIEW = (
+    'The advance payment reference does not match the saved advance invoice VAT groups. '
+    'Review the advance allocation and tax sources.'
+)
 
 
 class FinancialXMLValidationError(ValueError):
@@ -178,7 +184,60 @@ def _source_lines(doc, read_template, issues):
     return rows
 
 
-def validate_financial_xml(content, doc, *, company_currency, read_template):
+@dataclass(frozen=True)
+class AdvanceReferenceGroup:
+    code: str
+    rate: Decimal
+    reason: str | None
+    net: Decimal
+    tax: Decimal
+
+
+def advance_reference_groups(doc, advance, allocation, *, read_template):
+    """Use declared original groups, never rounded allocation tax/net as a rate.
+
+    Split the saved allocation net by original group nets using largest
+    remainders. VAT must then agree with both declared rates and the saved
+    allocation tax. Disagreement requires review, not a new rate or amount.
+    The framework caller checks the advance marker and owns saved-source reads.
+    """
+    with localcontext() as context:
+        context.prec = 160
+        if (advance.get('name') != allocation.get('advance_invoice')
+                or number(advance.get('docstatus')) != 1 or flag(advance.get('is_return'))
+                or any(not doc.get(field) or advance.get(field) != doc.get(field)
+                       for field in ('company', 'customer', 'currency'))
+                or advance.get('company_currency') not in (None, '', 'SAR')):
+            raise FinancialXMLValidationError(('financial_reference_original',))
+        issues = []
+        sources = _source_lines(advance, read_template, issues)
+        groups = {}
+        for source in sources:
+            if source.rate != q2(source.rate):
+                issues.append('financial_reference_rate_scale')
+            key = source.code, source.rate, source.reason
+            groups[key] = groups.get(key, ZERO) + source.net
+        source_net = sum(groups.values(), ZERO)
+        source_tax = sum((vat_from_group(net, key[1]) for key, net in groups.items()), ZERO)
+        if (source_net <= 0 or source_net != q2(advance.get('net_total'))
+                or source_tax != q2(advance.get('total_taxes_and_charges'))):
+            issues.append('financial_reference_original_totals')
+        net, tax, gross = (abs(q2(allocation.get(field))) for field in
+            ('allocated_taxable_amount', 'allocated_tax_amount', 'allocated_total_amount'))
+        if net > source_net or tax > source_tax or net + tax != gross:
+            issues.append('financial_reference_allocation_totals')
+        if issues:
+            raise FinancialXMLValidationError(issues)
+        keys = list(groups)
+        nets = apportion_money(net, [groups[key] for key in keys])
+        result = tuple(AdvanceReferenceGroup(*key, amount, vat_from_group(amount, key[1]))
+            for key, amount in zip(keys, nets) if amount or net == 0)
+        if sum((group.tax for group in result), ZERO) != tax:
+            raise FinancialXMLValidationError(('financial_reference_allocation_vat',))
+        return result
+
+
+def validate_financial_xml(content, doc, *, company_currency, read_template, read_advance=None):
     """Validate complete source/line/group/document money, preserving exact bytes.
 
     Nominal documents use their saved fiscal valuation and ordinary totals;
@@ -189,12 +248,12 @@ def validate_financial_xml(content, doc, *, company_currency, read_template):
     with localcontext() as context:
         context.prec = 160
         try:
-            return _validate(content, doc, company_currency, read_template)
+            return _validate(content, doc, company_currency, read_template, read_advance)
         except (AccountTaxRateError, RoundingSourceError, InvalidOperation) as error:
             raise FinancialXMLValidationError(('financial_source_context:' + type(error).__name__,)) from None
 
 
-def _validate(content, doc, company_currency, read_template):
+def _validate(content, doc, company_currency, read_template, read_advance):
     try:
         root = parse_diagnostic_xml(content)
     except ArtifactEvidenceError as error:
@@ -328,33 +387,46 @@ def _validate(content, doc, company_currency, read_template):
     match('financial_payable_equation', amounts['PayableAmount'], amounts['TaxInclusiveAmount'] - prepaid + rounding)
     if prepaid > amounts['TaxInclusiveAmount'] or min(amounts['TaxExclusiveAmount'], amounts['TaxInclusiveAmount'], amounts['PayableAmount']) < 0:
         issues.append('financial_negative_or_excess_prepaid')
-    reference_ids, referenced_prepaid = set(), ZERO
+    reference_ids, referenced_prepaid, observed_groups = set(), ZERO, {}
     for reference in references:
         match('financial_reference_quantity', number(text(reference, 'cbc:InvoicedQuantity')), ZERO)
         for path in ('cbc:LineExtensionAmount', 'cac:TaxTotal/cbc:TaxAmount', 'cac:TaxTotal/cbc:RoundingAmount'):
             match('financial_reference_zero', money(reference, path, currency), ZERO)
         match('financial_reference_price', money(reference, 'cac:Price/cbc:PriceAmount', currency, price=True), ZERO)
         reference_id = text(reference, 'cac:DocumentReference/cbc:ID')
-        if reference_id in reference_ids:
-            issues.append('financial_duplicate_reference')
         reference_ids.add(reference_id)
-        allocated_net, allocated_vat = ZERO, ZERO
-        for subtotal in reference.findall('cac:TaxTotal/cac:TaxSubtotal', NS):
-            base, value = money(subtotal, 'cbc:TaxableAmount', currency), money(subtotal, 'cbc:TaxAmount', currency)
-            code, rate = category(subtotal, 'cac:TaxCategory')
-            if code == 'S' and rate <= 0 or code != 'S' and (code not in ('Z', 'E', 'O') or rate != 0):
-                issues.append('financial_reference_category')
-            match('financial_reference_group_vat', value, vat_from_group(base, rate))
-            allocated_net += base
-            allocated_vat += value
-        referenced_prepaid += allocated_net + allocated_vat
-        if reference_id in allocations:
-            row = allocations[reference_id]
-            match('financial_reference_allocated_net', allocated_net, abs(q2(row.get('allocated_taxable_amount'))))
-            match('financial_reference_allocated_vat', allocated_vat, abs(q2(row.get('allocated_tax_amount'))))
+        subtotal = one(reference, 'cac:TaxTotal/cac:TaxSubtotal')
+        base, value = money(subtotal, 'cbc:TaxableAmount', currency), money(subtotal, 'cbc:TaxAmount', currency)
+        code, rate = category(subtotal, 'cac:TaxCategory')
+        reason_node = one(subtotal, 'cac:TaxCategory/cbc:TaxExemptionReasonCode', optional=True)
+        reason = None if reason_node is None else (reason_node.text or '').strip()
+        if code == 'S' and rate <= 0 or code != 'S' and (code not in ('Z', 'E', 'O') or rate != 0):
+            issues.append('financial_reference_category')
+        match('financial_reference_group_vat', value, vat_from_group(base, rate))
+        if category(reference, 'cac:Item/cac:ClassifiedTaxCategory') != (code, rate):
+            issues.append('financial_reference_item_category')
+        for node in (subtotal, reference.find('cac:Item', NS)):
+            path = ('cac:TaxCategory' if node is subtotal else 'cac:ClassifiedTaxCategory') + '/cac:TaxScheme/cbc:ID'
+            if text(node, path) != 'VAT':
+                issues.append('financial_reference_tax_scheme')
+        key = reference_id, code, rate, reason
+        if key in observed_groups:
+            issues.append('financial_duplicate_reference_group')
+        observed_groups[key] = (base, value)
+        referenced_prepaid += base + value
     if allocations or references:
         if set(allocations) != reference_ids:
             issues.append('financial_reference_source')
+        if read_advance is None:
+            issues.append('financial_reference_original_unbound')
+        else:
+            expected_groups = {}
+            for reference_id, row in allocations.items():
+                advance = read_advance(reference_id)
+                for group in advance_reference_groups(doc, advance, row, read_template=read_template):
+                    expected_groups[reference_id, group.code, group.rate, group.reason] = (group.net, group.tax)
+            if observed_groups != expected_groups:
+                issues.append('financial_reference_original_groups')
         match('financial_reference_prepaid', referenced_prepaid, prepaid)
     if issues:
         raise FinancialXMLValidationError(issues)

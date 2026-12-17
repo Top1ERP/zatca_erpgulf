@@ -84,3 +84,11 @@ not yet recorded-base conservation. A new small-value reference case exposes a
 classifications before completing the cumulative component allocator. Evidence,
 boundaries and required followup:
 [ADVANCE_REVERSAL_BUDGET.md](ADVANCE_REVERSAL_BUDGET.md).
+
+The derived-reference-rate finding is now corrected: original reconciled groups
+are shared by generation and final admission; mixed groups have distinct zero
+lines, and saved allocation amounts are preserved. Shared cent apportionment also
+removes negative last components and independently rounded reversal overspend.
+See [ADVANCE_REFERENCE_VAT_GROUPS.md](ADVANCE_REFERENCE_VAT_GROUPS.md). Complete
+issued-original financial provenance, cumulative transaction/base component
+budgets and legacy reference adaptation are still required; no scope is retired.
