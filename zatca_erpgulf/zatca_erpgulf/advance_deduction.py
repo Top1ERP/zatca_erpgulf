@@ -8,6 +8,7 @@ import frappe
 from frappe import _
 
 from zatca_erpgulf.ksa_compliance.money_apportionment import apportion_money
+from .advance_balance_reads import locked_submitted_advance_credit_notes
 from zatca_erpgulf.zatca_erpgulf.advance_lifecycle import (
     ACCEPTED_ZATCA_ADVANCE_STATUSES,
     is_accepted_advance_sales_invoice,
@@ -188,7 +189,11 @@ def _advance_total_amount(advance) -> Decimal:
     return q2(getattr(advance, "grand_total", 0))
 
 
-def _submitted_credit_note_total(advance_invoice: str) -> Decimal:
+def _submitted_credit_note_total(advance_invoice: str, *, current: bool = False) -> Decimal:
+    if current:
+        # Share the credit-note current read with its own submit validator.
+        rows = locked_submitted_advance_credit_notes(frappe, advance_invoice)
+        return q2(sum((abs(q2(_row_value(row, "grand_total", 0))) for row in rows), Decimal("0.00")))
     rows = read_issuing_all(frappe,
         "Sales Invoice",
         filters={
@@ -205,13 +210,43 @@ def _submitted_final_allocation_total(
     advance_invoice: str,
     *,
     exclude_sales_invoice: str | None = None,
+    current: bool = False,
 ) -> Decimal:
+    """Read net submitted allocations, under the advance lock at submission.
+
+    A plain aggregate SELECT retains the draft snapshot behavior. The submit
+    read locks the actual ordered rows: acquiring the advance lock alone does
+    not refresh an existing REPEATABLE READ snapshot. Never end the transaction.
+    """
     if not supports_advance_deduction_schema():
         return Decimal("0.00")
 
     exclude_sql = ""
     if exclude_sales_invoice:
         exclude_sql = " and parent_invoice.name != %s"
+
+    if current:
+        rows = frappe.db.sql(
+            f"""
+            select detail.allocated_total_amount, parent_invoice.is_return
+              from `tab{DETAIL_DOCTYPE}` detail
+              inner join `tabSales Invoice` parent_invoice
+                      on parent_invoice.name = detail.parent
+                     and detail.parenttype = 'Sales Invoice'
+                     and detail.parentfield = %s
+             where detail.advance_invoice = %s
+               and parent_invoice.docstatus = 1
+               {exclude_sql}
+             order by parent_invoice.name, detail.idx
+             for update
+            """,
+            [DETAIL_FIELD, advance_invoice]
+            + ([exclude_sales_invoice] if exclude_sales_invoice else []),
+        )
+        return q2(sum((
+            -abs(Decimal(str(amount or 0))) if is_return == 1 else Decimal(str(amount or 0))
+            for amount, is_return in rows
+        ), Decimal("0.00")))
 
     result = frappe.db.sql(
         f"""
@@ -271,16 +306,18 @@ def get_advance_available_amount(
     advance,
     *,
     exclude_sales_invoice: str | None = None,
+    current: bool = False,
 ) -> Decimal:
     if not supports_advance_deduction_schema():
         return Decimal("0.00")
 
     available = (
         _advance_total_amount(advance)
-        - _submitted_credit_note_total(advance.name)
+        - _submitted_credit_note_total(advance.name, current=current)
         - _submitted_final_allocation_total(
             advance.name,
             exclude_sales_invoice=exclude_sales_invoice,
+            current=current,
         )
     )
     return max(q2(available), Decimal("0.00"))
@@ -524,6 +561,7 @@ def _validate_and_enrich_row(
     row,
     *,
     lock: bool,
+    current: bool = False,
 ) -> dict:
     advance_invoice = str(_row_value(row, "advance_invoice", "") or "").strip()
     if not advance_invoice:
@@ -565,8 +603,9 @@ def _validate_and_enrich_row(
     available = get_advance_available_amount(
         advance,
         exclude_sales_invoice=getattr(sales_invoice_doc, "name", None),
+        current=lock or current,
     )
-    if requested_total > available + AMOUNT_TOLERANCE:
+    if requested_total > available:
         frappe.throw(
             _(
                 "Row {0}: Applied amount {1} exceeds the available balance {2} "
@@ -834,7 +873,7 @@ def _validate_sales_invoice_advance_deductions(doc, *, lock: bool) -> list[dict]
             )
         if reference:
             seen.add(reference)
-        active_rows.append(_validate_and_enrich_row(doc, row, lock=False))
+        active_rows.append(_validate_and_enrich_row(doc, row, lock=False, current=lock))
 
     total_taxable = q2(sum((row["allocated_taxable_amount"] for row in active_rows), Decimal("0.00")))
     total_tax = q2(sum((row["allocated_tax_amount"] for row in active_rows), Decimal("0.00")))

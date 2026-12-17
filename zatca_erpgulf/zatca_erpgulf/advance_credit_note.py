@@ -2,20 +2,20 @@
 
 import frappe
 from frappe import _
-from frappe.utils import flt
+from decimal import Decimal, ROUND_HALF_UP
 
 from zatca_erpgulf.zatca_erpgulf.advance_lifecycle import (
     get_advance_sales_invoice_from_return,
 )
 from zatca_erpgulf.zatca_erpgulf.zatca_runtime import supports_advance_deduction_schema
+from .advance_balance_reads import locked_submitted_advance_credit_notes
 
 
 SALES_INVOICE_DOCTYPE = "Sales Invoice"
-AMOUNT_TOLERANCE = 0.01
 
 
 def _get_money(value):
-    return flt(value or 0)
+    return Decimal(str(value or 0)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def _get_invoice_total(doc_or_row):
@@ -31,7 +31,14 @@ def _get_invoice_total(doc_or_row):
     return abs(value)
 
 
-def _get_submitted_credit_notes(reference, exclude_name=None):
+def _get_submitted_credit_notes(reference, exclude_name=None, *, current=False):
+    """Keep draft discovery; submit readers see rows committed after a snapshot.
+
+    The caller must acquire the common original-advance lock first. Locking
+    reads do not commit, roll back or discard the caller's earlier snapshot.
+    """
+    if current:
+        return locked_submitted_advance_credit_notes(frappe, reference, exclude_name)
     rows = frappe.get_all(
         SALES_INVOICE_DOCTYPE,
         filters={
@@ -108,14 +115,6 @@ def validate_advance_credit_note_against_original(doc, event=None):
     if current_total <= 0:
         frappe.throw(_("Advance credit note total amount must be greater than zero."))
 
-    previous_total = sum(
-        _get_invoice_total(row)
-        for row in _get_submitted_credit_notes(
-            advance_invoice.name,
-            exclude_name=getattr(doc, "name", None),
-        )
-    )
-
     # A credit note may reverse only the portion that has not already been
     # consumed by submitted final invoices. This uses the direct-allocation
     # child table and is deliberately independent of Payment Entry.
@@ -124,18 +123,28 @@ def validate_advance_credit_note_against_original(doc, event=None):
         _submitted_final_allocation_total,
     )
 
-    if (
-        supports_advance_deduction_schema(doc)
-        and int(getattr(doc, "docstatus", 0) or 0) == 1
-    ):
+    current = supports_advance_deduction_schema(doc) and (
+        event == "before_submit" or int(getattr(doc, "docstatus", 0) or 0) == 1
+    )
+    if current:
         _lock_advance_invoice(advance_invoice.name)
 
-    allocated_total = float(
-        _submitted_final_allocation_total(advance_invoice.name)
+    # Both consumers must read only after the common lock. Reading credit notes
+    # before it, or reading allocations from an older snapshot, permits overspend.
+    previous_total = sum((
+        _get_invoice_total(row)
+        for row in _get_submitted_credit_notes(
+            advance_invoice.name,
+            exclude_name=getattr(doc, "name", None),
+            current=current,
+        )
+    ), Decimal("0.00"))
+    allocated_total = _get_money(
+        _submitted_final_allocation_total(advance_invoice.name, current=current)
     )
 
     total_after_current = previous_total + allocated_total + current_total
-    if total_after_current > original_total + AMOUNT_TOLERANCE:
+    if total_after_current > original_total:
         remaining = max(original_total - previous_total - allocated_total, 0)
         frappe.throw(
             _(

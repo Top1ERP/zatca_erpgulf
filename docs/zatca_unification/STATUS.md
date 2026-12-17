@@ -1,6 +1,24 @@
 # Implementation status — 2026-12-17
 
-## Current: workstream3 active — declared prepayment groups and cent apportionment
+## Current: workstream3 active — serialized advance balances
+
+Positive allocations and advance credit notes now read committed consumption
+under the same original-advance lock, even with an older REPEATABLE READ
+snapshot. All advance locks precede positive-row balance reads. Draft inspection
+keeps its existing snapshot; no transaction is ended by a helper. Exact Decimal
+credit-note budgets and removal of the prior one-cent allowance reject actual
+overspend. Valid amounts/XML/QR/GL are unchanged by this increment. Evidence and
+the distinct remaining eligibility/component obligations:
+[ADVANCE_BALANCE_SERIALIZATION.md](ADVANCE_BALANCE_SERIALIZATION.md).
+
+Final checks:222 local native/validation cases,43 private balance/reversal SQL
+cases,986 canonical private cases and20,770 fixed profile cases passed. The
+private matrix includes all allocation/credit first/next combinations in both
+isolation levels and observes real lock waits. Workstream3 stays active; recorded
+component/base conservation and issued-original provenance are not yet closed.
+No live source/site, installed rehearsal or authority endpoint was used.
+
+## Previous increment — declared prepayment groups and cent apportionment
 
 Direct advance references now keep reconciled declared VAT categories/rates/
 reasons, with one zero-money line per allocated group and unique line IDs. A

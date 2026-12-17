@@ -115,11 +115,14 @@ def environment(monkeypatch, major, flt, *, currency='USD', rate='3.123456', par
         documents[name] = current
     statements = []
     records['Sales Invoice', 'ADVANCE'] = advance
-    def sql(statement, values):
+    def sql(statement, values, **options):
         statements.append((statement, values))
         if statement.startswith('select name from `tabSales Invoice`'):
             assert values in documents
             return [(values,)]
+        if 'select name, grand_total, rounded_total' in statement:
+            assert options == {'as_dict': True}
+            return []  # Explicit empty prior advance-credit fixture.
         if 'parent_invoice.return_against =' in statement:
             field, advance_name, reference, excluded = values
             assert field == advances.DETAIL_FIELD
@@ -128,6 +131,13 @@ def environment(monkeypatch, major, flt, *, currency='USD', rate='3.123456', par
                 and current.get('return_against') == reference
                 for row in current.custom_zatca_advance_deduction_details
                 if row.advance_invoice == advance_name]
+        if 'select detail.allocated_total_amount, parent_invoice.is_return' in statement:
+            excluded = values[2] if len(values) > 2 else None
+            return [(row.allocated_total_amount, int(current.get('is_return') or 0))
+                for current in documents.values()
+                if current.docstatus == 1 and current.name != excluded
+                for row in current.custom_zatca_advance_deduction_details
+                if row.advance_invoice == values[1]]
         assert 'coalesce(sum(' in statement and 'ZATCA Sales Invoice Advance Deduction' in statement
         excluded = values[2] if len(values) > 2 else None
         total = sum(row.allocated_total_amount for current in documents.values()

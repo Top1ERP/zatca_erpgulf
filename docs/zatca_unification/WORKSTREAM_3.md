@@ -92,3 +92,13 @@ removes negative last components and independently rounded reversal overspend.
 See [ADVANCE_REFERENCE_VAT_GROUPS.md](ADVANCE_REFERENCE_VAT_GROUPS.md). Complete
 issued-original financial provenance, cumulative transaction/base component
 budgets and legacy reference adaptation are still required; no scope is retired.
+
+The positive-allocation and advance-credit consumption readers now share the
+original-advance lock and read current submitted balances after that lock, so
+an older REPEATABLE READ snapshot cannot hide a recently committed consumption.
+Both reject one-cent overspend; credit-note arithmetic stays Decimal. All four
+operation pairings execute against real private SQL with observed engine waits.
+See [ADVANCE_BALANCE_SERIALIZATION.md](ADVANCE_BALANCE_SERIALIZATION.md). This
+does not make snapshot-loaded original eligibility current, conserve recorded
+component/base pools, qualify whole cancellation/posting rollback or resolve
+the other requirements above. Workstream3 remains active.
