@@ -1,6 +1,33 @@
 # Implementation status — 2026-12-19
 
-## Current diagnostic — native receivable consumers; workstream3 stays active
+## Current engineering — collected-cash kernel and native receipts
+
+Native PaymentEntry monetary builders now join the existing GL balancing,
+Payment Ledger and outstanding SQL qualifications. The12 ordinary-account cases
+confirm that native receipt allocation remains separate from fiscal prepayment;
+native balancing owns a0.01SAR receipt Round Off in the partial USD case.
+
+A pure collected-cash budget now preserves actual recorded currencies/dimensions,
+caps transfer at remaining collection, closes the last base cent and reverses
+partially funded fiscal returns proportionally. Its apportionment primitive is
+shared with the adopted fiscal component planner without changing that output.
+Another24 private cases join the kernel to recorded POS cash and test-local
+paired receivable legs, preserving the original fiscal against-voucher. The
+current posting guard still rejects those unbound extra legs; that rejection is
+asserted, not bypassed. Runtime attribution/pair verification and final settlement
+rounding remain required before adopting the new cash policy. Contract, numbers,
+remaining engineering and evidence:
+[ADVANCE_COLLECTED_CASH_PLAN.md](ADVANCE_COLLECTED_CASH_PLAN.md).
+
+Checks:320 local cases across five suites passed, then67 kernel cases passed
+after two additional fiscal/cash reversal consistency cases and their guard.
+The124 private cases include36 receipt/paired-leg additions,24 prior discrepancy
+characterizations and64 existing component/posting qualifications. Counts overlap
+and do not approve a new posting policy. Manifest:298 local/145 private/fixed81.
+Workstream3 remains active. No installed/fictional Company rehearsal, live change,
+authority request, deployment or transition to workstream4.
+
+## Previous diagnostic — native receivable consumers
 
 New24-case native SQL/Payment Ledger qualification confirms the distinct
 per-voucher outstanding results when a direct advance is actually paid in POS.

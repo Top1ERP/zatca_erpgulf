@@ -13,6 +13,10 @@ from unittest.mock import Mock
 import pytest
 
 from zatca_erpgulf.zatca_erpgulf import advance_deduction as advances
+from zatca_erpgulf.ksa_compliance.advance_ledger_budget import (
+    AdvanceLedgerBudgetError, ComponentKey, LedgerMovement, plan_collected_cash_transfer,
+)
+from zatca_erpgulf.zatca_erpgulf import advance_ledger_release as release
 from zatca_erpgulf.zatca_erpgulf.tests.test_advance_financial_pipeline import ROOTS, allocate
 from zatca_erpgulf.zatca_erpgulf.tests.test_advance_ledger_release_mariadb import (
     pytestmark, isolated_server, connections, ledger_connection, setup_case, store_doc, store_gl, GL, MONEY,
@@ -122,3 +126,72 @@ def test_characterize_current_and_candidate_per_voucher_balances(
         assert candidate['FINAL'] == (D('-.01') if currency == 'USD' and party == 'SAR' else D(0))
     c.doc.save.assert_not_called()
     c.advance.save.assert_not_called()
+
+
+def transfer_pair(c, movements):
+    """Test-local adapter only; posting/admission integration remains required."""
+    rows = []
+    for credit in movements:
+        for against, movement in ((c.advance.name, credit.negate()), (c.doc.name, credit)):
+            values = dict(account=movement.key.account, party_type='Customer', party=c.doc.customer,
+                against_voucher_type='Sales Invoice', against_voucher=against,
+                voucher_detail_no='TEST-CASH-TRANSFER', **dict(movement.key.dimensions))
+            for value, debit, credit_field in ((movement.base, 'debit', 'credit'),
+                    (movement.account, 'debit_in_account_currency', 'credit_in_account_currency'),
+                    (movement.transaction, 'debit_in_transaction_currency', 'credit_in_transaction_currency')):
+                values[debit], values[credit_field] = float(max(value, 0)), float(max(-value, 0))
+            row = c.doc.get_gl_dict(values, movement.key.currency, item=c.doc)
+            row.update(values)
+            rows.append(row)
+    c.doc.set_transaction_currency_and_rate_in_gl_map(rows)
+    return rows
+
+
+@pytest.mark.parametrize('major', [15, 16])
+@pytest.mark.parametrize('currency,party', [('SAR', 'SAR'), ('USD', 'USD'), ('USD', 'SAR')])
+@pytest.mark.parametrize('collected', [50, 230])
+@pytest.mark.parametrize('final_paid', [False, True])
+def test_recorded_cash_plan_moves_only_actual_collection_without_retargeting_fiscal_release(
+        monkeypatch, upstream16, ledger_connection, major, currency, party, collected, final_paid):
+    c = setup_case(monkeypatch, upstream16, ledger_connection, major, currency=currency, party=party)
+    save_extra_cash(ledger_connection, c.advance, cash_rows(c, c.advance, collected))
+    allocate(c, 115)
+    store_doc(ledger_connection, c.doc)
+    rows = []
+    for method in ('make_customer_gl_entry', 'make_tax_gl_entries', 'make_item_gl_entries', 'make_precision_loss_gl_entry'):
+        c.methods[method](c.doc, rows)
+    c.methods['process_debit_credit_difference'](rows)
+    c.doc.set_transaction_currency_and_rate_in_gl_map(rows)
+    advances.append_advance_deduction_gl_entries(c.doc, rows)
+    store_gl(ledger_connection, c.doc, rows)
+    release.verify_posted_releases(c.runtime, c.doc)
+    original_rows = c.runtime.db.sql('SELECT * FROM `tabGL Entry` WHERE voucher_no=%s AND account=%s AND credit>0',
+        (c.advance.name, 'AR'), as_dict=True)
+    cash_pool = tuple(LedgerMovement(ComponentKey('receivable', row.account, row.account_currency,
+        tuple((field, row.get(field)) for field in ('cost_center', 'project', 'finance_book'))),
+        row.debit-row.credit, row.debit_in_account_currency-row.credit_in_account_currency,
+        row.debit_in_transaction_currency-row.credit_in_transaction_currency) for row in original_rows)
+    planned = plan_collected_cash_transfer(cash_pool, (), gross=D(115),
+        company_currency='SAR', transaction_currency=currency)
+    assert -sum(row.transaction for row in planned) == min(collected, 115)
+    rows.extend(transfer_pair(c, planned))
+    remaining = 230-min(collected, 115)
+    rows.extend(cash_rows(c, c.doc, remaining if final_paid else 0))
+    with ledger_connection.cursor() as cursor:
+        cursor.execute('DELETE FROM `tabGL Entry` WHERE voucher_no=%s', (c.doc.name,))
+    store_gl(ledger_connection, c.doc, rows)
+    observed = native_consumers(c, ledger_connection, major)()
+    if currency == 'USD' and party == 'SAR':
+        principal, fiscal, cash = D('718.39'), D('359.20'), D('156.17') if collected == 50 else D('718.39')
+        transfer = D('156.17') if collected == 50 else D('359.20')
+        paid = (D('562.22') if collected == 50 else D('359.20')) if final_paid else D(0)
+    else:
+        principal, fiscal, cash, transfer = D(230), D(115), D(collected), D(min(collected, 115))
+        paid = D(remaining) if final_paid else D(0)
+    assert observed == {'ADVANCE': principal-cash-fiscal+transfer, 'FINAL': principal-transfer-paid}
+    assert all(row.against_voucher == c.advance.name for row in rows
+        if row.account == 'AR' and row.remarks and row.remarks.startswith('Advance payment applied'))
+    # Do not silently relax the current guard to admit unbound extra rows. The
+    # future runtime must attribute and verify both cash legs independently.
+    with pytest.raises(AdvanceLedgerBudgetError, match='advance_recorded_transaction_totals'):
+        release.verify_posted_releases(c.runtime, c.doc)

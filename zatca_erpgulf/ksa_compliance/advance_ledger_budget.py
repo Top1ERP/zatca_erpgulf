@@ -171,19 +171,7 @@ def plan_component_release(pool, consumed, *, net, vat, gross, company_currency,
             if target > available:
                 raise AdvanceLedgerBudgetError('advance_component_overdrawn')
             complete = complete and target == available
-            shares = apportion_money(target, weights) if target else [ZERO] * len(rows)
-            for row, amount in zip(rows, shares):
-                # Zero-transaction base tails are consumed only at role closure.
-                if amount == row.transaction * sign and (amount or target == available):
-                    base = row.base
-                elif not amount:
-                    base = ZERO
-                else:
-                    base = (row.base * amount / (row.transaction * sign)).quantize(CENT, rounding=ROUND_HALF_UP)
-                transaction = amount * sign
-                account = base if row.key.currency == company_currency else transaction
-                if base or account or transaction:
-                    output.append(LedgerMovement(row.key, base, account, transaction))
+            output.extend(_apportion_recorded_rows(rows, target, sign, company_currency))
         base_residual = -sum((row.base for row in output), ZERO)
         transaction_residual = -sum((row.transaction for row in output), ZERO)
         rounding = [row for row in remaining if row.key.role == 'rounding']
@@ -214,3 +202,114 @@ def plan_component_release(pool, consumed, *, net, vat, gross, company_currency,
         remaining_components(pool, (*consumed, *output), company_currency=company_currency,
             transaction_currency=transaction_currency, direction=direction)
         return tuple(output)
+
+
+def _apportion_recorded_rows(rows, target, sign, company_currency):
+    """Share actual remaining vectors; take their exact last base/account cents."""
+    weights = [row.transaction * sign for row in rows]
+    available = sum(weights, ZERO)
+    shares = apportion_money(target, weights) if target else [ZERO] * len(rows)
+    result = []
+    for row, amount in zip(rows, shares):
+        # Component roles can carry base-only tails at closure. Cash eligibility
+        # separately excludes such a tail as evidence of actual collection.
+        if amount == row.transaction * sign and (amount or target == available):
+            base = row.base
+        elif not amount:
+            base = ZERO
+        else:
+            base = (row.base * amount / (row.transaction * sign)).quantize(CENT, rounding=ROUND_HALF_UP)
+        transaction = amount * sign
+        account = base if row.key.currency == company_currency else transaction
+        if base or account or transaction:
+            result.append(LedgerMovement(row.key, base, account, transaction))
+    return tuple(result)
+
+
+def _remaining_collected_cash(pool, consumed, company_currency, transaction_currency, direction):
+    """A receivable-only cash budget is not the balanced fiscal component pool."""
+    original, used = _combine(pool), _combine(consumed)
+    if used.keys() - original.keys():
+        raise AdvanceLedgerBudgetError('advance_cash_unknown_component')
+    result, sign = [], -direction
+    for key in sorted(original, key=lambda value: value.order()):
+        first = original[key]
+        prior = used.get(key, LedgerMovement(key, ZERO, ZERO, ZERO))
+        remaining = LedgerMovement(key, first.base-prior.base, first.account-prior.account,
+            first.transaction-prior.transaction)
+        if key.role != 'receivable' or key.currency not in (company_currency, transaction_currency):
+            raise AdvanceLedgerBudgetError('advance_cash_component_role')
+        for row in (first, prior, remaining):
+            if any(value * sign < 0 for value in (row.base, row.account, row.transaction)):
+                raise AdvanceLedgerBudgetError('advance_cash_overdrawn')
+            expected = row.base if key.currency == company_currency else row.transaction
+            if row.account != expected:
+                raise AdvanceLedgerBudgetError('advance_cash_account_currency')
+            if not row.transaction and (row.base or row.account):
+                raise AdvanceLedgerBudgetError('advance_cash_unattributed_rounding')
+        result.append(remaining)
+    return tuple(result)
+
+
+def plan_collected_cash_transfer(pool, consumed, *, gross, company_currency,
+                                 transaction_currency, direction=1):
+    """Plan only cash already collected on the original, up to a fiscal release.
+
+    A caller must first authenticate and attribute the posted cash/transfer rows.
+    An unallocated linked Payment Entry is not this pool. This kernel neither
+    classifies a source, selects against-vouchers, generates both transfer legs,
+    nor fixes final cash/FX rounding. Runtime adoption needs that separate reader
+    and posting contract; this function is not an acceptance capability. For
+    direction-1, gross is an already determined cash reversal target. A partial
+    fiscal return must use plan_collected_cash_reversal to determine that target.
+    """
+    with localcontext() as context:
+        context.prec = 160
+        if (type(direction) is not int or direction not in (-1, 1)
+                or type(gross) is not Decimal or not gross.is_finite() or gross < 0
+                or len(gross.as_tuple().digits) > 64 or abs(gross.as_tuple().exponent) > 64
+                or gross != gross.quantize(CENT)):
+            raise AdvanceLedgerBudgetError('advance_cash_target')
+        pool, consumed = tuple(pool), tuple(consumed)
+        remaining = _remaining_collected_cash(pool, consumed, company_currency, transaction_currency, direction)
+        sign = -direction
+        target = min(gross, sum((row.transaction * sign for row in remaining), ZERO))
+        output = _apportion_recorded_rows(remaining, target, sign, company_currency)
+        _remaining_collected_cash(pool, (*consumed, *output), company_currency, transaction_currency, direction)
+        return output
+
+
+def plan_collected_cash_reversal(original_transfer, reversed_cash, *, gross,
+                                 original_fiscal_gross, reversed_fiscal_gross,
+                                 company_currency, transaction_currency):
+    """Reverse the funded portion proportionally to remaining fiscal allocation.
+
+    A50 cash-funded portion of a115 fiscal allocation reverses25 for a57.50
+    fiscal return, not all50. Use actual recorded original/prior cash vectors,
+    and take the exact last remaining cash/base cents at fiscal closure.
+    """
+    with localcontext() as context:
+        context.prec = 160
+        for value in (gross, original_fiscal_gross, reversed_fiscal_gross):
+            if (type(value) is not Decimal or not value.is_finite() or value < 0
+                    or len(value.as_tuple().digits) > 64 or abs(value.as_tuple().exponent) > 64
+                    or value != value.quantize(CENT)):
+                raise AdvanceLedgerBudgetError('advance_cash_reversal_target')
+        remaining_fiscal = original_fiscal_gross-reversed_fiscal_gross
+        if original_fiscal_gross <= 0 or remaining_fiscal < 0 or gross > remaining_fiscal:
+            raise AdvanceLedgerBudgetError('advance_cash_reversal_overdrawn')
+        original_transfer, reversed_cash = tuple(original_transfer), tuple(reversed_cash)
+        if any(type(row) is not LedgerMovement for row in original_transfer):
+            raise AdvanceLedgerBudgetError('advance_component_money')
+        pool = tuple(row.negate() for row in original_transfer)
+        remaining = _remaining_collected_cash(pool, reversed_cash, company_currency, transaction_currency, -1)
+        original_cash = sum((row.transaction for row in pool), ZERO)
+        cash_left = sum((row.transaction for row in remaining), ZERO)
+        if (original_cash > original_fiscal_gross
+                or original_cash-cash_left > reversed_fiscal_gross
+                or cash_left > remaining_fiscal):
+            raise AdvanceLedgerBudgetError('advance_cash_reversal_overdrawn')
+        target = (cash_left if gross == remaining_fiscal else
+            (cash_left*gross/remaining_fiscal).quantize(CENT, rounding=ROUND_HALF_UP))
+        return plan_collected_cash_transfer(pool, reversed_cash, gross=target,
+            company_currency=company_currency, transaction_currency=transaction_currency, direction=-1)

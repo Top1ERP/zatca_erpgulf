@@ -133,3 +133,13 @@ unconditional retarget is insufficient and could double-count the separate
 linked-receipt flow. The full source-mode/ledger provenance/native reconciliation
 implementation remains required; no acceptance is inferred from characterized
 discrepancies. See [ADVANCE_RECEIVABLE_CONSUMERS.md](ADVANCE_RECEIVABLE_CONSUMERS.md).
+
+The next dependency now joins actual native receipt party/bank arithmetic and
+balancing to the private consumers. The staged collected-cash kernel conserves
+actual vectors and funded return shares; test-local paired transfers keep the
+fiscal release against the original. The current posting guard deliberately
+continues rejecting unbound extra legs. Implement the attributed current reader,
+paired writer/admission, native final settlement rounding and full cash/report
+lifecycles before adopting it. See
+[ADVANCE_COLLECTED_CASH_PLAN.md](ADVANCE_COLLECTED_CASH_PLAN.md). This is progress
+on the full receivable obligation, not acceptance or removal of remaining scope.

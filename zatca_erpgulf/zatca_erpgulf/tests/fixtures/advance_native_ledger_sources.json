@@ -71,6 +71,16 @@
         "functions": {
           "update_outstanding_amt": "801fe682947de304710dc16709d0416b353bc13ba5b2e7c8e06b9c759a29c275"
         }
+      },
+      "accounts/doctype/payment_entry/payment_entry.py": {
+        "sha256": "70a7aa2343293275e9c46315c3ec107b88aa3fea387d2e3c036e63396e40ab9b",
+        "class": "PaymentEntry",
+        "methods": {
+          "calculate_base_allocated_amount_for_reference": "51840e9343c2121ae8afa293dc9a3feae14d3fdb912c39625e8efc5b6f5671d7",
+          "add_party_gl_entries": "e12a95015f7467a6307c239068fbfbe5586c2562f7a8f11a4fcac90f8ff9c3da",
+          "add_bank_gl_entries": "d3a9ff8af9bab24c045a71c428a80133a3afe3e94e91127f56bc87062192145d",
+          "get_exchange_rate": "1ee0a4c81592bf0719ff788433954d3462196bd8d07502bbe450a8952aa82e7e"
+        }
       }
     }
   },
@@ -144,6 +154,16 @@
         },
         "functions": {
           "update_outstanding_amt": "b0a68e4c70625a87de177b3f1d546e280e35338bd1e636697ec26b1f77de4d0a"
+        }
+      },
+      "accounts/doctype/payment_entry/payment_entry.py": {
+        "sha256": "f844d725fa548b4f126503c0c8f231d1040440152819925f2dd7a8656a194c2f",
+        "class": "PaymentEntry",
+        "methods": {
+          "calculate_base_allocated_amount_for_reference": "51840e9343c2121ae8afa293dc9a3feae14d3fdb912c39625e8efc5b6f5671d7",
+          "add_party_gl_entries": "b8d6a832011b9e44edb28e577b38fc669b1098830d1a320eee5332e86df0452c",
+          "add_bank_gl_entries": "d3a9ff8af9bab24c045a71c428a80133a3afe3e94e91127f56bc87062192145d",
+          "get_exchange_rate": "1ee0a4c81592bf0719ff788433954d3462196bd8d07502bbe450a8952aa82e7e"
         }
       }
     }

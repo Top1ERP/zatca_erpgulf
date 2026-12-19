@@ -6,8 +6,124 @@ import pytest
 
 from zatca_erpgulf.ksa_compliance.advance_ledger_budget import (
     AdvanceLedgerBudgetError, ComponentKey, LedgerMovement,
-    plan_component_release, remaining_components,
+    plan_component_release, remaining_components, plan_collected_cash_transfer,
+    plan_collected_cash_reversal,
 )
+
+
+def cash_plan(pool, consumed=(), gross='115', *, direction=1):
+    return plan_collected_cash_transfer(pool, consumed, gross=D(gross),
+        company_currency='SAR', transaction_currency='USD', direction=direction)
+
+
+@pytest.mark.parametrize('party', ['SAR', 'USD'])
+def test_collected_cash_preserves_its_last_recorded_base_cent(party):
+    cash = (movement('receivable', '-718.39', '-230', currency=party),)
+    first = cash_plan(cash)
+    second = cash_plan(cash, first)
+    assert first[0].base == D('-359.20') and second[0].base == D('-359.19')
+    assert first[0].account == (D('-359.20') if party == 'SAR' else D(-115))
+    assert second[0].account == (D('-359.19') if party == 'SAR' else D(-115))
+    assert sum(row.base for row in first+second) == cash[0].base
+    assert cash_plan(cash, first+second) == ()
+
+
+@pytest.mark.parametrize('party', ['SAR', 'USD'])
+@pytest.mark.parametrize('cash', ['0', '50', '115', '230'])
+def test_fiscal_release_cannot_supply_missing_actual_cash(party, cash):
+    amount = D(cash)
+    base = (amount*D('3.123456')).quantize(D('.01'), rounding='ROUND_HALF_UP')
+    pool = (movement('receivable', str(-base), str(-amount), currency=party),) if amount else ()
+    observed = cash_plan(pool)
+    assert sum((row.transaction for row in observed), D(0)) == -min(amount, D(115))
+    assert all(row.key.role == 'receivable' for row in observed)
+
+
+@pytest.mark.parametrize('party', ['SAR', 'USD'])
+def test_partial_cash_returns_reverse_the_recorded_transfer_not_a_new_rate(party):
+    original = (movement('receivable', '-359.19', '-115', currency=party),)
+    pool = tuple(row.negate() for row in original)
+    first = cash_plan(pool, gross='57.50', direction=-1)
+    last = cash_plan(pool, first, gross='57.50', direction=-1)
+    assert first[0].base == D('179.60') and last[0].base == D('179.59')
+    assert sum(row.base for row in first+last) == D('359.19')
+    assert cash_plan(pool, first+last, direction=-1) == ()
+
+
+def test_recorded_cash_return_restores_availability_without_changing_the_original():
+    pool = (movement('receivable', '-718.39', '-230', currency='USD'),)
+    first = cash_plan(pool)
+    returned = tuple(row.negate() for row in first)
+    assert cash_plan(pool, first+returned) == first
+    assert pool[0].base == D('-718.39')
+
+
+def test_collected_cash_keeps_dimension_keys_and_deterministic_cent_shares():
+    pool = tuple(movement('receivable', '-.01', '-.01', currency='USD', cost=cost) for cost in ('C2', 'C1'))
+    first = cash_plan(pool, gross='.01')
+    last = cash_plan(pool, first, gross='.01')
+    assert first[0].key.dimensions[0] == ('cost_center', 'C1')
+    assert last[0].key.dimensions[0] == ('cost_center', 'C2')
+
+
+@pytest.mark.parametrize('fault', ['overdrawn', 'unknown', 'role', 'currency', 'account', 'base-tail', 'return-sign'])
+def test_invalid_cash_attribution_is_not_fixed_by_a_fiscal_budget(fault):
+    pool = (movement('receivable', '-718.39', '-230', currency='USD'),)
+    consumed, direction = (), 1
+    if fault == 'overdrawn': consumed = (movement('receivable', '-800', '-240', currency='USD'),)
+    elif fault == 'unknown': consumed = (movement('receivable', '-1', '-1', currency='USD', cost='OTHER'),)
+    elif fault == 'role': pool = (movement('vat', '-1', '-1', currency='USD'),)
+    elif fault == 'currency': pool = (movement('receivable', '-1', '-1', currency='EUR'),)
+    elif fault == 'account': pool = (LedgerMovement(key('receivable', currency='USD'), D('-1'), D('-2'), D('-1')),)
+    elif fault == 'base-tail': pool = (movement('receivable', '-.01', '0', currency='USD'),)
+    else: direction = -1
+    with pytest.raises(AdvanceLedgerBudgetError): cash_plan(pool, consumed, direction=direction)
+
+
+@pytest.mark.parametrize('value', [1, True, D('-1'), D('.001'), D('NaN'), D('Infinity'), D('1E70')])
+def test_cash_target_requires_exact_nonnegative_decimal_cents(value):
+    with pytest.raises(AdvanceLedgerBudgetError, match='advance_cash_target'):
+        plan_collected_cash_transfer((), (), gross=value, company_currency='SAR', transaction_currency='USD')
+
+
+def test_cash_plan_is_independent_of_the_process_decimal_precision():
+    pool = (movement('receivable', '-718.39', '-230', currency='USD'),)
+    expected = cash_plan(pool)
+    with localcontext() as context:
+        context.prec = 3
+        assert cash_plan(pool) == expected
+
+
+@pytest.mark.parametrize('party', ['SAR', 'USD'])
+@pytest.mark.parametrize('funded,gross,base', [('50', '115', '156.17'), ('.01', '.03', '.03'), ('115', '115', '359.19')])
+def test_fiscal_returns_reverse_only_their_actual_funded_share(party, funded, gross, base):
+    original = (movement('receivable', '-'+base, '-'+funded, currency=party),)
+    requested = (D(gross)/2).quantize(D('.01'), rounding='ROUND_HALF_UP')
+    first = plan_collected_cash_reversal(original, (), gross=requested,
+        original_fiscal_gross=D(gross), reversed_fiscal_gross=D(0), company_currency='SAR', transaction_currency='USD')
+    last = plan_collected_cash_reversal(original, first, gross=D(gross)-requested,
+        original_fiscal_gross=D(gross), reversed_fiscal_gross=requested, company_currency='SAR', transaction_currency='USD')
+    assert sum(row.transaction for row in first+last) == D(funded)
+    assert sum(row.base for row in first+last) == D(base)
+    if funded == '50': assert first[0].transaction == D(25) and first[0].base == D('78.09')
+
+
+@pytest.mark.parametrize('original,reversed_fiscal,requested', [('0', '0', '0'), ('115', '116', '0'),
+    ('115', '0', '116'), ('115', '115', '0'), ('115', '0', '-1')])
+def test_cash_reversal_requires_a_consistent_fiscal_and_actual_cash_budget(original, reversed_fiscal, requested):
+    issued = (movement('receivable', '-156.17', '-50', currency='USD'),)
+    with pytest.raises(AdvanceLedgerBudgetError):
+        plan_collected_cash_reversal(issued, (), gross=D(requested), original_fiscal_gross=D(original),
+            reversed_fiscal_gross=D(reversed_fiscal), company_currency='SAR', transaction_currency='USD')
+
+
+@pytest.mark.parametrize('previous_fiscal,previous_cash', [('0', '25'), ('114', '0')])
+def test_recorded_cash_reversal_cannot_exceed_its_prior_or_remaining_fiscal_portion(previous_fiscal, previous_cash):
+    original = (movement('receivable', '-50', '-50', currency='USD'),)
+    previous = (movement('receivable', previous_cash, previous_cash, currency='USD'),)
+    with pytest.raises(AdvanceLedgerBudgetError, match='advance_cash_reversal_overdrawn'):
+        plan_collected_cash_reversal(original, previous, gross=D(1), original_fiscal_gross=D(115),
+            reversed_fiscal_gross=D(previous_fiscal), company_currency='SAR', transaction_currency='USD')
 
 
 def key(role, *, currency='SAR', cost='COST', account=None):
