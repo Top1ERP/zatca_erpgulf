@@ -263,6 +263,7 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    "advance_receivable_projection_mariadb",
     "canonical_advance_original_mariadb",
     "advance_ledger_posting_mariadb",
     "advance_ledger_release_mariadb",

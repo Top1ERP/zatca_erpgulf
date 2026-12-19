@@ -125,3 +125,11 @@ sample references are read before Compliance counter writes. See
 intentional admission changes and exact qualified boundary. This narrows the
 issued-original obligation for the direct adapter only. Complete legacy/custom
 adapters, cumulative fiscal group budgets and the other requirements above remain.
+
+The direct release is now also joined to pinned native outstanding SQL and
+Payment Ledger consumers in24 diagnostic cases. They expose the POS-settled
+per-voucher assignment and the distinct foreign/local-account cash cent. An
+unconditional retarget is insufficient and could double-count the separate
+linked-receipt flow. The full source-mode/ledger provenance/native reconciliation
+implementation remains required; no acceptance is inferred from characterized
+discrepancies. See [ADVANCE_RECEIVABLE_CONSUMERS.md](ADVANCE_RECEIVABLE_CONSUMERS.md).

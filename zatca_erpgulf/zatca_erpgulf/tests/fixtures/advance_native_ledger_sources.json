@@ -67,6 +67,9 @@
         "methods": {
           "on_update": "615af3f7167c1fb142b5a9a111d3472dee16794a6c72db3d29dfee1fb871b4ac",
           "validate_currency": "030b7839fdb7bd2a5870b175141aff8fe5c3877882b03362c286f3ec49e781ec"
+        },
+        "functions": {
+          "update_outstanding_amt": "801fe682947de304710dc16709d0416b353bc13ba5b2e7c8e06b9c759a29c275"
         }
       }
     }
@@ -138,6 +141,9 @@
         "methods": {
           "on_update": "441a05ae68ab472e5166777120ab3db76229939dd0e85a1dfb5325da20bdc399",
           "validate_currency": "030b7839fdb7bd2a5870b175141aff8fe5c3877882b03362c286f3ec49e781ec"
+        },
+        "functions": {
+          "update_outstanding_amt": "b0a68e4c70625a87de177b3f1d546e280e35338bd1e636697ec26b1f77de4d0a"
         }
       }
     }

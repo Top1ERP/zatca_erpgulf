@@ -1,0 +1,124 @@
+"""Expose the unresolved per-voucher receivable policy using native consumers.
+
+These are explicit defect characterizations, not adoption/financial acceptance.
+Only NEW fixture-owned Unix SQL is changed. Native monetary/cash builders,
+payment-ledger mapping and outstanding updater bodies execute at their pins.
+The candidate retargeting is test-local and never changes application policy.
+"""
+
+import ast
+from decimal import Decimal as D
+from unittest.mock import Mock
+
+import pytest
+
+from zatca_erpgulf.zatca_erpgulf import advance_deduction as advances
+from zatca_erpgulf.zatca_erpgulf.tests.test_advance_financial_pipeline import ROOTS, allocate
+from zatca_erpgulf.zatca_erpgulf.tests.test_advance_ledger_release_mariadb import (
+    pytestmark, isolated_server, connections, ledger_connection, setup_case, store_doc, store_gl, GL, MONEY,
+)
+from zatca_erpgulf.zatca_erpgulf.tests.test_calculation_precision import upstream16
+from zatca_erpgulf.zatca_erpgulf.tests.test_native_financial_calculation import NativeRecord
+
+
+def cash_rows(c, doc, amount):
+    """Saved cash inputs only; use the pinned native POS GL builder unchanged."""
+    if not amount: return []
+    c.currencies['BANK'] = 'SAR'
+    doc.is_pos, doc.account_for_change_amount, doc.change_amount = 1, None, 0
+    doc.payments = [NativeRecord(account='BANK', amount=amount,
+        base_amount=c.flt(amount * doc.conversion_rate, 2))]
+    rows = []
+    c.methods['make_pos_gl_entries'](doc, rows)
+    doc.set_transaction_currency_and_rate_in_gl_map(rows)
+    return rows
+
+
+def save_extra_cash(connection, source, rows):
+    for index, row in enumerate(rows):
+        values = dict(row, name='ORIGINAL-CASH-'+str(index), voucher_no=source.name,
+            is_cancelled=0, transaction_currency=source.currency)
+        with connection.cursor() as cursor:
+            cursor.execute('INSERT INTO `tabGL Entry` ('+','.join('`'+name+'`' for name in GL)+') VALUES ('+
+                ','.join(['%s']*len(GL))+')', [values.get(field, 0 if field in MONEY else None) for field in GL])
+
+
+def native_consumers(c, connection, major):
+    """Native updater runs real SQL; status/ORM persistence remain explicit seams."""
+    with connection.cursor() as cursor:
+        cursor.execute('ALTER TABLE `tabSales Invoice` ADD COLUMN outstanding_amount DECIMAL(21,9)')
+    c.runtime.db.escape = connection.escape
+    def set_value(dt, name, field, value):
+        assert dt == 'Sales Invoice' and field == 'outstanding_amount'
+        with connection.cursor() as cursor:
+            cursor.execute('UPDATE `tabSales Invoice` SET outstanding_amount=%s WHERE name=%s', (value, name))
+    c.runtime.db.set_value = set_value
+    cached = c.runtime.get_cached_value
+    c.runtime.get_cached_value = lambda dt, name, field: (
+        c.documents[name].debit_to if dt == 'Sales Invoice' and field == 'debit_to' else cached(dt, name, field))
+    for doc in (c.advance, c.doc): doc.set_status = Mock()
+    if major == 16:
+        # The complete utils file is already hash-checked by native_functions.
+        tree = ast.parse((ROOTS[major]/'accounts/utils.py').read_bytes())
+        constant = next(node for node in tree.body if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == 'OUTSTANDING_DOCTYPES' for target in node.targets))
+        assert isinstance(constant.value, ast.Call) and constant.value.func.id == 'frozenset'
+        c.methods['OUTSTANDING_DOCTYPES'] = frozenset(ast.literal_eval(constant.value.args[0]))
+    def observe():
+        for doc in (c.advance, c.doc):
+            c.methods['update_outstanding_amt']('AR', 'Customer', doc.customer, 'Sales Invoice', doc.name)
+            doc.set_status.assert_called_with(update=True)
+        rows = c.runtime.db.sql('SELECT * FROM `tabGL Entry` ORDER BY name', (), as_dict=True)
+        mapped = c.methods['get_payment_ledger_entries'](rows)
+        balances = {doc.name: D(str(doc.outstanding_amount)).quantize(D('.01')) for doc in (c.advance, c.doc)}
+        projected = {name: sum((D(str(row.amount_in_account_currency)) for row in mapped
+            if row.against_voucher_type == 'Sales Invoice' and row.against_voucher_no == name), D(0)).quantize(D('.01'))
+            for name in balances}
+        assert projected == balances
+        return balances
+    return observe
+
+
+@pytest.mark.parametrize('major', [15, 16])
+@pytest.mark.parametrize('currency,party', [('SAR', 'SAR'), ('USD', 'USD'), ('USD', 'SAR')])
+@pytest.mark.parametrize('advance_paid', [False, True])
+@pytest.mark.parametrize('final_paid', [False, True])
+def test_characterize_current_and_candidate_per_voucher_balances(
+        monkeypatch, upstream16, ledger_connection, major, currency, party, advance_paid, final_paid):
+    c = setup_case(monkeypatch, upstream16, ledger_connection, major, currency=currency, party=party)
+    source_cash = cash_rows(c, c.advance, 230 if advance_paid else 0)
+    save_extra_cash(ledger_connection, c.advance, source_cash)
+    allocate(c, 115)
+    store_doc(ledger_connection, c.doc)
+    rows = []
+    for method in ('make_customer_gl_entry', 'make_tax_gl_entries', 'make_item_gl_entries', 'make_precision_loss_gl_entry'):
+        c.methods[method](c.doc, rows)
+    c.methods['process_debit_credit_difference'](rows)
+    c.doc.set_transaction_currency_and_rate_in_gl_map(rows)
+    rows = advances.append_advance_deduction_gl_entries(c.doc, rows)
+    paid = cash_rows(c, c.doc, 115 if final_paid else 0)
+    rows.extend(paid)
+    store_gl(ledger_connection, c.doc, rows)
+    observe = native_consumers(c, ledger_connection, major)
+    principal = D('718.39') if currency == 'USD' and party == 'SAR' else D(230)
+    share = D('359.20') if currency == 'USD' and party == 'SAR' else D(115)
+    current = observe()
+    # Current application policy allocates the credit to the original advance.
+    # This proves the unresolved discrepancy; it does not approve that policy.
+    assert current == {'ADVANCE': principal*(not advance_paid)-share,
+        'FINAL': principal-share*final_paid}
+    with ledger_connection.cursor() as cursor:
+        cursor.execute('''UPDATE `tabGL Entry` SET against_voucher=%s
+            WHERE voucher_no=%s AND account='AR' AND against_voucher=%s''',
+            (c.doc.name, c.doc.name, c.advance.name))
+        assert cursor.rowcount == 1
+    candidate = observe()
+    assert candidate == {'ADVANCE': principal*(not advance_paid),
+        'FINAL': principal-share-share*final_paid}
+    assert sum(current.values()) == sum(candidate.values())
+    if final_paid:
+        # Retargeting alone cannot fix the local-AR FX cent: native cash115USD
+        # is359.20SAR, but the remaining recorded receivable is359.19SAR.
+        assert candidate['FINAL'] == (D('-.01') if currency == 'USD' and party == 'SAR' else D(0))
+    c.doc.save.assert_not_called()
+    c.advance.save.assert_not_called()

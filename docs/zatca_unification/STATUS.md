@@ -1,5 +1,23 @@
 # Implementation status — 2026-12-19
 
+## Current diagnostic — native receivable consumers; workstream3 stays active
+
+New24-case native SQL/Payment Ledger qualification confirms the distinct
+per-voucher outstanding results when a direct advance is actually paid in POS.
+A test-local retargeting candidate fixes that voucher assignment for the local
+currency example but still leaves a0.01SAR residual for a foreign invoice/local
+receivable. Existing linked-Payment-Entry rules require a separate collection
+mode; an unconditional retarget could duplicate native cash settlement. No
+application accounting policy is changed by this diagnostic. Source contracts,
+concrete numbers and the required implementation sequence:
+[ADVANCE_RECEIVABLE_CONSUMERS.md](ADVANCE_RECEIVABLE_CONSUMERS.md).
+
+Final checks:88 private cases (24 discrepancy characterizations and64 existing
+recorded-release/posting cases) passed, as did125 local native financial pipeline
+cases. Passing characterizations reproduce unresolved findings, not acceptance
+of the candidate policy. Logs and native/seam boundaries are in the note. The
+manifest now registers144 private suites;298 local and the fixed81 are unchanged.
+
 ## Current: workstream3 active — issued advance reference provenance
 
 Canonical direct references now select accepted native originals or reviewed
