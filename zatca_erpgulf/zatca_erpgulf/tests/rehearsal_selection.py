@@ -3,6 +3,7 @@
 LOCAL_SUITES = (
     "advance_reference_source",
     "advance_ledger_budget",
+    "advance_settlement_budget",
     "advance_balance_budget",
     "advance_reference_groups",
     "advance_reversal_budget",
@@ -264,6 +265,7 @@ LOCAL_SUITES = (
 )
 PRIVATE_SUITES = (
     "advance_collection_evidence_mariadb",
+    "advance_settlement_posting_mariadb",
     "advance_payment_collection_mariadb",
     "advance_receivable_projection_mariadb",
     "canonical_advance_original_mariadb",

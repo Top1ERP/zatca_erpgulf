@@ -29,12 +29,23 @@ class CollectionObservation:
     unattributed: tuple[LedgerMovement, ...]
 
 
-def settlement_marker(row_name, kind):
-    """Bounded deterministic Data attribution, not an authorization token."""
-    if (kind not in KINDS or type(row_name) is not str or not 0 < len(row_name) <= 140
+def _allocation_digest(row_name):
+    if (type(row_name) is not str or not 0 < len(row_name) <= 140
             or row_name != row_name.strip()):
         raise AdvanceLedgerBudgetError('advance_settlement_identity')
-    return 'zatca:settlement:'+kind+':'+hashlib.sha256(row_name.encode()).hexdigest()
+    return hashlib.sha256(row_name.encode()).hexdigest()
+
+
+def settlement_marker(row_name, kind):
+    """Bounded deterministic Data attribution, not an authorization token."""
+    if kind not in KINDS:
+        raise AdvanceLedgerBudgetError('advance_settlement_identity')
+    return 'zatca:settlement:'+kind+':'+_allocation_digest(row_name)
+
+
+def fiscal_release_marker(row_name):
+    """Distinguish the new checked writer even when no resources are available."""
+    return 'zatca:release:v2:'+_allocation_digest(row_name)
 
 
 def _money(value):

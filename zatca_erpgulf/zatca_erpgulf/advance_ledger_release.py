@@ -14,6 +14,9 @@ from zatca_erpgulf.ksa_compliance.advance_ledger_budget import (
     AdvanceLedgerBudgetError, ComponentKey, LedgerMovement,
     plan_component_release, remaining_components, require_same_recorded_release,
 )
+from zatca_erpgulf.ksa_compliance.advance_settlement_budget import (
+    AllocationSettlement, join_settlement_parts, plan_funded_settlement,
+)
 from .zatca_runtime import ADVANCE_DEDUCTION_CHILD_DOCTYPE, ADVANCE_DEDUCTION_TABLE_FIELD
 
 
@@ -117,6 +120,8 @@ def _principal(rows, source, income, taxes, rounding, dimensions, *, credit=Fals
             principal = _receivable_side(row, key, credit=credit)
             settlement = _receivable_side(row, key, credit=not credit)
             if principal.base or principal.account or principal.transaction:
+                if (row.get('against_voucher_type'), row.get('against_voucher')) != ('Sales Invoice', source.name):
+                    raise AdvanceLedgerBudgetError('advance_recorded_principal_reference')
                 selected.append(principal)
             if settlement.base or settlement.account or settlement.transaction:
                 other.append(settlement)
@@ -127,9 +132,13 @@ def _principal(rows, source, income, taxes, rounding, dimensions, *, credit=Fals
     return tuple(selected)
 
 
-def _allocation(rows, detail, source, income, taxes, rounding, dimensions):
+def _allocation(rows, detail, source, income, taxes, rounding, dimensions, *, verified_markers=()):
     selected = []
     for row in rows:
+        # The caller independently checked both sides and later checks their
+        # funding budget. Unrecognized or unpaired AR rows remain fiscal errors.
+        if row.get('voucher_detail_no') in verified_markers:
+            continue
         role = _role(row, source, income, taxes, rounding)
         if role == 'receivable':
             if (row.get('against_voucher_type'), row.get('against_voucher')) != ('Sales Invoice', source.name):
@@ -173,6 +182,7 @@ def read_recorded_release(runtime, doc, allocation, row_name, *, source, account
         raise AdvanceLedgerBudgetError('advance_recorded_component_role')
     details = runtime.db.sql(f'''
         select detail.name, detail.parent, parent_invoice.is_return, parent_invoice.return_against,
+               parent_invoice.update_outstanding_for_self,
                detail.allocated_total_amount, detail.allocated_taxable_amount, detail.allocated_tax_amount
           from `tab{ADVANCE_DEDUCTION_CHILD_DOCTYPE}` detail
           inner join `tabSales Invoice` parent_invoice on parent_invoice.name=detail.parent
@@ -200,6 +210,18 @@ def read_recorded_release(runtime, doc, allocation, row_name, *, source, account
         # A cancelled/draft/deleted parent or missing child cannot make a still
         # active receivable release disappear from the actual ledger budget.
         raise AdvanceLedgerBudgetError('advance_recorded_untracked_posting')
+    external = runtime.db.sql('''
+        select name from `tabGL Entry`
+         where company=%s and voucher_type!='Sales Invoice' and is_cancelled=0
+           and account=%s and party_type='Customer' and party=%s
+           and against_voucher_type='Sales Invoice' and against_voucher=%s
+         order by voucher_type, voucher_no, name limit 1 for update
+    ''', [source.company, source.debit_to, source.customer, source.name], as_dict=True)
+    if external:
+        # A receipt allocated to the ORIGINAL is not the independent unallocated
+        # linked receipt allocated by the native final workflow. Its own current
+        # document/reference/FX reader must join before it can supply this pool.
+        raise AdvanceLedgerBudgetError('advance_settlement_external_collection')
     entries = runtime.db.sql(f'''
         select entry.* from `tabGL Entry` entry
           inner join `tabSales Invoice` parent_invoice on parent_invoice.name=entry.voucher_no
@@ -216,8 +238,27 @@ def read_recorded_release(runtime, doc, allocation, row_name, *, source, account
     original = _principal(by_voucher[source.name], source, income, taxes, rounding, dimensions)
     pool = tuple(row.negate() for row in original)
     _assert_totals(pool, net=_money(source.net_total), vat=_money(source.total_taxes_and_charges), gross=_total(source))
+    from .advance_collection_evidence import (
+        observe_own_voucher_collection, observe_settlement_pair, settlement_marker,
+        fiscal_release_marker,
+    )
+    from .issuing_reads import read_issuing_doc
+    collection_sources = [source]
+    for credit in credits:
+        saved = read_issuing_doc(runtime, 'Sales Invoice', credit['name'], for_update=True)
+        if (saved.name, saved.get('docstatus'), saved.get('company'), saved.get('customer'),
+                saved.get('currency'), saved.get('is_return'), saved.get('return_against')) != (
+                credit['name'], 1, source.company, source.customer, source.currency, 1, source.name):
+            raise AdvanceLedgerBudgetError('advance_settlement_source')
+        collection_sources.append(saved)
+    collections = tuple(observe_own_voucher_collection(item, by_voucher[item.name],
+        company_currency=doc.company_currency, dimensions=dimensions, account_currency=account_currency,
+        forbidden_accounts=income | taxes | rounding) for item in collection_sources)
+    if any(item.unattributed or item.declaration == ('native_change',) for item in collections):
+        raise AdvanceLedgerBudgetError('advance_settlement_unattributed_collection')
+    resources = join_settlement_parts(*(item.parts for item in collections))
     used, current = [], None
-    allocations = {}
+    allocations, settlement_history = {}, []
     for detail in details:
         if detail['parent'] in allocations:
             raise AdvanceLedgerBudgetError('advance_recorded_allocation_ambiguous')
@@ -227,7 +268,23 @@ def read_recorded_release(runtime, doc, allocation, row_name, *, source, account
             # The native on-submit caller has saved this child but has not yet
             # inserted any GL. Its new release is planned from other postings.
             continue
-        observed = _allocation(by_voucher[detail['parent']], detail, source, income, taxes, rounding, dimensions)
+        posted = by_voucher[detail['parent']]
+        # Bind the return's native target using the submitted parent flags, not
+        # the current invoice's flags or an operational Paid display status.
+        target = (detail['return_against'] if detail['is_return'] and detail['return_against']
+            and not detail['update_outstanding_for_self'] else detail['parent'])
+        parts = observe_settlement_pair(posted, detail_name=detail['name'], voucher_name=detail['parent'],
+            source=source, target_name=target, dimensions=dimensions, account_currency=account_currency)
+        markers = tuple(settlement_marker(detail['name'], kind) for kind in ('cash', 'write_off'))
+        observed = _allocation(posted, detail, source, income, taxes, rounding, dimensions,
+            verified_markers=markers)
+        fiscal_ar = [row for row in posted if _role(row, source, income, taxes, rounding) == 'receivable'
+            and (row.get('against_voucher_type'), row.get('against_voucher')) == ('Sales Invoice', source.name)
+            and row.get('voucher_detail_no') not in markers]
+        attributed = bool(fiscal_ar) and all(row.get('voucher_detail_no') == fiscal_release_marker(detail['name'])
+            for row in fiscal_ar)
+        settlement_history.append(AllocationSettlement(detail['name'], detail['parent'], bool(detail['is_return']),
+            detail['return_against'] or None, abs(_money(detail['allocated_total_amount'])), parts, attributed))
         allocations[detail['parent']] = (detail, observed)
         if detail['parent'] == doc.name:
             if detail['name'] != row_name:
@@ -243,6 +300,10 @@ def read_recorded_release(runtime, doc, allocation, row_name, *, source, account
             vat=abs(_money(credit['total_taxes_and_charges'])), gross=abs(_total(credit)))
         used.extend(observed)
     direction = -1 if doc.get('is_return') else 1
+    # A return cannot legitimize unrelated overdrawn historical fiscal releases.
+    # Validate the whole original pool before narrowing to the returned final.
+    global_remaining = remaining_components(pool, (*used, *(current or ())), company_currency=doc.company_currency,
+        transaction_currency=doc.currency)
     if direction == -1:
         original_allocation = allocations.get(doc.get('return_against'))
         if original_allocation is None or original_allocation[0]['is_return']:
@@ -268,20 +329,13 @@ def read_recorded_release(runtime, doc, allocation, row_name, *, source, account
             tuple((field, round_cost if field == 'cost_center' else doc.get(field) or None) for field in dimensions))
             if round_account and account_currency(round_account) == doc.company_currency else None)
         movements = plan_component_release(pool, used, **amounts, **currencies, rounding_key=rounding_key)
-    from .advance_collection_evidence import observe_own_voucher_collection
-    from .issuing_reads import read_issuing_doc
-    collection_sources = [source]
-    for credit in credits:
-        saved = read_issuing_doc(runtime, 'Sales Invoice', credit['name'], for_update=True)
-        if (saved.name, saved.get('docstatus'), saved.get('company'), saved.get('customer'),
-                saved.get('currency'), saved.get('is_return'), saved.get('return_against')) != (
-                credit['name'], 1, source.company, source.customer, source.currency, 1, source.name):
-            raise AdvanceLedgerBudgetError('advance_settlement_source')
-        collection_sources.append(saved)
-    collections = tuple(observe_own_voucher_collection(item, by_voucher[item.name],
-        company_currency=doc.company_currency, dimensions=dimensions, account_currency=account_currency,
-        forbidden_accounts=income | taxes | rounding) for item in collection_sources)
-    return RecordedReleasePlan(source.name, row_name, movements, collections)
+    settlements = plan_funded_settlement(resources, tuple(settlement_history), detail_name=row_name,
+        voucher_name=doc.name, gross=amounts['gross'], is_return=direction == -1,
+        return_against=doc.get('return_against') or None,
+        company_currency=doc.company_currency, transaction_currency=doc.currency,
+        fiscal_capacity=_total(source)-sum((abs(_total(credit)) for credit in credits), ZERO),
+        fiscal_remaining=-sum((row.transaction for row in global_remaining if row.key.role == 'receivable'), ZERO))
+    return RecordedReleasePlan(source.name, row_name, movements, collections, settlements)
 
 
 @dataclass(frozen=True, repr=False)
@@ -291,6 +345,7 @@ class RecordedReleasePlan:
     row_name: str
     movements: tuple[LedgerMovement, ...]
     collections: tuple = ()
+    settlements: tuple = ()
 
 
 def verify_posted_releases(runtime, doc):
@@ -323,3 +378,7 @@ def verify_posted_releases(runtime, doc):
         require_same_recorded_release(plan.movements, actual.movements)
         if plan.collections != actual.collections:
             raise AdvanceLedgerBudgetError('advance_recorded_collection_changed')
+        for kind in ('cash', 'write_off'):
+            require_same_recorded_release(
+                tuple(row for part in plan.settlements if part.kind == kind for row in part.movements),
+                tuple(row for part in actual.settlements if part.kind == kind for row in part.movements))

@@ -138,10 +138,10 @@ def test_posted_guard_rechecks_collection_even_when_the_fiscal_components_are_un
     release.verify_posted_releases(c.runtime, c.doc)
     # Keep both the new receipt facts and its counterleg internally consistent.
     # Original principal debit, income, VAT and final release are unchanged.
-    c.advance.payments[1].amount += 1
-    c.advance.payments[1].base_amount += 1
+    c.advance.payments[1].amount -= 1
+    c.advance.payments[1].base_amount -= 1
     with ledger_connection.cursor() as cursor:
-        cursor.execute("UPDATE `tabGL Entry` SET credit=credit+1,credit_in_account_currency=credit_in_account_currency+1,credit_in_transaction_currency=credit_in_transaction_currency+1 WHERE voucher_no='ADVANCE' AND account='AR'")
-        cursor.execute("UPDATE `tabGL Entry` SET debit=debit+1,debit_in_account_currency=debit_in_account_currency+1,debit_in_transaction_currency=debit_in_transaction_currency+1 WHERE voucher_no='ADVANCE' AND account='BANK2'")
+        cursor.execute("UPDATE `tabGL Entry` SET credit=credit-1,credit_in_account_currency=credit_in_account_currency-1,credit_in_transaction_currency=credit_in_transaction_currency-1 WHERE voucher_no='ADVANCE' AND account='AR'")
+        cursor.execute("UPDATE `tabGL Entry` SET debit=debit-1,debit_in_account_currency=debit_in_account_currency-1,debit_in_transaction_currency=debit_in_transaction_currency-1 WHERE voucher_no='ADVANCE' AND account='BANK2'")
     with pytest.raises(AdvanceLedgerBudgetError, match='advance_recorded_collection_changed'):
         release.verify_posted_releases(c.runtime, c.doc)

@@ -952,6 +952,7 @@ def append_advance_deduction_gl_entries(sales_invoice_doc, gl_entries: list) -> 
 
     from erpnext.accounts.utils import get_account_currency
     from .advance_ledger_release import REVIEW, read_recorded_release
+    from .advance_collection_evidence import fiscal_release_marker, native_return_target, settlement_marker
     from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudgetError
     from .template_vat_source import fail_declared_vat
 
@@ -959,6 +960,23 @@ def append_advance_deduction_gl_entries(sales_invoice_doc, gl_entries: list) -> 
     for reference in sorted({row["advance_invoice"] for row in rows}):
         _lock_advance_invoice(reference)
     custom_entries, plans = [], []
+
+    def append_movement(movement, **attribution):
+        # A recorded disabled dimension must survive the native merger too.
+        values = dict(account=movement.key.account, against=sales_invoice_doc.customer, _skip_merge=True,
+            **dict(movement.key.dimensions), **attribution)
+        for amount, debit, credit in (
+            (movement.base, "debit", "credit"),
+            (movement.account, "debit_in_account_currency", "credit_in_account_currency"),
+            (movement.transaction, "debit_in_transaction_currency", "credit_in_transaction_currency"),
+        ):
+            values[debit], values[credit] = float(max(amount, 0)), float(max(-amount, 0))
+        entry = sales_invoice_doc.get_gl_dict(values, movement.key.currency, item=sales_invoice_doc)
+        # Native default conversion fills a zero account amount from base.
+        # Exact recorded zero/base-only tails must retain all planned values.
+        entry.update(values)
+        custom_entries.append(entry)
+
     for allocation in rows:
         source_rows = [row for row in _detail_rows(sales_invoice_doc)
                        if _row_value(row, "advance_invoice") == allocation["advance_invoice"]]
@@ -978,30 +996,24 @@ def append_advance_deduction_gl_entries(sales_invoice_doc, gl_entries: list) -> 
             fail_declared_vat(frappe, _, "advance_ledger_components", REVIEW, error.code)
         plans.append(plan)
         for movement in plan.movements:
-            # Recorded disabled dimensions must survive the native merger too;
-            # its current active-dimension key would otherwise collapse them.
-            values = dict(account=movement.key.account, against=sales_invoice_doc.customer, _skip_merge=True,
-                **dict(movement.key.dimensions))
             if movement.key.role == "receivable":
-                values.update(party_type="Customer", party=sales_invoice_doc.customer,
+                append_movement(movement, party_type="Customer", party=sales_invoice_doc.customer,
                     against_voucher_type="Sales Invoice", against_voucher=source.name,
+                    voucher_detail_no=fiscal_release_marker(row_name),
                     remarks="Advance payment applied from {0}".format(source.name))
             else:
                 # Data attribution separates native merging without causing a
                 # non-party against-voucher outstanding update.
-                values.update(voucher_detail_no=row_name,
+                append_movement(movement, voucher_detail_no=row_name,
                     remarks="Advance {0} allocation from {1}".format(movement.key.role, source.name))
-            for amount, debit, credit in (
-                (movement.base, "debit", "credit"),
-                (movement.account, "debit_in_account_currency", "credit_in_account_currency"),
-                (movement.transaction, "debit_in_transaction_currency", "credit_in_transaction_currency"),
-            ):
-                values[debit], values[credit] = float(max(amount, 0)), float(max(-amount, 0))
-            entry = sales_invoice_doc.get_gl_dict(values, movement.key.currency, item=sales_invoice_doc)
-            # Native default conversion fills a zero account amount from base.
-            # Exact recorded zero/base-only tails must retain all planned values.
-            entry.update(values)
-            custom_entries.append(entry)
+        for part in plan.settlements:
+            for movement in part.movements:
+                for target, leg in ((source.name, movement.negate()),
+                        (native_return_target(sales_invoice_doc), movement)):
+                    append_movement(leg, party_type="Customer", party=sales_invoice_doc.customer,
+                        against_voucher_type="Sales Invoice", against_voucher=target,
+                        voucher_detail_no=settlement_marker(row_name, part.kind),
+                        remarks="Advance {0} settlement from {1}".format(part.kind, source.name))
     sales_invoice_doc.set_transaction_currency_and_rate_in_gl_map(custom_entries)
     sales_invoice_doc.flags.zatca_advance_ledger_plan = tuple(plans)
     gl_entries.extend(custom_entries)

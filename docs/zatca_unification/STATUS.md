@@ -1,6 +1,28 @@
 # Implementation status — 2026-12-19
 
-## Current dependency — collection recheck and distinct settlement resources
+## Current integration — paired recorded settlement in DEV
+
+The actual direct writer now retains the original fiscal against-voucher and
+moves independently proved cash/write-off with separate balanced AR pairs.
+Recorded history, fiscal/return caps, late-collection bounds, source reference,
+currencies/dimensions, orphan detection and posted-map observations are checked.
+This changes per-voucher receivables intentionally; fiscal amounts/XML remain
+unchanged. Scope, concrete before/after, admission limits and evidence:
+[ADVANCE_PAIRED_SETTLEMENT.md](ADVANCE_PAIRED_SETTLEMENT.md).
+
+Workstream3 remains active. Native deferred original outstanding/status refresh,
+external original-allocated receipt attribution, final settlement FX cent and
+the other financial/legacy/report requirements remain. No installed/adoption
+acceptance, live/API operation, deployment or next-workstream transition.
+Manifest:299 local/147 private/fixed81.
+
+Checks:374 local financial cases,236 overlapping source-facing cases after the
+final reference guard,33 compatibility cases and225 disjoint private cases in
+two final commands passed. Exact logs, preserved baseline hashes, scope and
+the unchanged live source witness are in the linked note. The fixed81 profile
+was not rerun for this increment; no broader acceptance is inferred.
+
+## Previous dependency — collection recheck and distinct settlement resources
 
 Direct recorded-release plans now retain current original/credit collection
 observations and recheck them after posting. Actual bank/cash counterlegs,

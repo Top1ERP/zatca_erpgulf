@@ -34,7 +34,8 @@ pytestmark = pytest.mark.skipif(os.environ.get('ZATCA_RUN_ISOLATED_MARIADB') != 
 MONEY = ('debit', 'credit', 'debit_in_account_currency', 'credit_in_account_currency',
     'debit_in_transaction_currency', 'credit_in_transaction_currency')
 HEADER = ('name', 'docstatus', 'is_return', 'return_against', 'company', 'customer', 'currency',
-    'net_total', 'total_taxes_and_charges', 'grand_total', 'rounded_total', 'disable_rounded_total')
+    'net_total', 'total_taxes_and_charges', 'grand_total', 'rounded_total', 'disable_rounded_total',
+    'update_outstanding_for_self')
 DETAIL = ('name', 'parent', 'parenttype', 'parentfield', 'idx', 'advance_invoice',
     'allocated_total_amount', 'allocated_taxable_amount', 'allocated_tax_amount')
 GL = ('name', 'company', 'voucher_type', 'voucher_no', 'account', 'account_currency',
@@ -52,7 +53,7 @@ def ledger_connection(connections):
             name varchar(140) primary key, docstatus int, is_return int, return_against varchar(140),
             company varchar(140), customer varchar(140), currency varchar(10),
             net_total decimal(21,9), total_taxes_and_charges decimal(21,9), grand_total decimal(21,9),
-            rounded_total decimal(21,9), disable_rounded_total int,
+            rounded_total decimal(21,9), disable_rounded_total int, update_outstanding_for_self int,
             posting_date date, posting_time time, modified datetime) ENGINE=InnoDB''')
         cursor.execute('''CREATE TABLE `tabZATCA Sales Invoice Advance Deduction` (
             name varchar(140) primary key, parent varchar(140), parenttype varchar(140), parentfield varchar(140),
@@ -140,6 +141,11 @@ def balances(connection):
         return cursor.fetchall()
 
 
+def fiscal_rows(rows):
+    """Keep the old fiscal-component assertions separate from paired transfers."""
+    return [row for row in rows if not str(row.get('voucher_detail_no') or '').startswith('zatca:settlement:')]
+
+
 @pytest.mark.parametrize('major', [15, 16])
 @pytest.mark.parametrize('currency,party', [('SAR', 'SAR'), ('USD', 'USD'), ('USD', 'SAR')])
 @pytest.mark.parametrize('split', [False, True])
@@ -198,7 +204,7 @@ def test_disabled_dimension_values_are_retained_through_native_merge(monkeypatch
 
 
 @pytest.mark.parametrize('fault', ['missing-original', 'untagged', 'wrong-dimension', 'overdrawn', 'missing-history',
-    'account-currency', 'transaction-currency', 'subcent', 'cancelled-source',
+    'account-currency', 'transaction-currency', 'subcent', 'cancelled-source', 'principal-reference',
     'cancelled-history-active-gl', 'draft-history-active-gl', 'deleted-child-active-gl'])
 def test_incomplete_or_conflicting_recorded_history_holds_before_extending_map(
         monkeypatch, upstream16, ledger_connection, fault):
@@ -216,6 +222,7 @@ def test_incomplete_or_conflicting_recorded_history_holds_before_extending_map(
         elif fault == 'transaction-currency': cursor.execute("UPDATE `tabGL Entry` SET transaction_currency='EUR' WHERE voucher_no='ADVANCE'")
         elif fault == 'subcent': cursor.execute("UPDATE `tabGL Entry` SET credit=credit+0.001 WHERE voucher_no='ADVANCE' AND account='DEFERRED' LIMIT 1")
         elif fault == 'cancelled-source': cursor.execute("UPDATE `tabSales Invoice` SET docstatus=2 WHERE name='ADVANCE'")
+        elif fault == 'principal-reference': cursor.execute("UPDATE `tabGL Entry` SET against_voucher='OTHER' WHERE voucher_no='ADVANCE' AND account='AR'")
         elif fault == 'cancelled-history-active-gl': cursor.execute("UPDATE `tabSales Invoice` SET docstatus=2 WHERE name='FINAL'")
         elif fault == 'draft-history-active-gl': cursor.execute("UPDATE `tabSales Invoice` SET docstatus=0 WHERE name='FINAL'")
         elif fault == 'deleted-child-active-gl': cursor.execute("DELETE FROM `tabZATCA Sales Invoice Advance Deduction` WHERE parent='FINAL'")
@@ -229,10 +236,15 @@ def test_incomplete_or_conflicting_recorded_history_holds_before_extending_map(
 
 @pytest.mark.parametrize('major', [15, 16])
 @pytest.mark.parametrize('party', ['SAR', 'USD'])
-@pytest.mark.parametrize('cash_refund', [False, True])
+@pytest.mark.parametrize('cash_refund,funded_original', [(False, False), (True, True), (True, False)])
 def test_original_advance_credit_note_uses_its_recorded_native_components(
-        monkeypatch, upstream16, ledger_connection, major, party, cash_refund):
+        monkeypatch, upstream16, ledger_connection, major, party, cash_refund, funded_original):
     c = setup_case(monkeypatch, upstream16, ledger_connection, major, party=party)
+    if funded_original:
+        # A refund's own GL does not prove that the original received cash.
+        # Qualify the complete recorded source/refund pool, not an unfunded
+        # synthetic refund (that now has a separate negative qualification).
+        merged_pos_original(c, ledger_connection)
     credit = return_document(c, major, c.flt, name='ADVANCE-CREDIT', total=-115, fraction=.5)
     credit.return_against = 'ADVANCE'
     credit.custom_zatca_advance_deduction_details = []
@@ -259,6 +271,11 @@ def test_original_advance_credit_note_uses_its_recorded_native_components(
     c.record_posted(credit, ordinary)
     stored = [row for row in c.posted if row.voucher_no == credit.name]
     store_doc(ledger_connection, credit); store_gl(ledger_connection, credit, stored)
+    if cash_refund and not funded_original:
+        with pytest.raises(DeclaredVatError, match='advance_cash_overdrawn'):
+            post_allocation(c, ledger_connection, 115)
+        assert c.runtime.log_error.call_count == 1
+        return
     final = post_allocation(c, ledger_connection, 115)
     assert next(row for row in final if row.account == 'AR').credit == 359.19
     current = balances(ledger_connection)
@@ -301,12 +318,12 @@ def test_native_pos_cash_is_not_mistaken_for_the_issuance_principal(
                 ','.join(['%s']*len(GL))+')', [values.get(field, 0 if field in MONEY else None) for field in GL])
     first = post_allocation(c, ledger_connection, 115)
     new_final(c, 'SECOND'); second = post_allocation(c, ledger_connection, 115)
-    assert sum(D(str(row.credit)) for row in first+second if row.account == 'AR') == D('718.39')
+    assert sum(D(str(row.credit)) for row in fiscal_rows(first+second) if row.account == 'AR') == D('718.39')
     assert not any(row.account in ('BANK', 'WRITE') for row in first+second)
     assert all(row[-3:] == (D(0), D(0), D(0)) for row in balances(ledger_connection)
         if row[0] in ('DEFERRED', 'TAX-ACCOUNT-0', 'ROUND'))
-    # Current against-advance receivable policy is preserved. This qualifies
-    # principal selection, not cash reconciliation/final outstanding acceptance.
+    # Fiscal principal is unchanged. The separate paired settlement transfers
+    # the cash and write-off without changing bank/expense/VAT/income accounts.
 
 
 def merged_pos_original(c, ledger_connection, *, write_off=False):
@@ -363,13 +380,13 @@ def test_native_merged_paid_original_keeps_recorded_principal_debit_separate_fro
     new_final(c, 'SECOND')
     second = post_allocation(c, ledger_connection, 115)
     expected_base = D('718.39') if currency == 'USD' else D(230)
-    assert sum(D(str(row.credit)) for row in first+second if row.account == 'AR') == expected_base
-    assert sum(D(str(row.credit_in_transaction_currency)) for row in first+second if row.account == 'AR') == D(230)
+    assert sum(D(str(row.credit)) for row in fiscal_rows(first+second) if row.account == 'AR') == expected_base
+    assert sum(D(str(row.credit_in_transaction_currency)) for row in fiscal_rows(first+second) if row.account == 'AR') == D(230)
     assert not any(row.account in ('BANK', 'BANK2', 'WRITE') for row in first+second)
     assert all(row[-3:] == (D(0), D(0), D(0)) for row in balances(ledger_connection)
         if row[0] in ('DEFERRED', 'TAX-ACCOUNT-0', 'ROUND'))
-    # This fixes source admission after native merging. The distinct paid-cash
-    # transfer/outstanding contract is still not implemented by this reader.
+    # The original principal proof is retained independently of the new paired
+    # resource transfer. Whole outstanding/report lifecycles are separate tests.
 
 
 @pytest.mark.parametrize('major', [15, 16])
@@ -411,19 +428,25 @@ def test_posted_check_rejects_native_drift_or_missing_plan_without_committing(
 
 
 @pytest.mark.parametrize('isolation', ['REPEATABLE READ', 'READ COMMITTED'])
+@pytest.mark.parametrize('funded', [False, True])
 def test_second_component_reader_uses_committed_posting_after_an_old_snapshot(
-        monkeypatch, upstream16, ledger_connection, connections, isolation):
+        monkeypatch, upstream16, ledger_connection, connections, isolation, funded):
     c = setup_case(monkeypatch, upstream16, ledger_connection, 16)
+    if funded: merged_pos_original(c, ledger_connection, write_off=True)
     ledger_connection.commit()  # Prior fixture-owned original, never a site.
     first, second = ledger_connection, connections(isolation)
     observer = connections(autocommit=True)
     with second.cursor() as cursor:
         # Give the engine-wait observation a wider fixture-only window under
         # concurrent qualification load. This is not a product retry delay.
-        cursor.execute('SET SESSION innodb_lock_wait_timeout=5')
+        cursor.execute('SET SESSION innodb_lock_wait_timeout=10')
     local = threading.local(); local.connection = first
+    lock_requested = threading.Event()
     def sql(statement, values, *, as_dict=False):
         with local.connection.cursor() as cursor:
+            if (local.connection is second and statement ==
+                    'select name from `tabSales Invoice` where name = %s for update'):
+                lock_requested.set()
             cursor.execute(statement, values)
             rows = cursor.fetchall()
             if as_dict:
@@ -431,7 +454,7 @@ def test_second_component_reader_uses_committed_posting_after_an_old_snapshot(
                 return [frappe._dict(zip(fields, row)) for row in rows]
             return rows
     c.runtime.db.sql = sql
-    post_allocation(c, first, 115)
+    first_rows = post_allocation(c, first, 115)
     new_final(c, 'NEXT'); allocate(c, 115)
     ready, done = threading.Event(), threading.Event()
     results, errors = [], []
@@ -448,28 +471,40 @@ def test_second_component_reader_uses_committed_posting_after_an_old_snapshot(
             results.append(next(row.credit for row in rows if row.account == 'AR'))
             # Current component reads did not discard the caller's old snapshot.
             observed = sql("SELECT count(*) FROM `tabGL Entry` WHERE voucher_no='FINAL'", [])[0][0]
-            assert observed == (0 if isolation == 'REPEATABLE READ' else 3)
+            assert observed == (0 if isolation == 'REPEATABLE READ' else len(first_rows))
             second.commit()
         except BaseException as error:
             errors.append(error); second.rollback()
         finally: done.set()
     worker = threading.Thread(target=submit); worker.start()
     try:
-        assert ready.wait(2)
-        deadline, observed = time.monotonic()+2, False
+        assert ready.wait(5)
+        # Starting a worker is not evidence that it has reached the lock. Native
+        # validation/reference preparation can still run before that request.
+        assert lock_requested.wait(5), repr(errors)
+        deadline, observed = time.monotonic()+4, False
         while time.monotonic() < deadline:
             with observer.cursor() as cursor:
-                cursor.execute('SELECT count(*) FROM information_schema.INNODB_LOCK_WAITS')
+                cursor.execute('''SELECT count(*) FROM information_schema.INNODB_LOCK_WAITS waits
+                    JOIN information_schema.INNODB_TRX requester ON requester.trx_id=waits.requesting_trx_id
+                    JOIN information_schema.INNODB_TRX blocker ON blocker.trx_id=waits.blocking_trx_id
+                    WHERE requester.trx_mysql_thread_id=%s AND blocker.trx_mysql_thread_id=%s''',
+                    (second.thread_id(), first.thread_id()))
                 observed = bool(cursor.fetchone()[0])
             if observed: break
             done.wait(.01)
         assert observed and not done.is_set(), repr(errors)
         first.commit()
-        assert done.wait(2)
+        assert done.wait(5)
         assert not errors and results == [359.19]
-        assert all(all(amount == 0 for amount in row[-3:]) for row in balances(first))
+        assert all(all(amount == 0 for amount in row[-3:]) for row in balances(first)
+            if not funded or row[0] in ('DEFERRED', 'TAX-ACCOUNT-0', 'ROUND'))
+        if funded:
+            with first.cursor() as cursor:
+                cursor.execute("SELECT sum(debit-credit),sum(debit_in_account_currency-credit_in_account_currency),sum(debit_in_transaction_currency-credit_in_transaction_currency) FROM `tabGL Entry` WHERE account='AR' AND against_voucher='ADVANCE'")
+                assert cursor.fetchone() == (D(0), D(0), D(0))
     finally:
-        first.rollback(); worker.join(timeout=3)
+        first.rollback(); worker.join(timeout=5)
         assert not worker.is_alive()
 
 

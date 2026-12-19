@@ -1,11 +1,20 @@
 # Workstream3 — financial compatibility and advances
 
-Current collection evidence and shared resource budgets are documented in
+The paired resource writer is now integrated in DEV with independently checked
+funding history, fiscal/original reference ownership, current late-collection
+bounds and partial-return targets. The fiscal release remains against the
+original; cash/write-off move with separate balanced pairs. This intentionally
+changes per-voucher receivables without changing fiscal amounts/XML. Native
+deferred original outstanding/status refresh, final FX cent, external receipt
+attribution and full lifecycle/report obligations remain open. Exact scope and
+qualification: [ADVANCE_PAIRED_SETTLEMENT.md](ADVANCE_PAIRED_SETTLEMENT.md).
+
+The earlier collection evidence and shared resource budgets are documented in
 [ADVANCE_COLLECTION_EVIDENCE.md](ADVANCE_COLLECTION_EVIDENCE.md). Current POS
 counterlegs distinguish cash from write-off; the posted guard now rechecks those
 observations even when fiscal amounts are unchanged. Multi-resource reversals
-round the total funded portion once. Pair shape has a verifier, but the paired
-writer/funding-history integration and native final rounding remain required.
+round the total funded portion once. That dependency preceded the paired writer;
+its later integration is above. Native final rounding remains required.
 
 Active after local lifecycle closure182a3df. This workstream is not complete.
 Keep the full financial/advance scope below; passing characterization counts

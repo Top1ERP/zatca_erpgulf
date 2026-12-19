@@ -161,6 +161,7 @@ def environment(monkeypatch, major, flt, *, currency='USD', rate='3.123456', par
             assert field == advances.DETAIL_FIELD
             return [frappe._dict(name=row.name, parent=current.name,
                 is_return=int(current.get('is_return') or 0), return_against=current.get('return_against'),
+                update_outstanding_for_self=current.get('update_outstanding_for_self'),
                 allocated_total_amount=row.allocated_total_amount,
                 allocated_taxable_amount=row.allocated_taxable_amount, allocated_tax_amount=row.allocated_tax_amount)
                 for current in documents.values() if current.docstatus == 1 and current.company == company
@@ -172,6 +173,9 @@ def environment(monkeypatch, major, flt, *, currency='USD', rate='3.123456', par
             return [frappe._dict(voucher_no=name) for name in sorted({row.voucher_no for row in posted
                 if not row.is_cancelled and row.voucher_no != reference and row.account == account
                 and row.party == customer and row.against_voucher == reference})]
+        if "voucher_type!='Sales Invoice'" in statement:
+            assert all(row.voucher_type == 'Sales Invoice' for row in posted)
+            return []  # This bounded fixture has no external allocated receipt.
         if 'select entry.* from `tabGL Entry`' in statement:
             reference = values[2]
             record_original(documents[reference])

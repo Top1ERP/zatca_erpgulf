@@ -1,9 +1,8 @@
-"""Expose the unresolved per-voucher receivable policy using native consumers.
+"""Verify funded per-voucher assignment and expose the distinct final FX cent.
 
-These are explicit defect characterizations, not adoption/financial acceptance.
 Only NEW fixture-owned Unix SQL is changed. Native monetary/cash builders,
 payment-ledger mapping and outstanding updater bodies execute at their pins.
-The candidate retargeting is test-local and never changes application policy.
+Unconditional retargeting remains test-local and demonstrably duplicates money.
 """
 
 import ast
@@ -17,6 +16,7 @@ from zatca_erpgulf.ksa_compliance.advance_ledger_budget import (
     AdvanceLedgerBudgetError, ComponentKey, LedgerMovement, plan_collected_cash_transfer,
 )
 from zatca_erpgulf.zatca_erpgulf import advance_ledger_release as release
+from zatca_erpgulf.zatca_erpgulf.advance_collection_evidence import fiscal_release_marker
 from zatca_erpgulf.zatca_erpgulf.tests.test_advance_financial_pipeline import ROOTS, allocate
 from zatca_erpgulf.zatca_erpgulf.tests.test_advance_ledger_release_mariadb import (
     pytestmark, isolated_server, connections, ledger_connection, setup_case, store_doc, store_gl, GL, MONEY,
@@ -40,7 +40,7 @@ def cash_rows(c, doc, amount):
 
 def save_extra_cash(connection, source, rows):
     for index, row in enumerate(rows):
-        values = dict(row, name='ORIGINAL-CASH-'+str(index), voucher_no=source.name,
+        values = dict(row, name=source.name+'-EXTRA-CASH-'+str(index), voucher_no=source.name,
             is_cancelled=0, transaction_currency=source.currency)
         with connection.cursor() as cursor:
             cursor.execute('INSERT INTO `tabGL Entry` ('+','.join('`'+name+'`' for name in GL)+') VALUES ('+
@@ -87,7 +87,7 @@ def native_consumers(c, connection, major):
 @pytest.mark.parametrize('currency,party', [('SAR', 'SAR'), ('USD', 'USD'), ('USD', 'SAR')])
 @pytest.mark.parametrize('advance_paid', [False, True])
 @pytest.mark.parametrize('final_paid', [False, True])
-def test_characterize_current_and_candidate_per_voucher_balances(
+def test_funded_assignment_and_why_unconditional_fiscal_retargeting_is_wrong(
         monkeypatch, upstream16, ledger_connection, major, currency, party, advance_paid, final_paid):
     c = setup_case(monkeypatch, upstream16, ledger_connection, major, currency=currency, party=party)
     source_cash = cash_rows(c, c.advance, 230 if advance_paid else 0)
@@ -107,23 +107,22 @@ def test_characterize_current_and_candidate_per_voucher_balances(
     principal = D('718.39') if currency == 'USD' and party == 'SAR' else D(230)
     share = D('359.20') if currency == 'USD' and party == 'SAR' else D(115)
     current = observe()
-    # Current application policy allocates the credit to the original advance.
-    # This proves the unresolved discrepancy; it does not approve that policy.
-    assert current == {'ADVANCE': principal*(not advance_paid)-share,
-        'FINAL': principal-share*final_paid}
+    transfer = share if advance_paid else D(0)
+    assert current == {'ADVANCE': principal*(not advance_paid)-share+transfer,
+        'FINAL': principal-transfer-share*final_paid}
     with ledger_connection.cursor() as cursor:
         cursor.execute('''UPDATE `tabGL Entry` SET against_voucher=%s
-            WHERE voucher_no=%s AND account='AR' AND against_voucher=%s''',
-            (c.doc.name, c.doc.name, c.advance.name))
+            WHERE voucher_no=%s AND account='AR' AND against_voucher=%s AND voucher_detail_no=%s''',
+            (c.doc.name, c.doc.name, c.advance.name, fiscal_release_marker('FINAL-ADVANCE')))
         assert cursor.rowcount == 1
     candidate = observe()
-    assert candidate == {'ADVANCE': principal*(not advance_paid),
-        'FINAL': principal-share-share*final_paid}
+    assert candidate == {'ADVANCE': current['ADVANCE']+share,
+        'FINAL': current['FINAL']-share}
     assert sum(current.values()) == sum(candidate.values())
-    if final_paid:
-        # Retargeting alone cannot fix the local-AR FX cent: native cash115USD
-        # is359.20SAR, but the remaining recorded receivable is359.19SAR.
-        assert candidate['FINAL'] == (D('-.01') if currency == 'USD' and party == 'SAR' else D(0))
+    if final_paid and advance_paid:
+        # Funding assignment is fixed. Native final cash115USD is359.20SAR,
+        # while its remaining recorded AR is359.19; this distinct cent remains.
+        assert current['FINAL'] == (D('-.01') if currency == 'USD' and party == 'SAR' else D(0))
     c.doc.save.assert_not_called()
     c.advance.save.assert_not_called()
 
@@ -174,7 +173,7 @@ def test_recorded_cash_plan_moves_only_actual_collection_without_retargeting_fis
     planned = plan_collected_cash_transfer(cash_pool, (), gross=D(115),
         company_currency='SAR', transaction_currency=currency)
     assert -sum(row.transaction for row in planned) == min(collected, 115)
-    rows.extend(transfer_pair(c, planned))
+    assert c.doc.flags.zatca_advance_ledger_plan[0].settlements[0].movements == planned
     remaining = 230-min(collected, 115)
     rows.extend(cash_rows(c, c.doc, remaining if final_paid else 0))
     with ledger_connection.cursor() as cursor:
@@ -191,7 +190,9 @@ def test_recorded_cash_plan_moves_only_actual_collection_without_retargeting_fis
     assert observed == {'ADVANCE': principal-cash-fiscal+transfer, 'FINAL': principal-transfer-paid}
     assert all(row.against_voucher == c.advance.name for row in rows
         if row.account == 'AR' and row.remarks and row.remarks.startswith('Advance payment applied'))
-    # Do not silently relax the current guard to admit unbound extra rows. The
-    # future runtime must attribute and verify both cash legs independently.
+    release.verify_posted_releases(c.runtime, c.doc)
+    # Independently verified real pairs are admitted; an arbitrary extra pair
+    # with a test-local marker still must not disappear from fiscal validation.
+    save_extra_cash(ledger_connection, c.doc, transfer_pair(c, planned))
     with pytest.raises(AdvanceLedgerBudgetError, match='advance_recorded_transaction_totals'):
         release.verify_posted_releases(c.runtime, c.doc)
