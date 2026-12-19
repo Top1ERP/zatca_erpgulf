@@ -15,6 +15,7 @@ from .money_apportionment import apportion_money
 CENT = Decimal('0.01')
 ZERO = Decimal('0.00')
 ROLES = ('income', 'vat', 'receivable', 'rounding')
+SETTLEMENT_KINDS = ('cash', 'write_off')
 
 
 class AdvanceLedgerBudgetError(ValueError):
@@ -65,6 +66,19 @@ class LedgerMovement:
 
     def negate(self):
         return LedgerMovement(self.key, -self.base, -self.account, -self.transaction)
+
+
+@dataclass(frozen=True, repr=False)
+class SettlementPart:
+    """An attributed resource's vectors, not a proof of collection or access."""
+    kind: str
+    movements: tuple[LedgerMovement, ...]
+
+    def __post_init__(self):
+        if self.kind not in SETTLEMENT_KINDS or type(self.movements) is not tuple:
+            raise AdvanceLedgerBudgetError('advance_settlement_kind')
+        if any(type(row) is not LedgerMovement for row in self.movements):
+            raise AdvanceLedgerBudgetError('advance_component_money')
 
 
 def _combine(movements):
@@ -226,8 +240,14 @@ def _apportion_recorded_rows(rows, target, sign, company_currency):
     return tuple(result)
 
 
-def _remaining_collected_cash(pool, consumed, company_currency, transaction_currency, direction):
-    """A receivable-only cash budget is not the balanced fiscal component pool."""
+def remaining_settlement_vectors(pool, consumed, *, company_currency, transaction_currency, direction=1):
+    """Receivable-only resources are distinct from the balanced fiscal pool.
+
+    Retain the existing cash-planner technical codes for compatibility; resource
+    classification and identity must be established separately by the reader.
+    """
+    if type(direction) is not int or direction not in (-1, 1):
+        raise AdvanceLedgerBudgetError('advance_cash_target')
     original, used = _combine(pool), _combine(consumed)
     if used.keys() - original.keys():
         raise AdvanceLedgerBudgetError('advance_cash_unknown_component')
@@ -251,18 +271,9 @@ def _remaining_collected_cash(pool, consumed, company_currency, transaction_curr
     return tuple(result)
 
 
-def plan_collected_cash_transfer(pool, consumed, *, gross, company_currency,
-                                 transaction_currency, direction=1):
-    """Plan only cash already collected on the original, up to a fiscal release.
-
-    A caller must first authenticate and attribute the posted cash/transfer rows.
-    An unallocated linked Payment Entry is not this pool. This kernel neither
-    classifies a source, selects against-vouchers, generates both transfer legs,
-    nor fixes final cash/FX rounding. Runtime adoption needs that separate reader
-    and posting contract; this function is not an acceptance capability. For
-    direction-1, gross is an already determined cash reversal target. A partial
-    fiscal return must use plan_collected_cash_reversal to determine that target.
-    """
+def plan_recorded_receivable_transfer(pool, consumed, *, gross, company_currency,
+                                      transaction_currency, direction=1):
+    """Apportion one attributed resource; establish neither funding nor pairing."""
     with localcontext() as context:
         context.prec = 160
         if (type(direction) is not int or direction not in (-1, 1)
@@ -271,12 +282,26 @@ def plan_collected_cash_transfer(pool, consumed, *, gross, company_currency,
                 or gross != gross.quantize(CENT)):
             raise AdvanceLedgerBudgetError('advance_cash_target')
         pool, consumed = tuple(pool), tuple(consumed)
-        remaining = _remaining_collected_cash(pool, consumed, company_currency, transaction_currency, direction)
+        remaining = remaining_settlement_vectors(pool, consumed, company_currency=company_currency,
+            transaction_currency=transaction_currency, direction=direction)
         sign = -direction
         target = min(gross, sum((row.transaction * sign for row in remaining), ZERO))
         output = _apportion_recorded_rows(remaining, target, sign, company_currency)
-        _remaining_collected_cash(pool, (*consumed, *output), company_currency, transaction_currency, direction)
+        remaining_settlement_vectors(pool, (*consumed, *output), company_currency=company_currency,
+            transaction_currency=transaction_currency, direction=direction)
         return output
+
+
+def plan_collected_cash_transfer(pool, consumed, *, gross, company_currency,
+                                 transaction_currency, direction=1):
+    """Cash-only compatibility API; caller must prove this pool is actual cash.
+
+    An unallocated linked receipt is not a collected-on-original pool. For
+    direction-1, gross is a cash target, not a partially funded fiscal amount.
+    Partial fiscal returns use the proportional reversal helper instead.
+    """
+    return plan_recorded_receivable_transfer(pool, consumed, gross=gross,
+        company_currency=company_currency, transaction_currency=transaction_currency, direction=direction)
 
 
 def plan_collected_cash_reversal(original_transfer, reversed_cash, *, gross,
@@ -288,6 +313,64 @@ def plan_collected_cash_reversal(original_transfer, reversed_cash, *, gross,
     fiscal return, not all50. Use actual recorded original/prior cash vectors,
     and take the exact last remaining cash/base cents at fiscal closure.
     """
+    parts = plan_settlement_resources_reversal(
+        (SettlementPart('cash', tuple(original_transfer)),),
+        (SettlementPart('cash', tuple(reversed_cash)),), gross=gross,
+        original_fiscal_gross=original_fiscal_gross, reversed_fiscal_gross=reversed_fiscal_gross,
+        company_currency=company_currency, transaction_currency=transaction_currency)
+    return tuple(row for part in parts for row in part.movements)
+
+
+def _settlement_parts(parts):
+    if type(parts) is not tuple or any(type(part) is not SettlementPart for part in parts):
+        raise AdvanceLedgerBudgetError('advance_settlement_kind')
+    if len({part.kind for part in parts}) != len(parts):
+        raise AdvanceLedgerBudgetError('advance_settlement_kind')
+    return {part.kind: part.movements for part in parts}
+
+
+def plan_settlement_resources(pools, consumed, *, gross, company_currency,
+                               transaction_currency, direction=1):
+    """Share one settlement target across cash and non-cash resources first.
+
+    A fiscal amount is not proof of cash. Known write-off can settle receivables
+    but must never become refundable cash. Largest remainders preserve the total
+    target across kinds; each kind then retains its own recorded currency/dimension
+    vectors. The caller must independently prove all resources and prior pairs.
+    """
+    with localcontext() as context:
+        context.prec = 160
+        if (type(direction) is not int or direction not in (-1, 1)
+                or type(gross) is not Decimal or not gross.is_finite() or gross < 0
+                or len(gross.as_tuple().digits) > 64 or abs(gross.as_tuple().exponent) > 64
+                or gross != gross.quantize(CENT)):
+            raise AdvanceLedgerBudgetError('advance_cash_target')
+        original, used = _settlement_parts(pools), _settlement_parts(consumed)
+        remaining = {kind: remaining_settlement_vectors(original.get(kind, ()), used.get(kind, ()),
+            company_currency=company_currency, transaction_currency=transaction_currency, direction=direction)
+            for kind in SETTLEMENT_KINDS}
+        weights = [sum((-direction*row.transaction for row in remaining[kind]), ZERO)
+            for kind in SETTLEMENT_KINDS]
+        target = min(gross, sum(weights, ZERO))
+        shares = apportion_money(target, weights) if target else [ZERO]*len(weights)
+        result = []
+        for kind, share in zip(SETTLEMENT_KINDS, shares):
+            rows = plan_recorded_receivable_transfer(original.get(kind, ()), used.get(kind, ()),
+                gross=share, company_currency=company_currency, transaction_currency=transaction_currency,
+                direction=direction)
+            if rows: result.append(SettlementPart(kind, rows))
+        return tuple(result)
+
+
+def plan_settlement_resources_reversal(original_transfer, reversed_parts, *, gross,
+                                       original_fiscal_gross, reversed_fiscal_gross,
+                                       company_currency, transaction_currency):
+    """Reverse the total funded share once, then apportion among resource kinds.
+
+    Rounding each resource's proportional fiscal return independently can refund
+    two cents for a one-cent return. Total-first apportionment prevents that and
+    takes each kind's exact last recorded vectors at final fiscal closure.
+    """
     with localcontext() as context:
         context.prec = 160
         for value in (gross, original_fiscal_gross, reversed_fiscal_gross):
@@ -298,18 +381,20 @@ def plan_collected_cash_reversal(original_transfer, reversed_cash, *, gross,
         remaining_fiscal = original_fiscal_gross-reversed_fiscal_gross
         if original_fiscal_gross <= 0 or remaining_fiscal < 0 or gross > remaining_fiscal:
             raise AdvanceLedgerBudgetError('advance_cash_reversal_overdrawn')
-        original_transfer, reversed_cash = tuple(original_transfer), tuple(reversed_cash)
-        if any(type(row) is not LedgerMovement for row in original_transfer):
-            raise AdvanceLedgerBudgetError('advance_component_money')
-        pool = tuple(row.negate() for row in original_transfer)
-        remaining = _remaining_collected_cash(pool, reversed_cash, company_currency, transaction_currency, -1)
-        original_cash = sum((row.transaction for row in pool), ZERO)
-        cash_left = sum((row.transaction for row in remaining), ZERO)
-        if (original_cash > original_fiscal_gross
-                or original_cash-cash_left > reversed_fiscal_gross
-                or cash_left > remaining_fiscal):
+        original, used = _settlement_parts(original_transfer), _settlement_parts(reversed_parts)
+        pool = tuple(SettlementPart(kind, tuple(row.negate() for row in original[kind]))
+            for kind in SETTLEMENT_KINDS if kind in original)
+        indexed_pool = _settlement_parts(pool)
+        remaining = tuple(row for kind in SETTLEMENT_KINDS for row in remaining_settlement_vectors(
+            indexed_pool.get(kind, ()), used.get(kind, ()), company_currency=company_currency,
+            transaction_currency=transaction_currency, direction=-1))
+        original_funded = sum((row.transaction for part in pool for row in part.movements), ZERO)
+        funded_left = sum((row.transaction for row in remaining), ZERO)
+        if (original_funded > original_fiscal_gross
+                or original_funded-funded_left > reversed_fiscal_gross
+                or funded_left > remaining_fiscal):
             raise AdvanceLedgerBudgetError('advance_cash_reversal_overdrawn')
-        target = (cash_left if gross == remaining_fiscal else
-            (cash_left*gross/remaining_fiscal).quantize(CENT, rounding=ROUND_HALF_UP))
-        return plan_collected_cash_transfer(pool, reversed_cash, gross=target,
+        target = (funded_left if gross == remaining_fiscal else
+            (funded_left*gross/remaining_fiscal).quantize(CENT, rounding=ROUND_HALF_UP))
+        return plan_settlement_resources(pool, reversed_parts, gross=target,
             company_currency=company_currency, transaction_currency=transaction_currency, direction=-1)

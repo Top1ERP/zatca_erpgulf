@@ -951,7 +951,7 @@ def append_advance_deduction_gl_entries(sales_invoice_doc, gl_entries: list) -> 
         return gl_entries
 
     from erpnext.accounts.utils import get_account_currency
-    from .advance_ledger_release import REVIEW, RecordedReleasePlan, read_component_release
+    from .advance_ledger_release import REVIEW, read_recorded_release
     from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudgetError
     from .template_vat_source import fail_declared_vat
 
@@ -972,12 +972,12 @@ def append_advance_deduction_gl_entries(sales_invoice_doc, gl_entries: list) -> 
             fail_declared_vat(frappe, _, "advance_ledger_source", REVIEW)
         _validate_same_party_and_currency(sales_invoice_doc, source)
         try:
-            movements = read_component_release(frappe, sales_invoice_doc, allocation, row_name,
+            plan = read_recorded_release(frappe, sales_invoice_doc, allocation, row_name,
                 source=source, account_currency=get_account_currency)
         except AdvanceLedgerBudgetError as error:
             fail_declared_vat(frappe, _, "advance_ledger_components", REVIEW, error.code)
-        plans.append(RecordedReleasePlan(source.name, row_name, movements))
-        for movement in movements:
+        plans.append(plan)
+        for movement in plan.movements:
             # Recorded disabled dimensions must survive the native merger too;
             # its current active-dimension key would otherwise collapse them.
             values = dict(account=movement.key.account, against=sales_invoice_doc.customer, _skip_merge=True,

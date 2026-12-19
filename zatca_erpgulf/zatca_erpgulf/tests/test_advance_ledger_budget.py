@@ -7,7 +7,8 @@ import pytest
 from zatca_erpgulf.ksa_compliance.advance_ledger_budget import (
     AdvanceLedgerBudgetError, ComponentKey, LedgerMovement,
     plan_component_release, remaining_components, plan_collected_cash_transfer,
-    plan_collected_cash_reversal,
+    plan_collected_cash_reversal, SettlementPart, plan_settlement_resources,
+    plan_settlement_resources_reversal,
 )
 
 
@@ -124,6 +125,91 @@ def test_recorded_cash_reversal_cannot_exceed_its_prior_or_remaining_fiscal_port
     with pytest.raises(AdvanceLedgerBudgetError, match='advance_cash_reversal_overdrawn'):
         plan_collected_cash_reversal(original, previous, gross=D(1), original_fiscal_gross=D(115),
             reversed_fiscal_gross=D(previous_fiscal), company_currency='SAR', transaction_currency='USD')
+
+
+def resource_plan(pool, consumed=(), gross='115'):
+    return plan_settlement_resources(pool, consumed, gross=D(gross),
+        company_currency='SAR', transaction_currency='USD')
+
+
+def joined_parts(*parts):
+    return tuple(SettlementPart(kind, tuple(row for group in parts for part in group if part.kind == kind
+        for row in part.movements)) for kind in ('cash', 'write_off'))
+
+
+@pytest.mark.parametrize('party', ['SAR', 'USD'])
+def test_cash_and_write_off_share_a_single_target_and_close_their_own_recorded_vectors(party):
+    pool = (SettlementPart('cash', (movement('receivable', '-702.79', '-225', currency=party),)),
+        SettlementPart('write_off', (movement('receivable', '-15.61', '-5', currency=party),)))
+    first = resource_plan(pool)
+    last = resource_plan(pool, first)
+    assert [(part.kind, sum(row.transaction for row in part.movements)) for part in first] == [
+        ('cash', D('-112.50')), ('write_off', D('-2.50'))]
+    for kind in ('cash', 'write_off'):
+        expected = tuple(row for part in pool if part.kind == kind for row in part.movements)
+        actual = tuple(row for part in joined_parts(first, last) if part.kind == kind for row in part.movements)
+        from zatca_erpgulf.ksa_compliance.advance_ledger_budget import require_same_recorded_release
+        require_same_recorded_release(expected, actual)
+    assert resource_plan(pool, joined_parts(first, last)) == ()
+    assert resource_plan(tuple(reversed(pool))) == first
+
+
+@pytest.mark.parametrize('cash,write_off', [('.01', '.01'), ('.01', '.02'), ('.02', '.03'), ('50', '5')])
+@pytest.mark.parametrize('party', ['SAR', 'USD'])
+def test_fiscal_returns_round_total_funding_once_before_sharing_cash_and_write_off(cash, write_off, party):
+    original = (SettlementPart('cash', (movement('receivable', '-'+cash, '-'+cash, currency=party),)),
+        SettlementPart('write_off', (movement('receivable', '-'+write_off, '-'+write_off, currency=party),)))
+    fiscal = D(cash)+D(write_off)
+    previous, fiscal_used = (), D(0)
+    # One-cent fiscal returns include the .01cash+.01writeoff counterexample.
+    # Every return must preserve its own total, then close each separate pool.
+    steps = [D('.01')]*(int(fiscal*100) if fiscal < 1 else 2)
+    if fiscal >= 1: steps.append(fiscal-sum(steps))
+    for requested in steps:
+        result = plan_settlement_resources_reversal(original, previous, gross=requested,
+            original_fiscal_gross=fiscal, reversed_fiscal_gross=fiscal_used,
+            company_currency='SAR', transaction_currency='USD')
+        assert sum((row.transaction for part in result for row in part.movements), D(0)) == requested
+        previous, fiscal_used = joined_parts(previous, result), fiscal_used+requested
+    assert [(part.kind, sum(row.transaction for row in part.movements)) for part in previous] == [
+        ('cash', D(cash)), ('write_off', D(write_off))]
+
+
+def test_underfunded_resource_returns_do_not_mistake_write_off_for_cash():
+    original = (SettlementPart('cash', (movement('receivable', '-156.17', '-50', currency='USD'),)),
+        SettlementPart('write_off', (movement('receivable', '-15.61', '-5', currency='USD'),)))
+    first = plan_settlement_resources_reversal(original, (), gross=D('57.50'),
+        original_fiscal_gross=D(115), reversed_fiscal_gross=D(0), company_currency='SAR', transaction_currency='USD')
+    last = plan_settlement_resources_reversal(original, first, gross=D('57.50'),
+        original_fiscal_gross=D(115), reversed_fiscal_gross=D('57.50'), company_currency='SAR', transaction_currency='USD')
+    assert [(part.kind, sum(row.transaction for row in part.movements)) for part in first] == [
+        ('cash', D(25)), ('write_off', D('2.50'))]
+    assert sum(row.base for part in first+last for row in part.movements) == D('171.78')
+
+
+@pytest.mark.parametrize('fault', ['duplicate', 'unknown', 'cross-kind', 'foreign-key', 'negative', 'list', 'not-part'])
+def test_resource_labels_and_consumption_cannot_supply_new_funding(fault):
+    cash = SettlementPart('cash', (movement('receivable', '-1', '-1', currency='USD'),))
+    pool, consumed = (cash,), ()
+    with pytest.raises(AdvanceLedgerBudgetError):
+        if fault == 'duplicate': pool = (cash, cash)
+        elif fault == 'unknown': pool = (SettlementPart('loyalty', cash.movements),)
+        elif fault == 'cross-kind': consumed = (SettlementPart('write_off', cash.movements),)
+        elif fault == 'foreign-key': consumed = (SettlementPart('cash', (
+            movement('receivable', '-1', '-1', currency='USD', cost='OTHER'),)),)
+        elif fault == 'negative': pool = (SettlementPart('cash', tuple(row.negate() for row in cash.movements)),)
+        elif fault == 'list': pool = [cash]
+        else: pool = (object(),)
+        resource_plan(pool, consumed)
+
+
+def test_resource_planning_ignores_ambient_decimal_precision():
+    pool = (SettlementPart('cash', (movement('receivable', '-702.79', '-225', currency='USD'),)),
+        SettlementPart('write_off', (movement('receivable', '-15.61', '-5', currency='USD'),)))
+    expected = resource_plan(pool)
+    with localcontext() as context:
+        context.prec = 3
+        assert resource_plan(pool) == expected
 
 
 def key(role, *, currency='SAR', cost='COST', account=None):

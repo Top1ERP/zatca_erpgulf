@@ -1,5 +1,20 @@
 # Implementation status — 2026-12-19
 
+## Current dependency — collection recheck and distinct settlement resources
+
+Direct recorded-release plans now retain current original/credit collection
+observations and recheck them after posting. Actual bank/cash counterlegs,
+declared payment roles and residual write-off are kept distinct; unknown noncash
+is not reclassified. Shared multi-resource planning rounds a fiscal reversal's
+total funded portion once, preventing a one-cent return from reversing two cents
+across cash/write-off. Pair shape checks are available, but no new transfer legs
+are activated by this package. Qualified boundaries and remaining implementation:
+[ADVANCE_COLLECTION_EVIDENCE.md](ADVANCE_COLLECTION_EVIDENCE.md).
+
+Checks:341 local cases (including86 kernel cases) and106 private SQL cases passed.
+Manifest:298 local/146 private/fixed81. Workstream3 stays active. No live/API operation,
+installed/dummy Company rehearsal, deployment or next-workstream transition.
+
 ## Current fix — preserve principal sides after native merging
 
 Recorded principal admission now reads debit and credit sides separately. A

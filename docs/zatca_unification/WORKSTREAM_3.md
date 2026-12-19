@@ -1,5 +1,12 @@
 # Workstream3 — financial compatibility and advances
 
+Current collection evidence and shared resource budgets are documented in
+[ADVANCE_COLLECTION_EVIDENCE.md](ADVANCE_COLLECTION_EVIDENCE.md). Current POS
+counterlegs distinguish cash from write-off; the posted guard now rechecks those
+observations even when fiscal amounts are unchanged. Multi-resource reversals
+round the total funded portion once. Pair shape has a verifier, but the paired
+writer/funding-history integration and native final rounding remain required.
+
 Active after local lifecycle closure182a3df. This workstream is not complete.
 Keep the full financial/advance scope below; passing characterization counts
 cannot approve changed money or substitute for native accounting. Development

@@ -146,6 +146,12 @@ def _allocation(rows, detail, source, income, taxes, rounding, dimensions):
 
 
 def read_component_release(runtime, doc, allocation, row_name, *, source, account_currency, require_posted=False):
+    """Compatibility view of the same plan; this is not posting authorization."""
+    return read_recorded_release(runtime, doc, allocation, row_name, source=source,
+        account_currency=account_currency, require_posted=require_posted).movements
+
+
+def read_recorded_release(runtime, doc, allocation, row_name, *, source, account_currency, require_posted=False):
     """Plan from current posted rows within the caller's advance-locked scope.
 
     Exact existing attributed postings are reused for a recheck/repost. New
@@ -254,13 +260,28 @@ def read_component_release(runtime, doc, allocation, row_name, *, source, accoun
     if current is not None:
         _assert_totals(current, **amounts, direction=direction)
         remaining_components(pool, (*used, *current), **currencies)
-        return current
-    if require_posted:
-        raise AdvanceLedgerBudgetError('advance_recorded_current_missing')
-    rounding_key = (ComponentKey('rounding', round_account, doc.company_currency,
-        tuple((field, round_cost if field == 'cost_center' else doc.get(field) or None) for field in dimensions))
-        if round_account and account_currency(round_account) == doc.company_currency else None)
-    return plan_component_release(pool, used, **amounts, **currencies, rounding_key=rounding_key)
+        movements = current
+    else:
+        if require_posted:
+            raise AdvanceLedgerBudgetError('advance_recorded_current_missing')
+        rounding_key = (ComponentKey('rounding', round_account, doc.company_currency,
+            tuple((field, round_cost if field == 'cost_center' else doc.get(field) or None) for field in dimensions))
+            if round_account and account_currency(round_account) == doc.company_currency else None)
+        movements = plan_component_release(pool, used, **amounts, **currencies, rounding_key=rounding_key)
+    from .advance_collection_evidence import observe_own_voucher_collection
+    from .issuing_reads import read_issuing_doc
+    collection_sources = [source]
+    for credit in credits:
+        saved = read_issuing_doc(runtime, 'Sales Invoice', credit['name'], for_update=True)
+        if (saved.name, saved.get('docstatus'), saved.get('company'), saved.get('customer'),
+                saved.get('currency'), saved.get('is_return'), saved.get('return_against')) != (
+                credit['name'], 1, source.company, source.customer, source.currency, 1, source.name):
+            raise AdvanceLedgerBudgetError('advance_settlement_source')
+        collection_sources.append(saved)
+    collections = tuple(observe_own_voucher_collection(item, by_voucher[item.name],
+        company_currency=doc.company_currency, dimensions=dimensions, account_currency=account_currency,
+        forbidden_accounts=income | taxes | rounding) for item in collection_sources)
+    return RecordedReleasePlan(source.name, row_name, movements, collections)
 
 
 @dataclass(frozen=True, repr=False)
@@ -269,6 +290,7 @@ class RecordedReleasePlan:
     advance_invoice: str
     row_name: str
     movements: tuple[LedgerMovement, ...]
+    collections: tuple = ()
 
 
 def verify_posted_releases(runtime, doc):
@@ -296,6 +318,8 @@ def verify_posted_releases(runtime, doc):
         allocation = {field: row.get(field) for field in
             ('allocated_taxable_amount', 'allocated_tax_amount', 'allocated_total_amount')}
         source = read_issuing_doc(runtime, 'Sales Invoice', plan.advance_invoice, for_update=True)
-        actual = read_component_release(runtime, doc, allocation, plan.row_name, source=source,
+        actual = read_recorded_release(runtime, doc, allocation, plan.row_name, source=source,
             account_currency=get_account_currency, require_posted=True)
-        require_same_recorded_release(plan.movements, actual)
+        require_same_recorded_release(plan.movements, actual.movements)
+        if plan.collections != actual.collections:
+            raise AdvanceLedgerBudgetError('advance_recorded_collection_changed')
