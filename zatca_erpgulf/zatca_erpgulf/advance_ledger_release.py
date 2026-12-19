@@ -89,21 +89,39 @@ def _role(row, source, income, taxes, rounding):
     return None
 
 
+def _receivable_side(row, key, *, credit):
+    """Preserve one recorded side, without an amount/rate reconstruction."""
+    fields = ('credit', 'credit_in_account_currency', 'credit_in_transaction_currency') if credit else (
+        'debit', 'debit_in_account_currency', 'debit_in_transaction_currency')
+    values = tuple(_money(row.get(field)) for field in fields)
+    if any(value < 0 for value in values):
+        raise AdvanceLedgerBudgetError('advance_recorded_principal_ambiguous')
+    sign = -1 if credit else 1
+    return LedgerMovement(key, *(value*sign for value in values))
+
+
 def _principal(rows, source, income, taxes, rounding, dimensions, *, credit=False):
     """Select issuance principal; cash/stock/write-off movements must net to0.
 
-    The ordinary positive receivable is issuance principal. Its opposite cash
-    settlement side is excluded with the corresponding bank/cash/write-off rows.
+    Native merging can put principal debit and POS settlement credit in the
+    SAME row. Preserve each recorded side instead of interpreting its net as
+    principal. Its opposite settlement side remains with bank/cash/write-off rows.
     A direct advance credit note has the opposite principal direction. No entire
     paid receivable balance is mistaken for the original invoice's principal.
     """
     selected, other = [], []
     for row in rows:
         role = _role(row, source, income, taxes, rounding)
-        amount = _money(row.get('debit')) - _money(row.get('credit'))
-        if role == 'receivable' and amount * (-1 if credit else 1) <= 0:
-            role = None
-        (selected if role else other).append(_movement(row, role or 'rounding', dimensions))
+        if role == 'receivable':
+            key = _movement(row, role, dimensions).key
+            principal = _receivable_side(row, key, credit=credit)
+            settlement = _receivable_side(row, key, credit=not credit)
+            if principal.base or principal.account or principal.transaction:
+                selected.append(principal)
+            if settlement.base or settlement.account or settlement.transaction:
+                other.append(settlement)
+        else:
+            (selected if role else other).append(_movement(row, role or 'rounding', dimensions))
     if any(sum((getattr(row, field) for row in other), ZERO) != 0 for field in ('base', 'transaction')):
         raise AdvanceLedgerBudgetError('advance_recorded_principal_ambiguous')
     return tuple(selected)

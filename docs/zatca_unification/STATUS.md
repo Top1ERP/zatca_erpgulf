@@ -1,6 +1,24 @@
 # Implementation status — 2026-12-19
 
-## Current engineering — collected-cash kernel and native receipts
+## Current fix — preserve principal sides after native merging
+
+Recorded principal admission now reads debit and credit sides separately. A
+native paid original can have debit230 and credit230 in one AR row; its net0
+does not erase its principal. The opposite settlement side still must balance
+with bank/cash/write-off movements. Exact source/component/currency/orphan and
+posted-map checks remain. Qualified release money is unchanged; merged-source
+false holds are corrected. Prior-function reproduction, negative cases, native
+credit/refund coverage and the distinct remaining cash attribution requirements:
+[ADVANCE_MERGED_PRINCIPAL.md](ADVANCE_MERGED_PRINCIPAL.md).
+
+Final checks:322 local financial cases and148 private cases passed, including
+the12 prior-function false-hold comparisons,8 malformed-side denials and4 new
+merged-credit/refund variants. Counts overlap; exact logs and boundaries are in
+the note. Workstream3 stays active; staged cash transfer, final settlement
+rounding and other requirements remain open.
+No installed/adoption acceptance, live/API operation or workstream4 transition.
+
+## Previous foundation — collected-cash kernel and native receipts
 
 Native PaymentEntry monetary builders now join the existing GL balancing,
 Payment Ledger and outstanding SQL qualifications. The12 ordinary-account cases

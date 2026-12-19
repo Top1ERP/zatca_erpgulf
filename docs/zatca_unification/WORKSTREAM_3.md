@@ -143,3 +143,13 @@ paired writer/admission, native final settlement rounding and full cash/report
 lifecycles before adopting it. See
 [ADVANCE_COLLECTED_CASH_PLAN.md](ADVANCE_COLLECTED_CASH_PLAN.md). This is progress
 on the full receivable obligation, not acceptance or removal of remaining scope.
+
+Native whole-map qualification also found and corrected principal selection
+after paid-original merging: its actual debit/credit sides are kept independently,
+including the opposite credit-note direction. The bank/write-off counterlegs
+still have to balance, and missing/conflicting sides still hold. This fixes a
+reproduced source admission defect, not collection-mode attribution or final
+cash settlement. The merged row's `against` display can retain the income
+account, so it cannot identify actual cash. See
+[ADVANCE_MERGED_PRINCIPAL.md](ADVANCE_MERGED_PRINCIPAL.md) and continue the full
+cash reader/pair/rounding/report obligations without changing accepted history.

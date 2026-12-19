@@ -6,8 +6,10 @@ into private DECIMAL(21,9) tables. This is not installed ERP posting acceptance.
 """
 
 import copy
+import hashlib
 from decimal import Decimal as D
 import os
+from pathlib import Path
 import threading
 import time
 
@@ -227,8 +229,9 @@ def test_incomplete_or_conflicting_recorded_history_holds_before_extending_map(
 
 @pytest.mark.parametrize('major', [15, 16])
 @pytest.mark.parametrize('party', ['SAR', 'USD'])
+@pytest.mark.parametrize('cash_refund', [False, True])
 def test_original_advance_credit_note_uses_its_recorded_native_components(
-        monkeypatch, upstream16, ledger_connection, major, party):
+        monkeypatch, upstream16, ledger_connection, major, party, cash_refund):
     c = setup_case(monkeypatch, upstream16, ledger_connection, major, party=party)
     credit = return_document(c, major, c.flt, name='ADVANCE-CREDIT', total=-115, fraction=.5)
     credit.return_against = 'ADVANCE'
@@ -244,6 +247,12 @@ def test_original_advance_credit_note_uses_its_recorded_native_components(
     ordinary = []
     for name in ('make_customer_gl_entry', 'make_tax_gl_entries', 'make_item_gl_entries', 'make_precision_loss_gl_entry'):
         c.methods[name](credit, ordinary)
+    if cash_refund:
+        c.currencies['BANK'] = 'SAR'
+        credit.is_pos, credit.account_for_change_amount, credit.change_amount = 1, None, 0
+        credit.payments = [NativeRecord(account='BANK', amount=-115, base_amount=-359.20)]
+        c.methods['make_pos_gl_entries'](credit, ordinary)
+        ordinary = c.methods['merge_similar_entries'](ordinary, precision=2)
     c.methods['toggle_debit_credit_if_negative'](ordinary)
     c.methods['process_debit_credit_difference'](ordinary)
     credit.set_transaction_currency_and_rate_in_gl_map(ordinary)
@@ -252,7 +261,12 @@ def test_original_advance_credit_note_uses_its_recorded_native_components(
     store_doc(ledger_connection, credit); store_gl(ledger_connection, credit, stored)
     final = post_allocation(c, ledger_connection, 115)
     assert next(row for row in final if row.account == 'AR').credit == 359.19
-    assert all(all(amount == 0 for amount in row[-3:]) for row in balances(ledger_connection))
+    current = balances(ledger_connection)
+    assert all(all(amount == 0 for amount in row[-3:]) for row in current
+        if not cash_refund or row[0] in ('DEFERRED', 'TAX-ACCOUNT-0', 'ROUND'))
+    if cash_refund:
+        assert sum(row[-3] for row in current) == 0
+        assert sum(row[-1] for row in current) == 0
 
 
 @pytest.mark.parametrize('major', [15, 16])
@@ -293,6 +307,92 @@ def test_native_pos_cash_is_not_mistaken_for_the_issuance_principal(
         if row[0] in ('DEFERRED', 'TAX-ACCOUNT-0', 'ROUND'))
     # Current against-advance receivable policy is preserved. This qualifies
     # principal selection, not cash reconciliation/final outstanding acceptance.
+
+
+def merged_pos_original(c, ledger_connection, *, write_off=False):
+    """Execute ordinary/cash/write-off native GL followed by actual merging."""
+    c.currencies.update(BANK='SAR', BANK2='SAR', WRITE='SAR')
+    source = c.advance
+    source.is_pos, source.account_for_change_amount, source.change_amount = 1, None, 0
+    source.write_off_account, source.write_off_cost_center = 'WRITE', 'COST'
+    source.write_off_amount = 5 if write_off else 0
+    source.base_write_off_amount = c.flt(source.write_off_amount*source.conversion_rate, 2)
+    source.payments = [NativeRecord(account=account, amount=amount,
+        base_amount=c.flt(amount*source.conversion_rate, 2))
+        for account, amount in [('BANK', 100), ('BANK2', 125 if write_off else 130)]]
+    cached = c.runtime.get_cached_value
+    c.runtime.get_cached_value = lambda dt, name, field: 'COST' if field == 'cost_center' else cached(dt, name, field)
+    whole = []
+    for method in ('make_customer_gl_entry', 'make_tax_gl_entries', 'make_item_gl_entries',
+                   'make_precision_loss_gl_entry', 'make_pos_gl_entries', 'make_write_off_gl_entry'):
+        c.methods[method](source, whole)
+    c.methods['process_debit_credit_difference'](whole)
+    source.set_transaction_currency_and_rate_in_gl_map(whole)
+    whole = c.methods['merge_similar_entries'](whole, precision=2)
+    whole = c.methods['toggle_debit_credit_if_negative'](whole)
+    party_rows = [row for row in whole if row.account == 'AR']
+    assert len(party_rows) == 1
+    assert party_rows[0].debit_in_transaction_currency == party_rows[0].credit_in_transaction_currency == 230
+    assert party_rows[0].against == 'DEFERRED'  # Display text survives the first merged row, not cash attribution.
+    with ledger_connection.cursor() as cursor:
+        cursor.execute('DELETE FROM `tabGL Entry` WHERE voucher_no=%s', (source.name,))
+    store_gl(ledger_connection, source, whole)
+    return whole
+
+
+@pytest.mark.parametrize('major', [15, 16])
+@pytest.mark.parametrize('currency,party', [('SAR', 'SAR'), ('USD', 'USD'), ('USD', 'SAR')])
+@pytest.mark.parametrize('write_off', [False, True])
+def test_native_merged_paid_original_keeps_recorded_principal_debit_separate_from_settlement_credit(
+        monkeypatch, upstream16, ledger_connection, major, currency, party, write_off):
+    c = setup_case(monkeypatch, upstream16, ledger_connection, major, currency=currency, party=party)
+    whole = merged_pos_original(c, ledger_connection, write_off=write_off)
+    old = Path(__file__).with_name('fixtures')/'advance_principal_f89da88.py'
+    content = old.read_bytes()
+    assert hashlib.sha256(content).hexdigest() == '4584f9e6467147021fa9ab45bbf7cdeb98f05d83ff68a4696f6004821239c4c2'
+    namespace = dict(vars(release))
+    exec(compile(content, 'frozen-principal/f89da88', 'exec'), namespace)
+    # Exact previous function closure, not an approximation or an approved
+    # financial oracle. Both native whole maps reproduce its false hold.
+    with pytest.raises(release.AdvanceLedgerBudgetError, match='advance_recorded_principal_ambiguous'):
+        stored = c.runtime.db.sql('SELECT * FROM `tabGL Entry` WHERE voucher_no=%s',
+            (c.advance.name,), as_dict=True)
+        namespace['_principal'](stored, c.advance, {'DEFERRED'}, {'TAX-ACCOUNT-0'}, {'ROUND'},
+            ('cost_center', 'project', 'finance_book'))
+    first = post_allocation(c, ledger_connection, 115)
+    new_final(c, 'SECOND')
+    second = post_allocation(c, ledger_connection, 115)
+    expected_base = D('718.39') if currency == 'USD' else D(230)
+    assert sum(D(str(row.credit)) for row in first+second if row.account == 'AR') == expected_base
+    assert sum(D(str(row.credit_in_transaction_currency)) for row in first+second if row.account == 'AR') == D(230)
+    assert not any(row.account in ('BANK', 'BANK2', 'WRITE') for row in first+second)
+    assert all(row[-3:] == (D(0), D(0), D(0)) for row in balances(ledger_connection)
+        if row[0] in ('DEFERRED', 'TAX-ACCOUNT-0', 'ROUND'))
+    # This fixes source admission after native merging. The distinct paid-cash
+    # transfer/outstanding contract is still not implemented by this reader.
+
+
+@pytest.mark.parametrize('major', [15, 16])
+@pytest.mark.parametrize('fault', ['missing-principal', 'wrong-transaction', 'negative-side', 'unpaired-cash'])
+def test_merged_principal_still_requires_exact_saved_sides_and_balanced_settlement(
+        monkeypatch, upstream16, ledger_connection, major, fault):
+    c = setup_case(monkeypatch, upstream16, ledger_connection, major)
+    merged_pos_original(c, ledger_connection)
+    with ledger_connection.cursor() as cursor:
+        if fault == 'missing-principal':
+            cursor.execute("UPDATE `tabGL Entry` SET debit=0,debit_in_account_currency=0,debit_in_transaction_currency=0 WHERE voucher_no='ADVANCE' AND account='AR'")
+        elif fault == 'wrong-transaction':
+            cursor.execute("UPDATE `tabGL Entry` SET debit_in_transaction_currency=229 WHERE voucher_no='ADVANCE' AND account='AR'")
+        elif fault == 'negative-side':
+            cursor.execute("UPDATE `tabGL Entry` SET debit_in_account_currency=-230 WHERE voucher_no='ADVANCE' AND account='AR'")
+        else:
+            cursor.execute("UPDATE `tabGL Entry` SET credit=credit+1,credit_in_transaction_currency=credit_in_transaction_currency+1 WHERE voucher_no='ADVANCE' AND account='AR'")
+    allocate(c, 115)
+    before = [frappe._dict(account='EXISTING', debit=1, credit=1)]
+    with pytest.raises(DeclaredVatError, match='recorded ledger'):
+        advances.append_advance_deduction_gl_entries(c.doc, before)
+    assert len(before) == 1 and before[0].account == 'EXISTING'
+    assert c.runtime.log_error.call_count == 1
 
 
 @pytest.mark.parametrize('change', ['missing-gl', 'amount', 'dimension', 'plan'])
