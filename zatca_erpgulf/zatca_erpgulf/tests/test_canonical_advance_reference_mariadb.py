@@ -76,6 +76,21 @@ def test_source_bound_references_reach_exact_native_custody(canonical, monkeypat
     advance.save.assert_not_called(); advance.db_set.assert_not_called(); c.b.request.assert_not_called()
 
 
+@pytest.mark.parametrize('case', [(0, 'company', 'Live', True)], indirect=True)
+@pytest.mark.parametrize('canonical', [('invoice-template-15', currency, major)
+    for currency in ('SAR', 'USD') for major in (15, 16)], indirect=True)
+def test_saved_phase1_midnight_duration_is_valid_in_the_scoped_reference(canonical, monkeypatch):
+    from datetime import timedelta
+    c = canonical
+    advance = attach(c, monkeypatch)
+    advance.posting_time = timedelta(0)
+    assert c.run()['accepted']
+    retained = native_dispatch.read_retained_invoice('Sales Invoice', c.source.name, runtime=c.runtime)
+    root = etree.fromstring(retained.original_xml)
+    assert root.xpath('./cac:InvoiceLine/cac:DocumentReference/cbc:IssueTime/text()', namespaces=NS) == ['00:00:00']
+    assert c.head() == '1' and len(c.requests) == 1
+
+
 @pytest.mark.parametrize('case', [(0, owner, 'Live', True) for owner in ('company', 'device', 'linked')], indirect=True)
 @pytest.mark.parametrize('canonical', [('item-template-mixed-rates', currency, major)
     for currency in ('SAR', 'USD') for major in (15, 16)], indirect=True)

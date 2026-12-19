@@ -115,3 +115,13 @@ cases and remaining obligations:
 issued-original VAT provenance, every fiscal ratio/rounding case, deleted legacy
 dimension metadata, full cash/outstanding/VAT reporting or earlier-operation
 financial admission. No installed/adoption acceptance or next-axis transition.
+
+Issued native/reviewed historical originals now supply direct reference groups,
+exemption text, UUID and lexical clock to generation and final admission. The
+explicit saved Phase1 declaration path avoids current-master reconstruction;
+ambiguous or unreviewed history holds. Debug and Compliance share the resolver;
+sample references are read before Compliance counter writes. See
+[ADVANCE_ISSUED_REFERENCE_SOURCE.md](ADVANCE_ISSUED_REFERENCE_SOURCE.md) for the
+intentional admission changes and exact qualified boundary. This narrows the
+issued-original obligation for the direct adapter only. Complete legacy/custom
+adapters, cumulative fiscal group budgets and the other requirements above remain.

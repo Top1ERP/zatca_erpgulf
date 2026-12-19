@@ -31,12 +31,16 @@ def replay(boundary, materials, monkeypatch, connections, tables, tmp_path, requ
     validation_type = 'Standard Invoice' if len(options)>5 and options[5] else 'Simplified Invoice'
     parameters = (kind, index, '1', source_kind, validation_type)
     if len(options)>6: parameters += (options[6],)
+    advance_original = len(options) > 7 and options[7]
+    if advance_original: parameters += ('300000000000003',)
     t = legacy.__wrapped__(boundary, materials, monkeypatch, connections, tables, tmp_path,
         SimpleNamespace(param=parameters))
     doc, records, _mode = fixture_data(case, 16, currency, False)
     preserve = {key: t.source.get(key) for key in ('doctype', 'name', 'company', 'custom_uuid',
         'custom_zatca_icv', 'custom_zatca_issuing_unit', 'custom_zatca_pos_name', 'docstatus')}
     vars(t.source).update(vars(doc)); vars(t.source).update(preserve)
+    if advance_original:
+        t.source.is_advance_payment, t.source.is_return = 1, 0
     t.b.company.default_currency = 'SAR'; t.b.company.custom_submit_line_item_discount_to_zatca = 0
     records.pop(('Company', doc.company))
     original = t.runtime.get_doc
@@ -50,6 +54,8 @@ def replay(boundary, materials, monkeypatch, connections, tables, tmp_path, requ
         monkeypatch.setattr(module, 'frappe', t.runtime); monkeypatch.setattr(module, '_', lambda text, *args: text)
     current = financial.render_current_financial_xml(t.source, runtime=t.runtime)
     root = etree.fromstring(t.xml)
+    if advance_original:
+        root.find('cbc:InvoiceTypeCode', financial.NS).text = '386'
     for node in list(root):
         if etree.QName(node).localname in financial.FINANCIAL: root.remove(node)
     for node in etree.fromstring(current): root.append(node)

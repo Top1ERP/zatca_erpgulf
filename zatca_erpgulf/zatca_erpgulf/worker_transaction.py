@@ -13,7 +13,7 @@ from contextvars import ContextVar
 from .dispatch_storage_context import (
     CONTROL, CONTROL_FIELDS, StorageContextError, derive_storage_cipher, verify_storage_probe,
 )
-from .preparation_database import preparation_database
+from .preparation_database import preparation_database, ReadOnlyPreparationDatabase
 
 
 OWNED_WORKER = ContextVar('zatca_owned_worker_transaction',default=None)
@@ -171,6 +171,26 @@ class WorkerTransaction:
             try:yield view
             finally:self._expected_db=self.database
         self.require_owner()
+
+    @contextmanager
+    def reading_business(self, business_tables):
+        """Reuse a subset of an owned read view; never nest a transaction.
+
+        Custody reads during generation need the same current source/child
+        locks. They cannot add tables, acquire another owner or end preparation.
+        The ordinary preparing boundary remains non-reentrant.
+        """
+        self.require_owner()
+        if self._expected_db is self.database:
+            with self.preparing(business_tables) as view:
+                yield view
+        else:
+            view = self._expected_db
+            if type(view) is not ReadOnlyPreparationDatabase:
+                raise WorkerTransactionError('worker_read_context')
+            view.require_business_tables(business_tables)
+            yield view
+            self.require_owner()
 
     def utc_now(self):
         """Use this transaction's server clock for lease/audit observations."""

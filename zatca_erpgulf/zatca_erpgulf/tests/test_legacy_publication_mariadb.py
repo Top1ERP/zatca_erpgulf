@@ -34,6 +34,65 @@ pytestmark=pytest.mark.skipif(os.environ.get('ZATCA_RUN_ISOLATED_MARIADB')!='1',
 REASON='Review the current synthetic invoice against its exact captured original for printing.'
 
 
+@pytest.mark.parametrize('replay', [(kind, index, 'sales', case, currency, False, IDENTITY, True)
+    for kind, index in [('company', 0), ('device', 2), ('linked', 1)]
+    for case in ('item-template-mixed-rates', 'item-template-zero')
+    for currency in ('SAR', 'USD')], indirect=True)
+@pytest.mark.parametrize('mode', ['standalone', 'owned', 'preparing'])
+def test_reviewed_advance_reference_reads_issued_groups_without_current_templates(
+        printable, mode):
+    from contextlib import nullcontext
+    from lxml import etree
+    from zatca_erpgulf.zatca_erpgulf.advance_reference_source import resolve_reference_source
+    from zatca_erpgulf.zatca_erpgulf.artifact_evidence import NS
+    from zatca_erpgulf.zatca_erpgulf.issuing_attempt import issuing_attempt
+    from zatca_erpgulf.zatca_erpgulf.worker_transaction import owned_worker_transaction
+    from zatca_erpgulf.zatca_erpgulf.native_dispatch import _business_tables
+    t = printable
+    t.publish()
+    t.recover()  # Intercepted synthetic receipt; no authority endpoint is called.
+    if not t.source.total_taxes_and_charges:
+        for item in t.source.items:
+            template = t.runtime.get_doc('Item Tax Template', item.item_tax_template)
+            template.custom_zatca_tax_category, template.custom_exemption_reason_code = 'Exempted', 'VATEX-SA-29'
+    root = etree.fromstring(t.xml)
+    commits = t.database.commits
+    transaction = owned_worker_transaction(t.runtime) if mode != 'standalone' else nullcontext()
+    with transaction as owner:
+        reading = owner.preparing(_business_tables(t.runtime, t.source)) if mode == 'preparing' else nullcontext()
+        with reading, issuing_attempt(t.b.company.abbr, t.source, purpose='debug', runtime=t.runtime, translate=str) as scope:
+            saved = t.runtime.get_doc('Sales Invoice', t.source.name)
+            value = resolve_reference_source(scope, saved)
+            assert value.source_kind == 'REVIEWED_HISTORICAL_ORIGINAL'
+            assert value.issue_time == root.find('cbc:IssueTime', NS).text
+            assert value.uuid == root.find('cbc:UUID', NS).text
+            expected = {(node.find('cbc:ID', NS).text, node.find('cbc:Percent', NS).text)
+                for node in root.xpath('./cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory', namespaces=NS)}
+            assert {(group.code, f'{group.rate:.2f}') for group in value.groups} == expected
+            assert resolve_reference_source(scope, saved) is value
+    assert t.database.commits == commits and len(t.exchanges) == 1
+    t.b.request.assert_not_called()
+
+
+@pytest.mark.parametrize('replay', [('company', 0, 'sales', 'item-template-mixed-rates', 'SAR', False, IDENTITY, True)], indirect=True)
+@pytest.mark.parametrize('fault', ['missing-receipt', 'missing-review', 'read-access'])
+def test_historical_reference_requires_review_receipt_and_source_access(printable, fault):
+    from zatca_erpgulf.zatca_erpgulf.advance_reference_source import resolve_reference_source
+    from zatca_erpgulf.zatca_erpgulf.financial_xml_validation import FinancialXMLValidationError
+    from zatca_erpgulf.zatca_erpgulf.issuing_attempt import issuing_attempt
+    t = printable
+    if fault != 'missing-review': t.publish()
+    if fault == 'read-access':
+        t.runtime.has_permission = lambda dt, operation, *, doc, user, raise_exception=True: dt != 'Sales Invoice'
+    commits = t.database.commits
+    with issuing_attempt(t.b.company.abbr, t.source, purpose='debug', runtime=t.runtime, translate=str) as scope:
+        with pytest.raises(FinancialXMLValidationError) as caught:
+            resolve_reference_source(scope, t.runtime.get_doc('Sales Invoice', t.source.name))
+    assert str(caught.value).startswith('financial_reference_')
+    assert t.database.commits == commits and not t.exchanges
+    t.b.request.assert_not_called()
+
+
 class NativeRecord(Document):
     def as_dict(self):
         return {key:value for key,value in vars(self).items() if not callable(value) and key not in ('meta','flags')}

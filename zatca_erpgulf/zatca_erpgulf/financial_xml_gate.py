@@ -23,12 +23,13 @@ def require_financial_xml(content, scope):
         if not is_advance_payment_invoice(advance):
             raise FinancialXMLValidationError(('financial_reference_original_marker',))
         return advance
+    from .advance_reference_source import resolve_reference_source
     try:
         if source is None or source.get('doctype') not in ('Sales Invoice', 'POS Invoice'):
             raise FinancialXMLValidationError(('financial_source_unbound',))
         validate_financial_xml(content, source, company_currency=scope.company.get('default_currency'),
             read_template=lambda dt, name: read_issuing_doc(scope.runtime, dt, name),
-            read_advance=read_advance)
+            read_advance=read_advance, read_reference_source=lambda advance: resolve_reference_source(scope, advance))
     except FinancialXMLValidationError as error:
         message = NOMINAL_REVIEW if 'financial_nominal_valuation_missing' in error.issues else REVIEW
         if any(issue.startswith('financial_reference') for issue in error.issues):

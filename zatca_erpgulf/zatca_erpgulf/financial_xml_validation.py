@@ -191,9 +191,10 @@ class AdvanceReferenceGroup:
     reason: str | None
     net: Decimal
     tax: Decimal
+    reason_text: str | None = None
 
 
-def advance_reference_groups(doc, advance, allocation, *, read_template):
+def advance_reference_groups(doc, advance, allocation, *, read_template, declared_source=None):
     """Use declared original groups, never rounded allocation tax/net as a rate.
 
     Split the saved allocation net by original group nets using largest
@@ -210,15 +211,26 @@ def advance_reference_groups(doc, advance, allocation, *, read_template):
                 or advance.get('company_currency') not in (None, '', 'SAR')):
             raise FinancialXMLValidationError(('financial_reference_original',))
         issues = []
-        sources = _source_lines(advance, read_template, issues)
-        groups = {}
+        groups, texts = {}, {}
+        if declared_source is None:
+            sources = _source_lines(advance, read_template, issues)
+        else:
+            from .advance_reference_source import AdvanceReferenceSource
+            if (type(declared_source) is not AdvanceReferenceSource
+                    or declared_source.invoice_id != advance.name or declared_source.currency != advance.currency
+                    or declared_source.net != q2(advance.get('net_total'))
+                    or declared_source.tax != q2(advance.get('total_taxes_and_charges'))):
+                raise FinancialXMLValidationError(('financial_reference_original_binding',))
+            sources = declared_source.groups
         for source in sources:
             if source.rate != q2(source.rate):
                 issues.append('financial_reference_rate_scale')
             key = source.code, source.rate, source.reason
             groups[key] = groups.get(key, ZERO) + source.net
+            texts[key] = getattr(source, 'reason_text', None)
         source_net = sum(groups.values(), ZERO)
-        source_tax = sum((vat_from_group(net, key[1]) for key, net in groups.items()), ZERO)
+        source_tax = (sum((row.tax for row in declared_source.groups), ZERO) if declared_source is not None
+                      else sum((vat_from_group(net, key[1]) for key, net in groups.items()), ZERO))
         if (source_net <= 0 or source_net != q2(advance.get('net_total'))
                 or source_tax != q2(advance.get('total_taxes_and_charges'))):
             issues.append('financial_reference_original_totals')
@@ -230,14 +242,14 @@ def advance_reference_groups(doc, advance, allocation, *, read_template):
             raise FinancialXMLValidationError(issues)
         keys = list(groups)
         nets = apportion_money(net, [groups[key] for key in keys])
-        result = tuple(AdvanceReferenceGroup(*key, amount, vat_from_group(amount, key[1]))
+        result = tuple(AdvanceReferenceGroup(*key, amount, vat_from_group(amount, key[1]), texts[key])
             for key, amount in zip(keys, nets) if amount or net == 0)
         if sum((group.tax for group in result), ZERO) != tax:
             raise FinancialXMLValidationError(('financial_reference_allocation_vat',))
         return result
 
 
-def validate_financial_xml(content, doc, *, company_currency, read_template, read_advance=None):
+def validate_financial_xml(content, doc, *, company_currency, read_template, read_advance=None, read_reference_source=None):
     """Validate complete source/line/group/document money, preserving exact bytes.
 
     Nominal documents use their saved fiscal valuation and ordinary totals;
@@ -248,12 +260,12 @@ def validate_financial_xml(content, doc, *, company_currency, read_template, rea
     with localcontext() as context:
         context.prec = 160
         try:
-            return _validate(content, doc, company_currency, read_template, read_advance)
+            return _validate(content, doc, company_currency, read_template, read_advance, read_reference_source)
         except (AccountTaxRateError, RoundingSourceError, InvalidOperation) as error:
             raise FinancialXMLValidationError(('financial_source_context:' + type(error).__name__,)) from None
 
 
-def _validate(content, doc, company_currency, read_template, read_advance):
+def _validate(content, doc, company_currency, read_template, read_advance, read_reference_source):
     try:
         root = parse_diagnostic_xml(content)
     except ArtifactEvidenceError as error:
@@ -387,7 +399,7 @@ def _validate(content, doc, company_currency, read_template, read_advance):
     match('financial_payable_equation', amounts['PayableAmount'], amounts['TaxInclusiveAmount'] - prepaid + rounding)
     if prepaid > amounts['TaxInclusiveAmount'] or min(amounts['TaxExclusiveAmount'], amounts['TaxInclusiveAmount'], amounts['PayableAmount']) < 0:
         issues.append('financial_negative_or_excess_prepaid')
-    reference_ids, referenced_prepaid, observed_groups = set(), ZERO, {}
+    reference_ids, referenced_prepaid, observed_groups, reference_nodes = set(), ZERO, {}, {}
     for reference in references:
         match('financial_reference_quantity', number(text(reference, 'cbc:InvoicedQuantity')), ZERO)
         for path in ('cbc:LineExtensionAmount', 'cac:TaxTotal/cbc:TaxAmount', 'cac:TaxTotal/cbc:RoundingAmount'):
@@ -413,6 +425,7 @@ def _validate(content, doc, company_currency, read_template, read_advance):
         if key in observed_groups:
             issues.append('financial_duplicate_reference_group')
         observed_groups[key] = (base, value)
+        reference_nodes[key] = reference
         referenced_prepaid += base + value
     if allocations or references:
         if set(allocations) != reference_ids:
@@ -423,8 +436,21 @@ def _validate(content, doc, company_currency, read_template, read_advance):
             expected_groups = {}
             for reference_id, row in allocations.items():
                 advance = read_advance(reference_id)
-                for group in advance_reference_groups(doc, advance, row, read_template=read_template):
+                declared = read_reference_source(advance) if read_reference_source else None
+                for group in advance_reference_groups(doc, advance, row, read_template=read_template, declared_source=declared):
                     expected_groups[reference_id, group.code, group.rate, group.reason] = (group.net, group.tax)
+                    key = reference_id, group.code, group.rate, group.reason
+                    node = reference_nodes.get(key)
+                    if declared is not None and node is not None:
+                        if (text(node, 'cac:DocumentReference/cbc:IssueDate'), text(node, 'cac:DocumentReference/cbc:IssueTime')) != (
+                                declared.issue_date, declared.issue_time):
+                            issues.append('financial_reference_original_clock')
+                        uuid_node = one(node, 'cac:DocumentReference/cbc:UUID', optional=True)
+                        if (None if uuid_node is None else uuid_node.text) != declared.uuid:
+                            issues.append('financial_reference_original_uuid')
+                        reason_node = one(node, 'cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:TaxExemptionReason', optional=True)
+                        if (None if reason_node is None else reason_node.text) != group.reason_text:
+                            issues.append('financial_reference_original_reason_text')
             if observed_groups != expected_groups:
                 issues.append('financial_reference_original_groups')
         match('financial_reference_prepaid', referenced_prepaid, prepaid)

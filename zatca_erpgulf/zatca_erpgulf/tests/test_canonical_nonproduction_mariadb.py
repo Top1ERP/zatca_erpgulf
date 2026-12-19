@@ -163,13 +163,14 @@ def compliance_runtime(c, monkeypatch):
             + ' WHERE name=%s', (*fields.values(), name))
     monkeypatch.setattr(c.database, 'set_value', Mock(side_effect=set_value), raising=False)
     c.compliance_requests = []
+    production_head, production_requests = c.head(), tuple(c.requests)
     def exchange(method, *, url, headers, data, timeout):
         assert method == 'POST' and url.endswith('/compliance/invoices') and timeout == 300
         assert headers['Authorization'] == 'Basic ' + c.company.custom_basic_auth_from_csid
         payload = json.loads(data)
         root = etree.fromstring(base64.b64decode(payload['invoice']))
         assert root.xpath('./cbc:UUID/text()', namespaces=NS) == [payload['uuid']]
-        assert c.head() == '0' and not c.requests
+        assert c.head() == production_head and tuple(c.requests) == production_requests
         c.compliance_requests.append((url, payload, root))
         response = {'validationResults': {'status': 'PASS', 'errorMessages': [], 'warningMessages': [], 'infoMessages': []}}
         status = 200

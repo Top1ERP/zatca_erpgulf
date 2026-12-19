@@ -49,12 +49,13 @@ def source(monkeypatch):
     # context enforcement is exercised by advance_reference_groups/canonical
     # tests with real saved-source shapes, not by this wrapper comparison.
     resolve_groups = financial.advance_reference_groups
-    def reference_context(doc, advance, allocation, *, read_template):
+    def reference_context(doc, advance, allocation, *, read_template, declared_source=None):
         def value(field, default=None):
             if field == "company": return "SYNTHETIC-COMPANY"
             if field == "customer": return "SYNTHETIC-CUSTOMER"
             return doc.get(field, default)
-        return resolve_groups(SimpleNamespace(get=value), advance, allocation, read_template=read_template)
+        return resolve_groups(SimpleNamespace(get=value), advance, allocation, read_template=read_template,
+            declared_source=declared_source)
     monkeypatch.setattr(financial, "advance_reference_groups", reference_context)
 
     # The module is frozen test data, compiled with the same explicit synthetic

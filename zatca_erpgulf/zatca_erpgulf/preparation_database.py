@@ -63,6 +63,12 @@ class ReadOnlyPreparationDatabase:
         self._failed=True
         raise PreparationDatabaseError(code)
 
+    def require_business_tables(self, tables):
+        """A nested read may reuse, never widen, this exact protected view."""
+        self._require()
+        if type(tables) is not frozenset or not tables <= self._business_tables:
+            self._deny('preparation_database_read_scope')
+
     def __getattr__(self,name):
         self._require()
         if name in READ_ATTRIBUTES:

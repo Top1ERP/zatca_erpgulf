@@ -111,12 +111,6 @@ def _append_direct_advance_reference_lines(invoice, sales_invoice_doc):
         # only the XML representation uses its absolute amount.
         issue_date = advance.get("posting_date") or row.get("advance_invoice_date")
         issue_time = advance.get("posting_time")
-        if not issue_date or not issue_time:
-            frappe.throw(
-                _("Advance payment Sales Invoice {0} is missing its authoritative issue date/time.").format(
-                    advance.name
-                )
-            )
         if not is_advance_payment_invoice(advance):
             frappe.throw(
                 _("Sales Invoice {0} is not marked as an advance payment invoice.").format(
@@ -129,10 +123,24 @@ def _append_direct_advance_reference_lines(invoice, sales_invoice_doc):
         )
         from .template_vat_source import fail_declared_vat
         try:
+            from .issuing_attempt import ACTIVE
+            from .advance_reference_source import resolve_reference_source
+            scope = ACTIVE.get()
+            declared = resolve_reference_source(scope, advance) if scope is not None else None
             groups = advance_reference_groups(sales_invoice_doc, advance, row,
-                read_template=lambda dt, name: read_issuing_doc(frappe, dt, name))
+                read_template=lambda dt, name: read_issuing_doc(frappe, dt, name), declared_source=declared)
         except FinancialXMLValidationError as error:
             fail_declared_vat(frappe, _, "advance_reference_source", ADVANCE_REFERENCE_REVIEW, str(error))
+        if declared is not None:
+            issue_date, issue_time = declared.issue_date, declared.issue_time
+            reference_uuid = declared.uuid
+        else:
+            if not issue_date or not issue_time:
+                frappe.throw(
+                    _("Advance payment Sales Invoice {0} is missing its authoritative issue date/time.").format(advance.name)
+                )
+            reference_uuid = advance.get("custom_uuid")
+            issue_time = get_time_string(issue_time)
         for group in groups:
             line = ET.SubElement(invoice, "cac:InvoiceLine")
             ET.SubElement(line, "cbc:ID").text = line_id
@@ -149,10 +157,10 @@ def _append_direct_advance_reference_lines(invoice, sales_invoice_doc):
             docref = ET.SubElement(line, "cac:DocumentReference")
             ET.SubElement(docref, "cbc:ID").text = str(advance.name)
             existing_references.add(str(advance.name))
-            if advance.get("custom_uuid"):
-                ET.SubElement(docref, "cbc:UUID").text = str(advance.custom_uuid)
+            if reference_uuid:
+                ET.SubElement(docref, "cbc:UUID").text = str(reference_uuid)
             ET.SubElement(docref, "cbc:IssueDate").text = str(issue_date)
-            ET.SubElement(docref, "cbc:IssueTime").text = get_time_string(issue_time)
+            ET.SubElement(docref, "cbc:IssueTime").text = issue_time
             ET.SubElement(docref, "cbc:DocumentTypeCode").text = "386"
 
             tax_total = ET.SubElement(line, "cac:TaxTotal")
@@ -184,7 +192,7 @@ def _append_direct_advance_reference_lines(invoice, sales_invoice_doc):
             ET.SubElement(tax_category, "cbc:Percent").text = f"{group.rate:.2f}"
             if group.reason:
                 ET.SubElement(tax_category, "cbc:TaxExemptionReasonCode").text = group.reason
-                reason_text = resolve_exemption_reason_text(group.reason, advance.get("custom_exemption_reason"))
+                reason_text = group.reason_text if declared is not None else resolve_exemption_reason_text(group.reason, advance.get("custom_exemption_reason"))
                 if reason_text:
                     ET.SubElement(tax_category, "cbc:TaxExemptionReason").text = reason_text
             ET.SubElement(

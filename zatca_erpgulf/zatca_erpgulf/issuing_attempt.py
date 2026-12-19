@@ -131,6 +131,7 @@ class IssuingAttempt:
     prepared_observation: object = field(default=None, repr=False)
     consumed_records: dict = field(default_factory=dict, repr=False)
     consumed_queries: dict = field(default_factory=dict, repr=False)
+    reference_sources: dict = field(default_factory=dict, repr=False)
     prepared_identity: object = field(default=None, repr=False)
     payload_seal: object = field(default=None, repr=False)
     observed_payload: object = field(default=None, repr=False)
@@ -533,6 +534,9 @@ def issuing_attempt(company_abbr, source_doc, *, purpose, runtime, translate, in
         current.transport_started = False
         if invoice_doc is not None:
             current.bind_prepared_invoice(invoice_doc)
+            if purpose == 'compliance':
+                from .advance_reference_source import prepare_compliance_references
+                prepare_compliance_references(current, invoice_doc)
         yield current
         return
     current = _capture(company_abbr, source_doc, purpose, runtime, translate)
@@ -540,6 +544,9 @@ def issuing_attempt(company_abbr, source_doc, *, purpose, runtime, translate, in
     try:
         if invoice_doc is not None:
             current.bind_prepared_invoice(invoice_doc)
+            if purpose == 'compliance':
+                from .advance_reference_source import prepare_compliance_references
+                prepare_compliance_references(current, invoice_doc)
         yield current
     finally:
         current.closed = True

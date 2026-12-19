@@ -1,6 +1,7 @@
 """Explicit reviewed test selection; no runtime/site discovery or broad pytest."""
 
 LOCAL_SUITES = (
+    "advance_reference_source",
     "advance_ledger_budget",
     "advance_balance_budget",
     "advance_reference_groups",
@@ -262,6 +263,7 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    "canonical_advance_original_mariadb",
     "advance_ledger_posting_mariadb",
     "advance_ledger_release_mariadb",
     "advance_balance_budget_mariadb",

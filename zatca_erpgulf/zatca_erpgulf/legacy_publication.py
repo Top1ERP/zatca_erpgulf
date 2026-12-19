@@ -60,7 +60,7 @@ def _source_sha(source):
     return value
 
 
-def _managed(doctype, name, *, runtime):
+def _managed(doctype, name, *, runtime, owner=None):
     """Current indexed classification before starting native storage services.
 
     Ordinary Phase1/unregistered sources must remain printable with no native
@@ -70,6 +70,10 @@ def _managed(doctype, name, *, runtime):
     from .native_provider import _permitted
     from .native_publication import _identity
     from .worker_transaction import current_database
+    if owner is not None:
+        owner.require_owner()
+        if owner.runtime is not runtime:
+            raise DispatchStoreError('legacy_publication_owner_binding')
     _identity(doctype, name)
     source = runtime.get_doc(doctype, name)
     if (source.doctype, source.name) != (doctype, name):
@@ -77,7 +81,9 @@ def _managed(doctype, name, *, runtime):
     _permitted(runtime, source)
     marker = source.get('custom_zatca_issuing_unit')
     if type(marker) is str and marker.startswith('egs:'): return False
-    database = current_database(runtime)
+    # These fixed custody-index queries belong to the owner, not to the
+    # business-read facade installed while canonical builders are running.
+    database = current_database(runtime) if owner is None else owner.database
     for table in ('tabZATCA Legacy Source Reference', 'tabZATCA Legacy Delivery Review'):
         database.sql('SELECT name FROM `'+table+'` LIMIT 0', as_dict=True)
         index = database.sql('SELECT index_name FROM information_schema.statistics '
@@ -86,6 +92,7 @@ def _managed(doctype, name, *, runtime):
         if not index: raise DispatchStoreError('legacy_publication_storage_index')
         rows = database.sql('SELECT name FROM `'+table+'` WHERE source_name=%s AND source_doctype=%s '
             'LIMIT 1 LOCK IN SHARE MODE NOWAIT', (name, doctype), as_dict=True)
+        if owner is not None: owner.require_owner()
         if rows: return True
     return False
 
@@ -176,19 +183,25 @@ def _load(doctype, name, *, runtime, owner, require_current_source=True):
 def read_historical_artifact(doctype, invoice_name, *, runtime):
     if not available(runtime) or not _managed(doctype, invoice_name, runtime=runtime): return None
     with owned_worker_transaction(runtime) as owner:
-        loaded = _load(doctype, invoice_name, runtime=runtime, owner=owner)
-        if loaded is None: return None
-        source, recovery, row, retained, header, xml = loaded
-        original = dict(retained.header)
-        history = recovery.source_history(row, retained, runtime=runtime)
-        state, kind, accepted, content, qr, parties = _view(original, xml, history)
-        return NativeInvoiceArtifact(header['record_id'], state, kind, accepted, content, qr,
-            hashlib.sha256(content).hexdigest(), hashlib.sha256(qr.encode('ascii')).hexdigest(), *_clock(xml),
-            source_sha256=header['source_sha256'], invoice_uuid=original['invoice_uuid'], icv=original['icv'],
-            chain_id=original['review_id'], publication_sha256=header['source_sha256'],
-            render_source_sha256=render_source_sha256((doctype, invoice_name), _source_observation(source)),
-            issued_parties=parties, source_unit=original['source_unit'],
-            source_modified=str(source.get('modified')) if source.get('modified') is not None else None)
+        return read_historical_artifact_in_transaction(doctype, invoice_name, runtime=runtime, owner=owner)
+
+
+def read_historical_artifact_in_transaction(doctype, invoice_name, *, runtime, owner):
+    """Use the same reviewed publication/receipt reader in an existing owner."""
+    owner.require_owner()
+    loaded = _load(doctype, invoice_name, runtime=runtime, owner=owner)
+    if loaded is None: return None
+    source, recovery, row, retained, header, xml = loaded
+    original = dict(retained.header)
+    history = recovery.source_history(row, retained, runtime=runtime)
+    state, kind, accepted, content, qr, parties = _view(original, xml, history)
+    return NativeInvoiceArtifact(header['record_id'], state, kind, accepted, content, qr,
+        hashlib.sha256(content).hexdigest(), hashlib.sha256(qr.encode('ascii')).hexdigest(), *_clock(xml),
+        source_sha256=header['source_sha256'], invoice_uuid=original['invoice_uuid'], icv=original['icv'],
+        chain_id=original['review_id'], publication_sha256=header['source_sha256'],
+        render_source_sha256=render_source_sha256((doctype, invoice_name), _source_observation(source)),
+        issued_parties=parties, source_unit=original['source_unit'],
+        source_modified=str(source.get('modified')) if source.get('modified') is not None else None)
 
 
 def read_historical_original(doctype, invoice_name, *, runtime):

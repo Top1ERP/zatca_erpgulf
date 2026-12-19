@@ -144,6 +144,48 @@ def test_missing_or_invalid_site_key_is_not_generated_or_saved(boundary,key):
     db.commit.assert_not_called()
 
 
+def test_nested_custody_reads_reuse_the_same_protected_business_view(boundary):
+    runtime, db, _ = boundary
+    with owned_worker_transaction(runtime) as owner:
+        with owner.preparing(frozenset(('tabCompany', 'tabSales Invoice'))) as outer:
+            before = db.rollback.call_count
+            with owner.reading_business(frozenset(('tabSales Invoice',))) as inner:
+                assert inner is outer and runtime.local.db is outer
+                inner.sql('SELECT name FROM `tabSales Invoice`')
+                with owner.reading_business(frozenset(('tabCompany',))) as deepest:
+                    assert deepest is outer
+            assert db.rollback.call_count == before and not db.commit.called
+            assert runtime.local.db is outer
+        assert runtime.local.db is db
+    assert db.rollback.call_count == 2 and not db.commit.called
+
+
+def test_nested_custody_reader_cannot_widen_the_protected_tables(boundary):
+    from zatca_erpgulf.zatca_erpgulf.preparation_database import PreparationDatabaseError
+    runtime, db, _ = boundary
+    with owned_worker_transaction(runtime) as owner:
+        with owner.preparing(frozenset(('tabCompany',))) as outer:
+            with pytest.raises(PreparationDatabaseError, match='preparation_database_read_scope'):
+                with owner.reading_business(frozenset(('tabSales Invoice',))):
+                    pytest.fail('Read scope widened')
+            with pytest.raises(PreparationDatabaseError, match='preparation_database_unusable'):
+                outer.sql('SELECT 1')
+    assert not db.commit.called
+
+
+def test_custody_reader_outside_preparation_restores_the_original_database(boundary):
+    runtime, db, _ = boundary
+    with owned_worker_transaction(runtime) as owner:
+        with owner.reading_business(frozenset(('tabCompany',))) as view:
+            assert runtime.local.db is view and view is not db
+        assert runtime.local.db is db
+        with owner.preparing(frozenset(('tabCompany',))):
+            with pytest.raises(WorkerTransactionError, match='worker_preparation_nested'):
+                with owner.preparing(frozenset(('tabCompany',))):
+                    pytest.fail('Writer preparation nested')
+    assert not db.commit.called
+
+
 def test_readonly_preparation_restores_original_db_before_coordinator_commit(boundary):
     runtime,db,_=boundary
     with owned_worker_transaction(runtime) as owner:

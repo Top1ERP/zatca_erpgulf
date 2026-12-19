@@ -190,11 +190,15 @@ def test_characterize_direct_reference_rejects_valid_zero_duration(monkeypatch):
     from zatca_erpgulf.zatca_erpgulf.tests.test_nonproduction_isolation import Document
     row = Document(advance_invoice=INVOICE_ID, allocated_total_amount=1,
         allocated_taxable_amount=1, allocated_tax_amount=0)
-    advance = Document(name=INVOICE_ID, posting_date="2026-09-27", posting_time=timedelta(0))
+    advance = Document(name=INVOICE_ID, posting_date="2026-09-27", posting_time=timedelta(0),
+        is_advance_payment=1)
     invoice = Document(currency="SAR", custom_zatca_advance_deduction_details=[row])
     monkeypatch.setattr(legacy, "supports_advance_deduction_schema", lambda doc: True)
     monkeypatch.setattr(legacy.frappe, "get_doc", lambda *args: advance)
     monkeypatch.setattr(legacy, "_", lambda text: text)
+    # Isolate the unscoped legacy clock defect from financial group admission.
+    from zatca_erpgulf.zatca_erpgulf import financial_xml_validation
+    monkeypatch.setattr(financial_xml_validation, "advance_reference_groups", lambda *args, **kwargs: ())
     def fail(text):
         raise ValueError(text)
     monkeypatch.setattr(legacy.frappe, "throw", fail)

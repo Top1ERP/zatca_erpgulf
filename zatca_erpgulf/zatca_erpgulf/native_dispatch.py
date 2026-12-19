@@ -590,7 +590,7 @@ def read_retained_in_transaction(doctype,invoice_name,*,runtime,owner,require_cu
     if require_current_source:
         # Current shared reads include native child rows, not the earlier
         # repeatable-read snapshot. Locks end with this read-only scope.
-        with owner.preparing(_business_tables(runtime,source)):
+        with owner.reading_business(_business_tables(runtime,source)):
             source=runtime.get_doc(doctype,invoice_name,for_update=True)
             company=runtime.get_doc('Company',source.company,for_update=True)
             _require_access(runtime,source,company,owner.actor,write=False)

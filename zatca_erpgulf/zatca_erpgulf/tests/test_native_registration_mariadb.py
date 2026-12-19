@@ -37,7 +37,8 @@ def legacy(boundary,materials,monkeypatch,connections,tables,tmp_path,request):
     # Each case represents independent units. Reusing module keys across saved
     # owner rows would be an actual alias/counter conflict, not independent data.
     parameters=getattr(request,'param',('company',0))
-    materials=fresh_materials.__wrapped__(egs_serial=(parameters[5]+'-'+str(uuid4())) if len(parameters)>5 else None)
+    materials=fresh_materials.__wrapped__(egs_serial=(parameters[5]+'-'+str(uuid4())) if len(parameters)>5 else None,
+        seller_tax_id=parameters[6] if len(parameters)>6 else 'TEST-VAT')
     for doc,material in zip((b.company,b.linked,b.device),materials):
         doc.custom_certificate=material.text;doc.custom_private_key=material.pem
     kind,index=parameters[:2]
@@ -45,6 +46,7 @@ def legacy(boundary,materials,monkeypatch,connections,tables,tmp_path,request):
     source_kind=parameters[3] if len(parameters)>3 else 'sales'
     validation_type=parameters[4] if len(parameters)>4 else 'Simplified Invoice'
     selected=setup(b,monkeypatch,kind)
+    if len(parameters)>6: b.company.tax_id=b.linked.tax_id=parameters[6]
     suffix='-'+str(uuid4())[:8]
     for doc in (b.company,b.linked,b.device,b.sales,b.pos):doc.name+=suffix
     b.device.custom_linked_doctype=b.linked.name if kind=='linked' else b.company.name

@@ -1,6 +1,30 @@
-# Implementation status — 2026-12-17
+# Implementation status — 2026-12-19
 
-## Current: workstream3 active — recorded advance accounting components
+## Current: workstream3 active — issued advance reference provenance
+
+Canonical direct references now select accepted native originals or reviewed
+historical originals, preserving their groups, exemption text, UUID and lexical
+clock. An explicit saved Phase1 declaration/native tax record can supply the
+non-XML historical path; today's templates cannot reconstruct missing past
+classification. Ambiguous/unreviewed history holds rather than changing facts.
+This intended admission difference requires adoption review; qualified source
+money, allocation amounts and GL are unchanged by this package.
+
+Generation and final financial admission share the resolver. Compliance reads
+references before its separate counter writes; Debug and all six checks preserve
+the production chain. Owned readers reuse protected business reads without
+widening them. Scope, before/after, proof boundaries and remaining requirements:
+[ADVANCE_ISSUED_REFERENCE_SOURCE.md](ADVANCE_ISSUED_REFERENCE_SOURCE.md).
+
+Final checks:2,498 local cases,382 canonical private cases,189 historical private
+compatibility cases plus3 additional historical denial cases, and20,770 cases in
+the fixed81-suite profile passed. Counts overlap; exact logs and synthetic/native
+boundaries are in the note. The pinned financial closures/oracles and both240-case
+review matrices are unchanged. Workstream3 remains active; no installed/dummy
+Company rehearsal, live change, authority request, deployment or transition to
+workstream4.
+
+## Previous increment — recorded advance accounting components
 
 Direct releases now consume actual recorded original/prior GL components in
 transaction/account/base currencies. Full use closes every account/dimension;
