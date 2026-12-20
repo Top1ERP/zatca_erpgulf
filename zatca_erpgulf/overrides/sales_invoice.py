@@ -432,12 +432,13 @@ class ZatcaSalesInvoice(SalesInvoice):
             from zatca_erpgulf.zatca_erpgulf.template_vat_source import fail_declared_vat
             fail_declared_vat(frappe, _, "advance_ledger_transaction", REVIEW)
         result = super().make_gl_entries(gl_entries=gl_entries, from_repost=from_repost)
-        if active:
+        if active or (cint(self.docstatus) == 1 and getattr(self.flags, "zatca_advance_ledger_plan", None)
+                and advance_deduction.supports_advance_deduction_schema(self)):
             from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudgetError
-            from zatca_erpgulf.zatca_erpgulf.advance_ledger_release import REVIEW, verify_posted_releases
+            from zatca_erpgulf.zatca_erpgulf.advance_ledger_release import REVIEW, finalize_posted_releases
             from zatca_erpgulf.zatca_erpgulf.template_vat_source import fail_declared_vat
             try:
-                verify_posted_releases(frappe, self)
+                finalize_posted_releases(frappe, self)
             except AdvanceLedgerBudgetError as error:
                 fail_declared_vat(frappe, _, "advance_ledger_posting", REVIEW, error.code)
         return result

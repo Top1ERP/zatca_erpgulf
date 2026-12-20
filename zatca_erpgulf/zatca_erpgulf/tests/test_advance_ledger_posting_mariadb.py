@@ -7,6 +7,7 @@ No installed posting, site, authority or third-party message is used.
 """
 
 import ast
+import hashlib
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -19,16 +20,25 @@ from zatca_erpgulf.zatca_erpgulf.template_vat_source import DeclaredVatError
 from zatca_erpgulf.zatca_erpgulf.tests.test_advance_ledger_release_mariadb import (
     pytestmark, isolated_server, connections, ledger_connection, setup_case, store_doc, store_gl,
 )
-from zatca_erpgulf.zatca_erpgulf.tests.test_advance_financial_pipeline import allocate
+from zatca_erpgulf.zatca_erpgulf.tests.test_advance_financial_pipeline import allocate, bind_gl
+from zatca_erpgulf.zatca_erpgulf.tests.advance_payment_ledger_fixture import install_native_payment_ledger
 from zatca_erpgulf.zatca_erpgulf.tests.test_native_financial_calculation import NativeRecord
 from zatca_erpgulf.zatca_erpgulf.tests.test_calculation_precision import upstream16
 
 
-def posting_doc(c, connection, monkeypatch, *, redistribute=False):
+def posting_doc(c, connection, monkeypatch, *, redistribute=False, previous_hook=False, after_post=None,
+                install_ledger=True, connection_provider=None):
+    if install_ledger:
+        install_native_payment_ledger(c, connection, monkeypatch, connection_provider=connection_provider)
     source = Path(__file__).resolve().parents[2] / 'overrides/sales_invoice.py'
     tree = ast.parse(source.read_bytes())
     cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == 'ZatcaSalesInvoice')
     method = next(node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name == 'make_gl_entries')
+    if previous_hook:
+        frozen = Path(__file__).with_name('fixtures')/'advance_posting_bba7b0c.py'
+        content = frozen.read_bytes()
+        assert hashlib.sha256(content).hexdigest() == '31ac27987e03a84d988e5d65757d643a6b791a167dfeae5517c1b3642e649893'
+        method = ast.parse(content).body[0]
     parent = type('PinnedSalesInvoice', (NativeRecord,), {'make_gl_entries': c.methods['make_gl_entries']})
     namespace = dict(__name__='qualified_advance_posting', PinnedSalesInvoice=parent, frappe=c.runtime,
         advance_deduction=advances, cint=c.methods['cint'], _=str)
@@ -37,7 +47,12 @@ def posting_doc(c, connection, monkeypatch, *, redistribute=False):
     exec(compile(ast.fix_missing_locations(ast.Module(body=[adapter], type_ignores=[])), str(source), 'exec'), namespace)
     doc = namespace['ZatcaSalesInvoice'].__new__(namespace['ZatcaSalesInvoice'])
     doc.__dict__.update(vars(c.doc))
-    doc.is_pos, doc.write_off_account, doc.redeem_loyalty_points = 0, None, 0
+    doc.set_status, doc.notify_update = Mock(), Mock()
+    doc.is_pos = int(doc.get('is_pos') or 0)
+    doc.write_off_account = doc.get('write_off_account')
+    doc.redeem_loyalty_points = int(doc.get('redeem_loyalty_points') or 0)
+    bind_gl(doc, c.methods)
+    c.documents[doc.name] = doc
     doc.make_exchange_gain_loss_journal = Mock()
     c.methods['erpnext'].is_perpetual_inventory_enabled = lambda company: False
     c.methods['validate_expense_against_budget'] = Mock()
@@ -49,8 +64,11 @@ def posting_doc(c, connection, monkeypatch, *, redistribute=False):
     def get_gl_entries():
         ordinary = []
         for name in ('make_customer_gl_entry', 'make_tax_gl_entries', 'make_item_gl_entries', 'make_precision_loss_gl_entry'):
-            c.methods[name](c.doc, ordinary)
+            c.methods[name](doc, ordinary)
         c.methods['process_debit_credit_difference'](ordinary)
+        c.methods['make_pos_gl_entries'](doc, ordinary)
+        c.methods['make_write_off_gl_entry'](doc, ordinary)
+        doc.set_transaction_currency_and_rate_in_gl_map(ordinary)
         return advances.append_advance_deduction_gl_entries(doc, ordinary)
     doc.get_gl_entries = get_gl_entries
     core_calls, reverse_calls = [], []
@@ -63,7 +81,9 @@ def posting_doc(c, connection, monkeypatch, *, redistribute=False):
         for row in rows:
             row.is_cancelled = 0
             c.methods['validate_currency'](row)
+        c.ple_create(rows, update_outstanding=kwargs['update_outstanding'], from_repost=kwargs['from_repost'])
         store_gl(connection, doc, rows)
+        if after_post: after_post(doc, rows)
     import erpnext.accounts.general_ledger as core
     monkeypatch.setattr(core, 'make_gl_entries', native_core)
     monkeypatch.setattr(core, 'make_reverse_gl_entries', lambda **kwargs: reverse_calls.append(kwargs))

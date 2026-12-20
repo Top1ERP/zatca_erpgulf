@@ -47,13 +47,14 @@ GL = ('name', 'company', 'voucher_type', 'voucher_no', 'account', 'account_curre
 def ledger_connection(connections):
     connection = connections()
     with connection.cursor() as cursor:
-        for table in ('GL Entry', advances.DETAIL_DOCTYPE, 'Sales Invoice'):
+        for table in ('Payment Ledger Entry', 'Account', 'GL Entry', advances.DETAIL_DOCTYPE, 'Sales Invoice'):
             cursor.execute('DROP TABLE IF EXISTS `tab'+table+'`')
         cursor.execute('''CREATE TABLE `tabSales Invoice` (
             name varchar(140) primary key, docstatus int, is_return int, return_against varchar(140),
             company varchar(140), customer varchar(140), currency varchar(10),
             net_total decimal(21,9), total_taxes_and_charges decimal(21,9), grand_total decimal(21,9),
             rounded_total decimal(21,9), disable_rounded_total int, update_outstanding_for_self int,
+            outstanding_amount decimal(21,9) DEFAULT 0,
             posting_date date, posting_time time, modified datetime) ENGINE=InnoDB''')
         cursor.execute('''CREATE TABLE `tabZATCA Sales Invoice Advance Deduction` (
             name varchar(140) primary key, parent varchar(140), parenttype varchar(140), parentfield varchar(140),
@@ -64,6 +65,8 @@ def ledger_connection(connections):
             '`'+name+'` int DEFAULT 0' if name == 'is_cancelled' else '`'+name+'` varchar(140)'
             for name in GL)
         cursor.execute('CREATE TABLE `tabGL Entry` ('+columns+', PRIMARY KEY(name), INDEX(voucher_no)) ENGINE=InnoDB')
+        from .advance_payment_ledger_fixture import create_payment_ledger_schema
+        create_payment_ledger_schema(cursor)
     connection.commit()
     return connection
 

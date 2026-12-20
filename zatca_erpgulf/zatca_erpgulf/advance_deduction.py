@@ -947,15 +947,26 @@ def append_advance_deduction_gl_entries(sales_invoice_doc, gl_entries: list) -> 
     rows = getattr(getattr(sales_invoice_doc, "flags", None), "zatca_direct_advance_rows", None)
     if rows is None:
         rows = get_direct_advance_deduction_rows(sales_invoice_doc, strict=False)
-    if not rows:
+    current_rows = [row for row in _detail_rows(sales_invoice_doc)
+                    if q2(_row_value(row, "allocated_total_amount"))]
+    if not rows and not current_rows:
+        # A previous map built on the same in-memory document is no longer a
+        # posting plan after its deductions have been removed.
+        if getattr(sales_invoice_doc, "flags", None) is not None:
+            sales_invoice_doc.flags.zatca_advance_ledger_plan = ()
         return gl_entries
 
     from erpnext.accounts.utils import get_account_currency
-    from .advance_ledger_release import REVIEW, read_recorded_release
+    from .advance_ledger_release import REVIEW, read_recorded_release, _money as recorded_money
     from .advance_collection_evidence import fiscal_release_marker, native_return_target, settlement_marker
     from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudgetError
     from .template_vat_source import fail_declared_vat
 
+    if getattr(frappe.db, "auto_commit_on_many_writes", False):
+        fail_declared_vat(frappe, _, "advance_ledger_transaction", REVIEW)
+    if (not isinstance(rows, (list, tuple)) or len(rows) != len(current_rows)
+            or any(not isinstance(row, dict) for row in rows)):
+        fail_declared_vat(frappe, _, "advance_allocation_changed", REVIEW)
     _conversion_rate(sales_invoice_doc)
     for reference in sorted({row["advance_invoice"] for row in rows}):
         _lock_advance_invoice(reference)
@@ -983,6 +994,14 @@ def append_advance_deduction_gl_entries(sales_invoice_doc, gl_entries: list) -> 
         row_name = _row_value(source_rows[0], "name") if len(source_rows) == 1 else None
         if not isinstance(row_name, str) or not row_name.strip() or len(row_name) > 140:
             fail_declared_vat(frappe, _, "advance_allocation_reference", ALLOCATION_REFERENCE_REVIEW)
+        try:
+            for field in ("allocated_total_amount", "allocated_taxable_amount", "allocated_tax_amount"):
+                declared, prepared = recorded_money(_row_value(source_rows[0], field)), recorded_money(allocation.get(field))
+                if (abs(declared) != abs(prepared) or not int(sales_invoice_doc.get("is_return") or 0)
+                        and (declared < 0 or prepared < 0)):
+                    raise AdvanceLedgerBudgetError("advance_allocation_changed")
+        except AdvanceLedgerBudgetError as error:
+            fail_declared_vat(frappe, _, "advance_allocation_changed", REVIEW, error.code)
         # Load the original and its children with a current read after all locks;
         # an earlier snapshot must not supply cancelled/reassigned eligibility.
         source = read_issuing_doc(frappe, "Sales Invoice", allocation["advance_invoice"], for_update=True)

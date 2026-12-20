@@ -50,7 +50,7 @@ def save_extra_cash(connection, source, rows):
 def native_consumers(c, connection, major):
     """Native updater runs real SQL; status/ORM persistence remain explicit seams."""
     with connection.cursor() as cursor:
-        cursor.execute('ALTER TABLE `tabSales Invoice` ADD COLUMN outstanding_amount DECIMAL(21,9)')
+        cursor.execute('ALTER TABLE `tabSales Invoice` ADD COLUMN IF NOT EXISTS outstanding_amount DECIMAL(21,9)')
     c.runtime.db.escape = connection.escape
     def set_value(dt, name, field, value):
         assert dt == 'Sales Invoice' and field == 'outstanding_amount'

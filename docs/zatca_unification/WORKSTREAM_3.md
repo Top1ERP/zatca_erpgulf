@@ -1,11 +1,22 @@
 # Workstream3 — financial compatibility and advances
 
+The same-account direct posting finalizer now refreshes original and actual
+final/return outstanding from current matching GL/PLE, preserving old caller
+snapshots and transaction ownership. Prepared deductions are rebound to current
+child amounts and late hooks still finalize. Prior-method reproduction preserves
+financial XML/GL/PLE while correcting stored collection state. Native CTE, PLE
+creation/update and posted-map proof:
+[ADVANCE_CURRENT_OUTSTANDING.md](ADVANCE_CURRENT_OUTSTANDING.md). This narrows the
+deferred stored-outstanding obligation; different AR bridges, external receipts,
+final FX cents, complete cancellation/reconciliation/report/legacy and remaining
+financial requirements stay open. Workstream3 remains active.
+
 The paired resource writer is now integrated in DEV with independently checked
 funding history, fiscal/original reference ownership, current late-collection
 bounds and partial-return targets. The fiscal release remains against the
 original; cash/write-off move with separate balanced pairs. This intentionally
-changes per-voucher receivables without changing fiscal amounts/XML. Native
-deferred original outstanding/status refresh, final FX cent, external receipt
+changes per-voucher receivables without changing fiscal amounts/XML. The later
+finalizer above covers qualified deferred stored balances; final FX cent, external receipt
 attribution and full lifecycle/report obligations remain open. Exact scope and
 qualification: [ADVANCE_PAIRED_SETTLEMENT.md](ADVANCE_PAIRED_SETTLEMENT.md).
 

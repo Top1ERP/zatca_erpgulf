@@ -62,14 +62,29 @@ def native_functions(major, runtime, flt, account_currency):
             if isinstance(node, ast.FunctionDef) and node.name in record['methods']:
                 source = textwrap.dedent(ast.get_source_segment(content.decode(), node))
                 assert hashlib.sha256(source.encode()).hexdigest() == record['methods'][node.name]
+                previous = namespace.get(node.name)
                 exec(compile(source, relative + '/' + node.name, 'exec',
                     flags=__future__.annotations.compiler_flag), namespace)
+                if record.get('method_prefix'):
+                    namespace[record['method_prefix']+node.name] = namespace.pop(node.name)
+                    if previous is not None: namespace[node.name] = previous
         for node in tree.body:
             if isinstance(node, ast.FunctionDef) and node.name in record.get('functions', {}):
                 source = textwrap.dedent(ast.get_source_segment(content.decode(), node))
                 assert hashlib.sha256(source.encode()).hexdigest() == record['functions'][node.name]
                 exec(compile(source, relative + '/' + node.name, 'exec',
                     flags=__future__.annotations.compiler_flag), namespace)
+            elif isinstance(node, ast.ClassDef) and node.name in record.get('classes', {}):
+                source = textwrap.dedent(ast.get_source_segment(content.decode(), node))
+                assert hashlib.sha256(source.encode()).hexdigest() == record['classes'][node.name]
+                exec(compile(source, relative + '/' + node.name, 'exec',
+                    flags=__future__.annotations.compiler_flag), namespace)
+            elif isinstance(node, ast.Assign):
+                names = [target.id for target in node.targets if isinstance(target, ast.Name)]
+                for name in set(names) & record.get('constants', {}).keys():
+                    source = textwrap.dedent(ast.get_source_segment(content.decode(), node))
+                    assert hashlib.sha256(source.encode()).hexdigest() == record['constants'][name]
+                    exec(compile(source, relative + '/' + name, 'exec'), namespace)
     return namespace
 
 

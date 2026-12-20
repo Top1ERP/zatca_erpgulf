@@ -382,3 +382,10 @@ def verify_posted_releases(runtime, doc):
             require_same_recorded_release(
                 tuple(row for part in plan.settlements if part.kind == kind for row in part.movements),
                 tuple(row for part in actual.settlements if part.kind == kind for row in part.movements))
+
+
+def finalize_posted_releases(runtime, doc):
+    """Verify all actual releases before refreshing their stored native balances."""
+    verify_posted_releases(runtime, doc)
+    from .advance_outstanding import refresh_verified_outstanding
+    refresh_verified_outstanding(runtime, doc)

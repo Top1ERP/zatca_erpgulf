@@ -32,7 +32,12 @@
         "sha256": "936768739f644c878f658ec7da1cf7d53b30e434ec02cac32b08bb61bc0a8542",
         "class": null,
         "methods": {
-          "get_payment_ledger_entries": "6cb492fdb7eec413559f0c9c77b4a44f045168ed90aa8c208125429a4f2f76a5"
+          "get_payment_ledger_entries": "6cb492fdb7eec413559f0c9c77b4a44f045168ed90aa8c208125429a4f2f76a5",
+          "create_payment_ledger_entry": "17de3c9df77aef89dac32f58dc21ff7f7c331851bf342337614ad3f0ad2b772d",
+          "update_voucher_outstanding": "2e515786890f3ef4baea98352cec484e466987c0e0831980f2150063d97e5c5a"
+        },
+        "classes": {
+          "QueryPaymentLedger": "374b27aebe6cf87d8e6df963a9cbe8f57c3ce5c5c005545250253036fb6d17b2"
         }
       },
       "accounts/general_ledger.py": {
@@ -81,6 +86,14 @@
           "add_bank_gl_entries": "d3a9ff8af9bab24c045a71c428a80133a3afe3e94e91127f56bc87062192145d",
           "get_exchange_rate": "1ee0a4c81592bf0719ff788433954d3462196bd8d07502bbe450a8952aa82e7e"
         }
+      },
+      "accounts/doctype/payment_ledger_entry/payment_ledger_entry.py": {
+        "sha256": "c103d67b949fea56b3daa2ffdff58ae48404f2b51578c81f8750a929c63e99b1",
+        "class": "PaymentLedgerEntry",
+        "method_prefix": "payment_ledger_",
+        "methods": {
+          "on_update": "9b72e45f421bc4ce95ad6f13478133b924647a482bac3452a47f0e85b42c7309"
+        }
       }
     }
   },
@@ -116,7 +129,15 @@
         "sha256": "814e71ad03ef4f5bbd5608d1eec966ab2129436d3e1af564f7427c3a36875aa4",
         "class": null,
         "methods": {
-          "get_payment_ledger_entries": "6634475b61acf72585f4d332f1024bc6bd96af22ab577562b8bc0425a20a354d"
+          "get_payment_ledger_entries": "6634475b61acf72585f4d332f1024bc6bd96af22ab577562b8bc0425a20a354d",
+          "create_payment_ledger_entry": "12001d7177c353c31b2b6ad30a691469144f62f584e0e6724eb6b3b88a37b162",
+          "update_voucher_outstanding": "9d77060c97310370fd1f83aae9b6e84fe772c284c352dfec597581f830433639"
+        },
+        "constants": {
+          "OUTSTANDING_DOCTYPES": "62a7589702cd9b3812724e67f2d5929989c49cd3d9358954c9389b59720d132d"
+        },
+        "classes": {
+          "QueryPaymentLedger": "374b27aebe6cf87d8e6df963a9cbe8f57c3ce5c5c005545250253036fb6d17b2"
         }
       },
       "accounts/general_ledger.py": {
@@ -164,6 +185,14 @@
           "add_party_gl_entries": "b8d6a832011b9e44edb28e577b38fc669b1098830d1a320eee5332e86df0452c",
           "add_bank_gl_entries": "d3a9ff8af9bab24c045a71c428a80133a3afe3e94e91127f56bc87062192145d",
           "get_exchange_rate": "1ee0a4c81592bf0719ff788433954d3462196bd8d07502bbe450a8952aa82e7e"
+        }
+      },
+      "accounts/doctype/payment_ledger_entry/payment_ledger_entry.py": {
+        "sha256": "ed117b34e128f8ed6f08469868c7009e2b34b48271f6268eabcbb22a47463be0",
+        "class": "PaymentLedgerEntry",
+        "method_prefix": "payment_ledger_",
+        "methods": {
+          "on_update": "3055385f632904b2a9fb5a83d44385f4a77655114b4fa571216abb8ab2b6950b"
         }
       }
     }

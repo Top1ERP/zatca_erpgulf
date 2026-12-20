@@ -1,6 +1,28 @@
-# Implementation status — 2026-12-19
+# Implementation status — 2026-12-20
 
-## Current integration — paired recorded settlement in DEV
+## Current integration — current stored outstanding after native posting
+
+The same-account direct posting finalizer now checks posted fiscal/funding plans,
+matches current GL and PLE per voucher/detail/standard dimension and refreshes the
+original and actual final/return target balances. It preserves caller isolation,
+old snapshots and rollback ownership. Native deferred POS/configured-zero flags,
+both return targets and late native hooks are qualified. Prepared deductions are
+bound to current child amounts; removed preview plans are cleared.
+
+The exact previous hook reproduces stored180 instead of115 while the corrected
+hook preserves identical GL, PLE and financial XML in the four SAR comparisons.
+An old RR snapshot's native CTE65 no longer overwrites current original0. Scope,
+native method/class pins, explicit seams and remaining requirements:
+[ADVANCE_CURRENT_OUTSTANDING.md](ADVANCE_CURRENT_OUTSTANDING.md).
+
+Checks:407 local and298 private cases passed, including73 new cases. Manifest:
+299 local/148 private/fixed81; the fixed profile was not rerun here. Workstream3
+remains active. AR account bridges, original-allocated external receipts, final
+FX cents, complete cancellation/reconciliation/report/legacy and remaining
+financial requirements stay open. No live/API operation, installed/fictional
+Company rehearsal, deployment or workstream4 transition.
+
+## Previous integration — paired recorded settlement in DEV
 
 The actual direct writer now retains the original fiscal against-voucher and
 moves independently proved cash/write-off with separate balanced AR pairs.
