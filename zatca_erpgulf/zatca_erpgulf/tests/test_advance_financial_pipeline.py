@@ -177,6 +177,7 @@ def environment(monkeypatch, major, flt, *, currency='USD', rate='3.123456', par
             return [frappe._dict(name=row.name, parent=current.name,
                 is_return=int(current.get('is_return') or 0), return_against=current.get('return_against'),
                 update_outstanding_for_self=current.get('update_outstanding_for_self'),
+                parent_account=current.debit_to, parent_customer=current.customer, parent_currency=current.currency,
                 allocated_total_amount=row.allocated_total_amount,
                 allocated_taxable_amount=row.allocated_taxable_amount, allocated_tax_amount=row.allocated_tax_amount)
                 for current in documents.values() if current.docstatus == 1 and current.company == company

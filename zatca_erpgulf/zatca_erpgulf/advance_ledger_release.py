@@ -12,7 +12,7 @@ import re
 
 from zatca_erpgulf.ksa_compliance.advance_ledger_budget import (
     AdvanceLedgerBudgetError, ComponentKey, LedgerMovement,
-    plan_component_release, remaining_components, require_same_recorded_release,
+    plan_component_release, remaining_components, require_same_recorded_release, SettlementTarget,
 )
 from zatca_erpgulf.ksa_compliance.advance_settlement_budget import (
     AllocationSettlement, join_settlement_parts, plan_funded_settlement,
@@ -160,6 +160,31 @@ def read_component_release(runtime, doc, allocation, row_name, *, source, accoun
         account_currency=account_currency, require_posted=require_posted).movements
 
 
+def _target_signature(info):
+    return (info.get('parent_customer'), info.get('parent_currency'), info.get('parent_account'),
+        bool(info.get('is_return')), info.get('return_against') or None, bool(info.get('update_outstanding_for_self')))
+
+
+def _settlement_target(info, parents, *, account_currency, company_currency, transaction_currency):
+    """Use actual submitted target headers, never the advance's AR as fallback."""
+    target = info
+    if info.get('is_return') and info.get('return_against') and not info.get('update_outstanding_for_self'):
+        target = parents.get(info['return_against'])
+        if target is None or target.get('is_return'):
+            raise AdvanceLedgerBudgetError('advance_recorded_reversal_original')
+        if info.get('parent_account') != target.get('parent_account'):
+            # Native principal/refund also use the credit's account. Moving only
+            # this pair cannot repair an unrelated change of return AR account.
+            raise AdvanceLedgerBudgetError('advance_settlement_return_account')
+    account = target.get('parent_account')
+    if type(account) is not str or not account:
+        raise AdvanceLedgerBudgetError('advance_settlement_target')
+    currency = account_currency(account)
+    if currency not in (company_currency, transaction_currency):
+        raise AdvanceLedgerBudgetError('advance_settlement_account_bridge')
+    return SettlementTarget(target['parent'], account, currency)
+
+
 def read_recorded_release(runtime, doc, allocation, row_name, *, source, account_currency, require_posted=False):
     """Plan from current posted rows within the caller's advance-locked scope.
 
@@ -183,6 +208,8 @@ def read_recorded_release(runtime, doc, allocation, row_name, *, source, account
     details = runtime.db.sql(f'''
         select detail.name, detail.parent, parent_invoice.is_return, parent_invoice.return_against,
                parent_invoice.update_outstanding_for_self,
+               parent_invoice.debit_to as parent_account, parent_invoice.customer as parent_customer,
+               parent_invoice.currency as parent_currency,
                detail.allocated_total_amount, detail.allocated_taxable_amount, detail.allocated_tax_amount
           from `tab{ADVANCE_DEDUCTION_CHILD_DOCTYPE}` detail
           inner join `tabSales Invoice` parent_invoice on parent_invoice.name=detail.parent
@@ -190,6 +217,20 @@ def read_recorded_release(runtime, doc, allocation, row_name, *, source, account
            and detail.advance_invoice=%s and parent_invoice.company=%s and parent_invoice.docstatus=1
          order by detail.parent, detail.idx for update
     ''', [ADVANCE_DEDUCTION_TABLE_FIELD, source.name, source.company], as_dict=True)
+    parents = {}
+    for detail in details:
+        if detail['parent'] in parents:
+            raise AdvanceLedgerBudgetError('advance_recorded_allocation_ambiguous')
+        if (detail.get('parent_customer'), detail.get('parent_currency')) != (source.customer, source.currency):
+            raise AdvanceLedgerBudgetError('advance_settlement_target_identity')
+        parents[detail['parent']] = detail
+    requested = dict(parent=doc.name, parent_account=doc.debit_to, parent_customer=doc.customer,
+        parent_currency=doc.currency, is_return=doc.get('is_return'), return_against=doc.get('return_against'),
+        update_outstanding_for_self=doc.get('update_outstanding_for_self'))
+    if doc.name in parents and _target_signature(parents[doc.name]) != _target_signature(requested):
+        raise AdvanceLedgerBudgetError('advance_settlement_target_changed')
+    target = _settlement_target(requested, parents, account_currency=account_currency,
+        company_currency=doc.company_currency, transaction_currency=doc.currency)
     credits = runtime.db.sql('''
         select name, net_total, total_taxes_and_charges, grand_total, rounded_total, disable_rounded_total
           from `tabSales Invoice` where company=%s and docstatus=1 and is_return=1 and return_against=%s
@@ -271,10 +312,11 @@ def read_recorded_release(runtime, doc, allocation, row_name, *, source, account
         posted = by_voucher[detail['parent']]
         # Bind the return's native target using the submitted parent flags, not
         # the current invoice's flags or an operational Paid display status.
-        target = (detail['return_against'] if detail['is_return'] and detail['return_against']
-            and not detail['update_outstanding_for_self'] else detail['parent'])
+        saved_target = _settlement_target(detail, parents, account_currency=account_currency,
+            company_currency=doc.company_currency, transaction_currency=doc.currency)
         parts = observe_settlement_pair(posted, detail_name=detail['name'], voucher_name=detail['parent'],
-            source=source, target_name=target, dimensions=dimensions, account_currency=account_currency)
+            source=source, target_name=saved_target.name, target_account=saved_target.account,
+            company_currency=doc.company_currency, dimensions=dimensions, account_currency=account_currency)
         markers = tuple(settlement_marker(detail['name'], kind) for kind in ('cash', 'write_off'))
         observed = _allocation(posted, detail, source, income, taxes, rounding, dimensions,
             verified_markers=markers)
@@ -335,7 +377,7 @@ def read_recorded_release(runtime, doc, allocation, row_name, *, source, account
         company_currency=doc.company_currency, transaction_currency=doc.currency,
         fiscal_capacity=_total(source)-sum((abs(_total(credit)) for credit in credits), ZERO),
         fiscal_remaining=-sum((row.transaction for row in global_remaining if row.key.role == 'receivable'), ZERO))
-    return RecordedReleasePlan(source.name, row_name, movements, collections, settlements)
+    return RecordedReleasePlan(source.name, row_name, movements, collections, settlements, target)
 
 
 @dataclass(frozen=True, repr=False)
@@ -346,6 +388,7 @@ class RecordedReleasePlan:
     movements: tuple[LedgerMovement, ...]
     collections: tuple = ()
     settlements: tuple = ()
+    settlement_target: SettlementTarget | None = None
 
 
 def verify_posted_releases(runtime, doc):
@@ -378,6 +421,8 @@ def verify_posted_releases(runtime, doc):
         require_same_recorded_release(plan.movements, actual.movements)
         if plan.collections != actual.collections:
             raise AdvanceLedgerBudgetError('advance_recorded_collection_changed')
+        if plan.settlement_target != actual.settlement_target:
+            raise AdvanceLedgerBudgetError('advance_settlement_target_changed')
         for kind in ('cash', 'write_off'):
             require_same_recorded_release(
                 tuple(row for part in plan.settlements if part.kind == kind for row in part.movements),

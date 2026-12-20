@@ -80,11 +80,10 @@ def refresh_verified_outstanding(runtime, doc):
             if (currency not in (doc.company_currency, doc.currency)
                     or runtime.get_cached_value('Account', account, 'account_type') != 'Receivable'):
                 raise AdvanceLedgerBudgetError('advance_outstanding_account_scope')
-            # A different final AR account/currency needs a separately qualified
-            # source-to-target account bridge, not an omitted settlement credit.
             if reference == native_return_target(doc) and any(
-                    row.key.account != account or row.key.currency != currency
-                    for plan in plans for part in plan.settlements for row in part.movements):
+                    plan.settlement_target is None
+                    or (plan.settlement_target.name, plan.settlement_target.account, plan.settlement_target.currency)
+                        != (reference, account, currency) for plan in plans):
                 raise AdvanceLedgerBudgetError('advance_outstanding_account_scope')
             expected = _current_outstanding(runtime, doc, reference, account, currency)
             previous = target.get('outstanding_amount')

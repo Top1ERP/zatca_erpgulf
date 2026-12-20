@@ -1,14 +1,20 @@
 """Recorded vectors conserve each currency and dimension, not just map balance."""
 
 from decimal import Decimal as D, localcontext
+from fractions import Fraction
+import hashlib
+from pathlib import Path
 
 import pytest
+from zatca_erpgulf.ksa_compliance import advance_ledger_budget as ledger_budget
+from zatca_erpgulf.ksa_compliance.money_apportionment import round_cent_shares
 
 from zatca_erpgulf.ksa_compliance.advance_ledger_budget import (
     AdvanceLedgerBudgetError, ComponentKey, LedgerMovement,
     plan_component_release, remaining_components, plan_collected_cash_transfer,
     plan_collected_cash_reversal, SettlementPart, plan_settlement_resources,
     plan_settlement_resources_reversal,
+    bridge_receivable, SettlementTarget,
 )
 
 
@@ -220,6 +226,108 @@ def key(role, *, currency='SAR', cost='COST', account=None):
 def movement(role, base, transaction, *, currency='SAR', cost='COST', account=None):
     return LedgerMovement(key(role, currency=currency, cost=cost, account=account),
         D(base), D(base if currency == 'SAR' else transaction), D(transaction))
+
+
+@pytest.mark.parametrize('source_currency', ['SAR', 'USD'])
+@pytest.mark.parametrize('target_currency', ['SAR', 'USD'])
+@pytest.mark.parametrize('direction', [1, -1])
+def test_account_bridge_conserves_both_recorded_vectors_and_roundtrips_exactly(
+        source_currency, target_currency, direction):
+    source = movement('receivable', '-359.20', '-115', currency=source_currency, account='ORIGINAL')
+    if direction == -1: source = source.negate()
+    target = bridge_receivable(source, account='FINAL', currency=target_currency,
+        company_currency='SAR', transaction_currency='USD')
+    assert target.base == source.base and target.transaction == source.transaction
+    assert target.account == (source.base if target_currency == 'SAR' else source.transaction)
+    assert target.key.account == 'FINAL' and target.key.dimensions == source.key.dimensions
+    assert bridge_receivable(target, account='ORIGINAL', currency=source_currency,
+        company_currency='SAR', transaction_currency='USD') == source
+
+
+@pytest.mark.parametrize('fault', ['source-currency', 'target-currency', 'source-account-amount', 'role', 'account', 'type'])
+def test_account_bridge_never_converts_an_unknown_currency_or_inconsistent_source(fault):
+    source = movement('receivable', '-359.20', '-115', currency='USD')
+    account, currency = 'FINAL', 'SAR'
+    if fault == 'source-currency': source = movement('receivable', '-359.20', '-115', currency='EUR')
+    elif fault == 'target-currency': currency = 'EUR'
+    elif fault == 'source-account-amount': source = LedgerMovement(source.key, source.base, D(-116), source.transaction)
+    elif fault == 'role': source = movement('vat', '-359.20', '-115')
+    elif fault == 'account': account = None
+    else: source = object()
+    with pytest.raises(AdvanceLedgerBudgetError, match='advance_settlement_account_bridge'):
+        bridge_receivable(source, account=account, currency=currency, company_currency='SAR', transaction_currency='USD')
+
+
+@pytest.mark.parametrize('field,value', [('name', None), ('name', ''), ('account', True),
+    ('currency', ' SAR'), ('account', 'x'*141)])
+def test_target_descriptor_requires_bounded_exact_identity(field, value):
+    values = dict(name='FINAL', account='AR2', currency='SAR')
+    values[field] = value
+    with pytest.raises(AdvanceLedgerBudgetError, match='advance_settlement_target'):
+        SettlementTarget(**values)
+
+
+def test_account_bridge_is_independent_of_ambient_decimal_precision():
+    source = movement('receivable', '-359.20', '-115', currency='USD')
+    with localcontext() as context:
+        context.prec = 3
+        result = bridge_receivable(source, account='AR2', currency='SAR', company_currency='SAR', transaction_currency='USD')
+    assert result.account == D('-359.20') and result.transaction == D(-115)
+
+
+def previous_base_planner():
+    content = (Path(__file__).with_name('fixtures')/'advance_settlement_base_933b943.py').read_bytes()
+    assert hashlib.sha256(content).hexdigest() == 'd18891ef53ab6896a711622f05bf1680dfece5fbc2cacc5c0f698fc4c8edf580'
+    namespace = dict(vars(ledger_budget))
+    exec(compile(content, 'frozen-settlement-base/933b943', 'exec'), namespace)
+    return namespace['plan_settlement_resources']
+
+
+@pytest.mark.parametrize('currency', ['USD', 'SAR'])
+def test_funded_return_rounds_recorded_base_once_across_cash_and_write_off(currency):
+    original = (SettlementPart('cash', (movement('receivable', '-351.39', '-112.50', currency=currency),)),
+        SettlementPart('write_off', (movement('receivable', '-7.81', '-2.50', currency=currency),)))
+    pool = tuple(SettlementPart(part.kind, tuple(row.negate() for row in part.movements)) for part in original)
+    old = previous_base_planner()(pool, (), gross=D('57.50'), direction=-1,
+        company_currency='SAR', transaction_currency='USD')
+    first = plan_settlement_resources_reversal(original, (), gross=D('57.50'), original_fiscal_gross=D(115),
+        reversed_fiscal_gross=D(0), company_currency='SAR', transaction_currency='USD')
+    last = plan_settlement_resources_reversal(original, first, gross=D('57.50'), original_fiscal_gross=D(115),
+        reversed_fiscal_gross=D('57.50'), company_currency='SAR', transaction_currency='USD')
+    assert sum(row.base for part in old for row in part.movements) == D('179.61')
+    assert [row.base for part in first for row in part.movements] == [D('175.70'), D('3.90')]
+    assert [row.base for part in last for row in part.movements] == [D('175.69'), D('3.91')]
+    # A recorded old first half is kept, and its exact last remaining base closes.
+    old_last = plan_settlement_resources_reversal(original, old, gross=D('57.50'), original_fiscal_gross=D(115),
+        reversed_fiscal_gross=D('57.50'), company_currency='SAR', transaction_currency='USD')
+    assert sum(row.base for part in old_last for row in part.movements) == D('179.59')
+
+
+@pytest.mark.parametrize('direction', [1, -1])
+def test_single_resource_dimensions_use_the_same_joint_base_cent_rule(direction):
+    pool = tuple(movement('receivable', '-.01', '-.02', currency='USD', cost=cost) for cost in ('C1', 'C2'))
+    if direction == -1: pool = tuple(row.negate() for row in pool)
+    one = plan_collected_cash_transfer(pool, (), gross=D('.02'), company_currency='SAR', transaction_currency='USD', direction=direction)
+    many = plan_settlement_resources((SettlementPart('cash', pool),), (), gross=D('.02'),
+        company_currency='SAR', transaction_currency='USD', direction=direction)
+    assert one == many[0].movements
+    assert sum(row.base for row in one) == D('-.01')*direction
+    last = plan_collected_cash_transfer(pool, one, gross=D('.02'), company_currency='SAR', transaction_currency='USD', direction=direction)
+    assert sum(row.base for row in last) == D('-.01')*direction
+
+
+def test_exact_cent_shares_keep_whole_source_amounts_and_half_up_boundaries():
+    assert round_cent_shares([Fraction(100000), Fraction(26, 100), Fraction(26, 100)]) == [100000, 1, 0]
+    assert round_cent_shares([Fraction(1, 2), Fraction(1, 2)]) == [1, 0]
+    assert round_cent_shares([Fraction(1, 2)-Fraction(1, 10**80)]) == [0]
+    assert round_cent_shares([Fraction(1, 2)+Fraction(1, 10**80)]) == [1]
+    assert round_cent_shares([]) == []
+
+
+@pytest.mark.parametrize('share', [1, D('.5'), Fraction(-1, 2), None])
+def test_exact_cent_share_reader_rejects_nonfraction_or_negative_values(share):
+    with pytest.raises(ValueError, match='money_cent_shares'):
+        round_cent_shares([share])
 
 
 def original(*, split=False, party='USD'):

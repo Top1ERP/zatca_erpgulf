@@ -36,11 +36,11 @@ def stored(connection, reference):
         return cursor.fetchone()[0].quantize(D('.01'))
 
 
-def native_expected(c, reference):
+def native_expected(c, reference, *, account='AR'):
     ple = c.runtime.qb.DocType('Payment Ledger Entry')
     rows = c.methods['QueryPaymentLedger']().get_voucher_outstandings(
         [frappe._dict(voucher_type='Sales Invoice', voucher_no=reference)],
-        common_filter=[ple.account == 'AR', ple.party_type == 'Customer', ple.party == c.doc.customer])
+        common_filter=[ple.account == account, ple.party_type == 'Customer', ple.party == c.doc.customer])
     assert len(rows) == 1
     return D(str(rows[0].outstanding_in_account_currency)).quantize(D('.01'))
 
@@ -227,7 +227,7 @@ def test_native_pos_return_refreshes_the_actual_self_or_original_final_target(
         ret.notify_update.assert_called()
 
 
-def test_different_final_receivable_account_requires_an_account_bridge_instead_of_a_false_balance(
+def test_different_final_receivable_account_uses_its_own_currency_without_a_false_balance(
         monkeypatch, upstream16, ledger_connection):
     c = setup_case(monkeypatch, upstream16, ledger_connection, 16)
     save_extra_cash(ledger_connection, c.advance, cash_rows(c, c.advance, 50))
@@ -235,17 +235,11 @@ def test_different_final_receivable_account_requires_an_account_bridge_instead_o
     c.doc.debit_to, c.doc.party_account_currency = 'AR2', 'SAR'
     allocate(c, 115); final_pos(c, 180)
     doc, _, _ = posting_doc(c, ledger_connection, monkeypatch)
-    with ledger_connection.cursor() as cursor:
-        cursor.execute("INSERT INTO `tabAccount` VALUES ('AR2','Receivable',%s)", (doc.company,))
-    cached = c.runtime.get_cached_value
-    c.runtime.get_cached_value = lambda dt, name, field: (
-        'Receivable' if (dt, name, field) == ('Account', 'AR2', 'account_type') else cached(dt, name, field))
     ledger_connection.commit()  # Owned prior source only.
     store_doc(ledger_connection, doc)
-    with pytest.raises(DeclaredVatError, match='advance_outstanding_account_scope'):
-        doc.make_gl_entries()
-    ledger_connection.rollback()
-    assert stored(ledger_connection, 'ADVANCE') == D(180)
+    doc.make_gl_entries()
+    assert stored(ledger_connection, 'ADVANCE') == native_expected(c, 'ADVANCE') == D(115)
+    assert stored(ledger_connection, 'FINAL') == native_expected(c, 'FINAL', account='AR2') == D(0)
 
 
 @pytest.mark.parametrize('fault', ['zero', 'empty-cache', 'net', 'vat', 'negative', 'removed', 'extra', 'subcent'])

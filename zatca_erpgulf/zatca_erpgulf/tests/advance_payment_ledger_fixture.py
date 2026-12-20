@@ -32,8 +32,10 @@ def create_payment_ledger_schema(cursor):
 
 def install_native_payment_ledger(c, connection, monkeypatch, *, connection_provider=None):
     current_connection = connection_provider or (lambda: connection)
+    c.receivable_accounts = {doc.debit_to for doc in c.documents.values()}
     with connection.cursor() as cursor:
-        cursor.execute("INSERT INTO `tabAccount` VALUES ('AR','Receivable',%s)", (c.doc.company,))
+        cursor.executemany("INSERT INTO `tabAccount` VALUES (%s,'Receivable',%s)",
+            [(account, c.doc.company) for account in sorted(c.receivable_accounts)])
 
     def run(query, **options):
         collector = NamedParameterWrapper()
@@ -46,7 +48,7 @@ def install_native_payment_ledger(c, connection, monkeypatch, *, connection_prov
         validate_frozen_account=Mock(), validate_balance_type=Mock())
     cached = c.runtime.get_cached_value
     def cached_value(dt, name, field):
-        if dt == 'Account' and field == 'account_type': return 'Receivable' if name == 'AR' else None
+        if dt == 'Account' and field == 'account_type': return 'Receivable' if name in c.receivable_accounts else None
         return cached(dt, name, field)
     c.runtime.get_cached_value = cached_value
     def set_value(dt, name, field, value):
@@ -85,7 +87,9 @@ def install_native_payment_ledger(c, connection, monkeypatch, *, connection_prov
     # native PLE on_update execute; insertion above is the explicit ORM seam.
     rows = c.runtime.db.sql('SELECT * FROM `tabGL Entry` WHERE is_cancelled=0', (), as_dict=True)
     c.ple_create(rows, update_outstanding='No')
-    c.ple_update('Sales Invoice', c.advance.name, 'AR', 'Customer', c.advance.customer)
+    for reference, account in sorted({(row.against_voucher or row.voucher_no, row.account)
+            for row in rows if row.account in c.receivable_accounts}):
+        c.ple_update('Sales Invoice', reference, account, 'Customer', c.advance.customer)
     c.dunning.reset_mock()
     for doc in c.documents.values():
         doc.set_status.reset_mock()

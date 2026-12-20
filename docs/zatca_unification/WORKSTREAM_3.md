@@ -1,5 +1,16 @@
 # Workstream3 — financial compatibility and advances
 
+The recorded source/final AR bridge now handles separate accounts in company or
+invoice currency while preserving recorded base/transaction vectors. Submitted
+header identity binds each historical target; actual pair normalization keeps
+source funding budgets separate. Native multi-account/history/return/PLE cases
+qualify the current scope. Joint exact base-cent rounding also fixes the newly
+reproduced cash/write-off half-return179.61 instead of179.60, without rewriting
+old postings. See [ADVANCE_ACCOUNT_BRIDGE.md](ADVANCE_ACCOUNT_BRIDGE.md) for the
+intended base/account-cent distribution change and remaining requirements.
+External receipts, native FX disposition, full lifecycle/report/legacy and the
+other financial obligations below remain active; no workstream4 transition.
+
 The same-account direct posting finalizer now refreshes original and actual
 final/return outstanding from current matching GL/PLE, preserving old caller
 snapshots and transaction ownership. Prepared deductions are rebound to current
@@ -7,7 +18,8 @@ child amounts and late hooks still finalize. Prior-method reproduction preserves
 financial XML/GL/PLE while correcting stored collection state. Native CTE, PLE
 creation/update and posted-map proof:
 [ADVANCE_CURRENT_OUTSTANDING.md](ADVANCE_CURRENT_OUTSTANDING.md). This narrows the
-deferred stored-outstanding obligation; different AR bridges, external receipts,
+deferred stored-outstanding obligation; the later bridge above covers its qualified
+AR scope, while external receipts,
 final FX cents, complete cancellation/reconciliation/report/legacy and remaining
 financial requirements stay open. Workstream3 remains active.
 

@@ -12,8 +12,8 @@ from decimal import DecimalException, localcontext
 import hashlib
 
 from zatca_erpgulf.ksa_compliance.advance_ledger_budget import (
-    AdvanceLedgerBudgetError, ComponentKey, LedgerMovement, SettlementPart, SETTLEMENT_KINDS,
-    ZERO, require_same_recorded_release,
+    AdvanceLedgerBudgetError, LedgerMovement, SettlementPart, SETTLEMENT_KINDS,
+    ZERO, require_same_recorded_release, bridge_receivable,
 )
 
 
@@ -150,13 +150,10 @@ def observe_own_voucher_collection(source, rows, *, company_currency, dimensions
                     or movement.account != (movement.base if movement.key.currency == company_currency else movement.transaction)
                     or movement.base*sign < 0 or movement.transaction*sign < 0):
                 raise AdvanceLedgerBudgetError('advance_settlement_currency')
-            key = ComponentKey('receivable', source.debit_to, ar_currency, movement.key.dimensions)
-            # Counterleg amounts are recorded facts. This is a currency identity,
-            # not a new FX conversion from the invoice rate.
-            ar = -movement.base if ar_currency == company_currency else -movement.transaction
             kind = 'cash' if account in declared else 'write_off'
             if kind == 'cash':
-                projected[kind].append(LedgerMovement(key, -movement.base, ar, -movement.transaction))
+                projected[kind].append(bridge_receivable(movement.negate(), account=source.debit_to,
+                    currency=ar_currency, company_currency=company_currency, transaction_currency=source.currency))
             old_base, old_amount = totals[account]
             totals[account] = old_base+movement.base, old_amount+movement.transaction
         for account, amounts in declared.items():
@@ -185,11 +182,17 @@ def observe_own_voucher_collection(source, rows, *, company_currency, dimensions
 
 
 def observe_settlement_pair(rows, *, detail_name, voucher_name, source, target_name,
-                            dimensions, account_currency):
-    """Verify pair identity and all vectors; this alone proves no funding budget."""
+                            dimensions, account_currency, target_account=None, company_currency=None):
+    """Verify both real accounts, then normalize to the source funding vectors.
+
+    Account amounts in different currencies are never compared as one unit. The
+    two real legs share exact base/transaction vectors. Funding remains a separate
+    proof. Optional defaults retain the same-account internal compatibility API.
+    """
     from .advance_ledger_release import _movement
     if target_name == source.name:
         raise AdvanceLedgerBudgetError('advance_settlement_reference')
+    target_account = target_account or source.debit_to
     markers = {settlement_marker(detail_name, kind): kind for kind in KINDS}
     sides = {kind: ([], []) for kind in KINDS}
     for row in rows:
@@ -197,14 +200,23 @@ def observe_settlement_pair(rows, *, detail_name, voucher_name, source, target_n
         if kind is None: continue
         if ((row.get('company'), row.get('voucher_type'), row.get('voucher_no'), row.get('transaction_currency'),
                 row.get('is_cancelled')) != (source.company, 'Sales Invoice', voucher_name, source.currency, 0)
-                or (row.get('account'), row.get('party_type'), row.get('party')) != (source.debit_to, 'Customer', source.customer)
-                or row.get('account_currency') != account_currency(source.debit_to)
+                or (row.get('party_type'), row.get('party')) != ('Customer', source.customer)
                 or row.get('against_voucher_type') != 'Sales Invoice'):
             raise AdvanceLedgerBudgetError('advance_settlement_pair_identity')
         reference = row.get('against_voucher')
         if reference not in (source.name, target_name):
             raise AdvanceLedgerBudgetError('advance_settlement_pair_reference')
-        sides[kind][0 if reference == source.name else 1].append(_movement(row, 'receivable', dimensions))
+        account = source.debit_to if reference == source.name else target_account
+        if (row.get('account'), row.get('account_currency')) != (account, account_currency(account)):
+            raise AdvanceLedgerBudgetError('advance_settlement_pair_identity')
+        movement = _movement(row, 'receivable', dimensions)
+        if company_currency is not None:
+            movement = bridge_receivable(movement, account=source.debit_to,
+                currency=account_currency(source.debit_to), company_currency=company_currency,
+                transaction_currency=source.currency)
+        elif target_account != source.debit_to:
+            raise AdvanceLedgerBudgetError('advance_settlement_account_bridge')
+        sides[kind][0 if reference == source.name else 1].append(movement)
     result = []
     for kind in KINDS:
         original, final = sides[kind]

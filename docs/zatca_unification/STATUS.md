@@ -1,6 +1,29 @@
 # Implementation status — 2026-12-20
 
-## Current integration — current stored outstanding after native posting
+## Current integration — recorded source/final receivable account bridge
+
+Settlement pairs now use the original AR for their source leg and the actual
+final/return AR for their target leg. The same recorded base/transaction amounts
+select the destination account currency without an FX recomputation. Current
+submitted headers bind historical destinations; normalized source vectors retain
+independent funding budgets across mixed accounts and several source advances.
+
+The new qualification also corrected independent base-cent rounding across
+cash/write-off and dimension shares. A half return's175.70+3.91=179.61 becomes
+175.70+3.90=179.60; exact last shares and recorded old history are preserved.
+This intended new base/account-cent distribution needs adoption review; source
+cash/expense, fiscal/VAT and transaction amounts are unchanged. Scope, frozen
+prior-function reproduction and detailed evidence:
+[ADVANCE_ACCOUNT_BRIDGE.md](ADVANCE_ACCOUNT_BRIDGE.md).
+
+Checks:436 local and403 private cases passed, including29 new local and105 new
+private cases. Manifest:299 local/149 private/fixed81; fixed profile not rerun.
+Workstream3 remains active. Original-allocated external/separate-account receipts,
+native final FX cents, complete cancellation/reconciliation/report/legacy and
+the remaining financial requirements stay open. No live/API operation,
+installed/fictional Company rehearsal, deployment or next-workstream transition.
+
+## Previous integration — current stored outstanding after native posting
 
 The same-account direct posting finalizer now checks posted fiscal/funding plans,
 matches current GL and PLE per voucher/detail/standard dimension and refreshes the

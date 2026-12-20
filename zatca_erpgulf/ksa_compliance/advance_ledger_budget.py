@@ -8,8 +8,9 @@ already signed recorded movements. Never regenerate them using today's rate.
 
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP, localcontext
+from fractions import Fraction
 
-from .money_apportionment import apportion_money
+from .money_apportionment import apportion_money, round_cent_shares
 
 
 CENT = Decimal('0.01')
@@ -79,6 +80,41 @@ class SettlementPart:
             raise AdvanceLedgerBudgetError('advance_settlement_kind')
         if any(type(row) is not LedgerMovement for row in self.movements):
             raise AdvanceLedgerBudgetError('advance_component_money')
+
+
+@dataclass(frozen=True, repr=False)
+class SettlementTarget:
+    """Observed target identity; no document access or posting authority."""
+    name: str
+    account: str
+    currency: str
+
+    def __post_init__(self):
+        if any(type(value) is not str or not 0 < len(value) <= 140 or value != value.strip()
+                for value in (self.name, self.account, self.currency)):
+            raise AdvanceLedgerBudgetError('advance_settlement_target')
+
+
+def bridge_receivable(movement, *, account, currency, company_currency, transaction_currency):
+    """Change the receivable account using recorded base/transaction identities.
+
+    No rate is read or recomputed. Source and destination account currencies must
+    be company or invoice currency. Preserve both recorded monetary vectors and
+    all dimension keys; select only the destination's account-currency vector.
+    """
+    with localcontext() as context:
+        context.prec = 160
+        if (type(movement) is not LedgerMovement or movement.key.role != 'receivable'
+                or movement.key.currency not in (company_currency, transaction_currency)
+                or currency not in (company_currency, transaction_currency)
+                or type(account) is not str or not account):
+            raise AdvanceLedgerBudgetError('advance_settlement_account_bridge')
+        expected = movement.base if movement.key.currency == company_currency else movement.transaction
+        if movement.account != expected:
+            raise AdvanceLedgerBudgetError('advance_settlement_account_bridge')
+        key = ComponentKey('receivable', account, currency, movement.key.dimensions)
+        return LedgerMovement(key, movement.base,
+            movement.base if currency == company_currency else movement.transaction, movement.transaction)
 
 
 def _combine(movements):
@@ -287,6 +323,9 @@ def plan_recorded_receivable_transfer(pool, consumed, *, gross, company_currency
         sign = -direction
         target = min(gross, sum((row.transaction * sign for row in remaining), ZERO))
         output = _apportion_recorded_rows(remaining, target, sign, company_currency)
+        available = {row.key: row for row in remaining}
+        output = _couple_recorded_bases(tuple((row, available[row.key]) for row in output),
+            company_currency=company_currency, direction=direction)
         remaining_settlement_vectors(pool, (*consumed, *output), company_currency=company_currency,
             transaction_currency=transaction_currency, direction=direction)
         return output
@@ -359,7 +398,42 @@ def plan_settlement_resources(pools, consumed, *, gross, company_currency,
                 gross=share, company_currency=company_currency, transaction_currency=transaction_currency,
                 direction=direction)
             if rows: result.append(SettlementPart(kind, rows))
-        return tuple(result)
+        # Transaction cents select the funded shares first. Round their exact
+        # recorded base fractions TOGETHER; rounding each cash/write-off or
+        # dimension share independently can reverse two cents for one cent.
+        output = _couple_settlement_base(tuple(result), remaining, company_currency=company_currency,
+            direction=direction)
+        indexed = _settlement_parts(output)
+        for kind in SETTLEMENT_KINDS:
+            remaining_settlement_vectors(original.get(kind, ()), (*used.get(kind, ()), *indexed.get(kind, ())),
+                company_currency=company_currency, transaction_currency=transaction_currency, direction=direction)
+        return output
+
+
+def _couple_settlement_base(parts, remaining, *, company_currency, direction):
+    entries, pairs = [], []
+    for part in parts:
+        available = {row.key: row for row in remaining[part.kind]}
+        for row in part.movements:
+            pairs.append((row, available[row.key]))
+            entries.append(part.kind)
+    output = {kind: [] for kind in SETTLEMENT_KINDS}
+    for kind, row in zip(entries, _couple_recorded_bases(tuple(pairs),
+            company_currency=company_currency, direction=direction)):
+        output[kind].append(row)
+    return tuple(SettlementPart(kind, tuple(output[kind])) for kind in SETTLEMENT_KINDS if output[kind])
+
+
+def _couple_recorded_bases(pairs, *, company_currency, direction):
+    sign = -direction
+    fractions = [Fraction(int(initial.base*sign*100)*int(row.transaction*sign*100),
+        int(initial.transaction*sign*100)) for row, initial in pairs]
+    output = []
+    for (row, _), cents in zip(pairs, round_cent_shares(fractions)):
+        base = Decimal(cents)*CENT*sign
+        output.append(LedgerMovement(row.key, base,
+            base if row.key.currency == company_currency else row.transaction, row.transaction))
+    return tuple(output)
 
 
 def plan_settlement_resources_reversal(original_transfer, reversed_parts, *, gross,

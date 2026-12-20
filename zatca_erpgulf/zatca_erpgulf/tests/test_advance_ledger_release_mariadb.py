@@ -35,7 +35,7 @@ MONEY = ('debit', 'credit', 'debit_in_account_currency', 'credit_in_account_curr
     'debit_in_transaction_currency', 'credit_in_transaction_currency')
 HEADER = ('name', 'docstatus', 'is_return', 'return_against', 'company', 'customer', 'currency',
     'net_total', 'total_taxes_and_charges', 'grand_total', 'rounded_total', 'disable_rounded_total',
-    'update_outstanding_for_self')
+    'update_outstanding_for_self', 'debit_to')
 DETAIL = ('name', 'parent', 'parenttype', 'parentfield', 'idx', 'advance_invoice',
     'allocated_total_amount', 'allocated_taxable_amount', 'allocated_tax_amount')
 GL = ('name', 'company', 'voucher_type', 'voucher_no', 'account', 'account_currency',
@@ -51,7 +51,7 @@ def ledger_connection(connections):
             cursor.execute('DROP TABLE IF EXISTS `tab'+table+'`')
         cursor.execute('''CREATE TABLE `tabSales Invoice` (
             name varchar(140) primary key, docstatus int, is_return int, return_against varchar(140),
-            company varchar(140), customer varchar(140), currency varchar(10),
+            company varchar(140), customer varchar(140), currency varchar(10), debit_to varchar(140),
             net_total decimal(21,9), total_taxes_and_charges decimal(21,9), grand_total decimal(21,9),
             rounded_total decimal(21,9), disable_rounded_total int, update_outstanding_for_self int,
             outstanding_amount decimal(21,9) DEFAULT 0,

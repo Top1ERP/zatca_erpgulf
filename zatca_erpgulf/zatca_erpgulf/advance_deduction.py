@@ -958,8 +958,8 @@ def append_advance_deduction_gl_entries(sales_invoice_doc, gl_entries: list) -> 
 
     from erpnext.accounts.utils import get_account_currency
     from .advance_ledger_release import REVIEW, read_recorded_release, _money as recorded_money
-    from .advance_collection_evidence import fiscal_release_marker, native_return_target, settlement_marker
-    from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudgetError
+    from .advance_collection_evidence import fiscal_release_marker, settlement_marker
+    from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudgetError, bridge_receivable
     from .template_vat_source import fail_declared_vat
 
     if getattr(frappe.db, "auto_commit_on_many_writes", False):
@@ -1027,10 +1027,13 @@ def append_advance_deduction_gl_entries(sales_invoice_doc, gl_entries: list) -> 
                     remarks="Advance {0} allocation from {1}".format(movement.key.role, source.name))
         for part in plan.settlements:
             for movement in part.movements:
-                for target, leg in ((source.name, movement.negate()),
-                        (native_return_target(sales_invoice_doc), movement)):
+                target = plan.settlement_target
+                destination = bridge_receivable(movement, account=target.account, currency=target.currency,
+                    company_currency=sales_invoice_doc.company_currency, transaction_currency=sales_invoice_doc.currency)
+                for reference, leg in ((source.name, movement.negate()),
+                        (target.name, destination)):
                     append_movement(leg, party_type="Customer", party=sales_invoice_doc.customer,
-                        against_voucher_type="Sales Invoice", against_voucher=target,
+                        against_voucher_type="Sales Invoice", against_voucher=reference,
                         voucher_detail_no=settlement_marker(row_name, part.kind),
                         remarks="Advance {0} settlement from {1}".format(part.kind, source.name))
     sales_invoice_doc.set_transaction_currency_and_rate_in_gl_map(custom_entries)
