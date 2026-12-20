@@ -271,6 +271,7 @@ PRIVATE_SUITES = (
     "canonical_advance_original_mariadb",
     "advance_ledger_posting_mariadb",
     "advance_account_bridge_mariadb",
+    "advance_external_receipt_mariadb",
     "advance_outstanding_refresh_mariadb",
     "advance_ledger_release_mariadb",
     "advance_balance_budget_mariadb",

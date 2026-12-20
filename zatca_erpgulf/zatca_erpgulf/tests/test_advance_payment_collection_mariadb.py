@@ -22,31 +22,51 @@ from zatca_erpgulf.zatca_erpgulf.tests.test_calculation_precision import upstrea
 from zatca_erpgulf.zatca_erpgulf.tests.test_native_financial_calculation import NativeRecord
 
 
-def native_receipt(c, allocated):
+def native_receipt(c, allocated, *, amount=230, reference_name=None, name='RECEIPT',
+                   refund=False, extra_references=(), signed_refund=False):
     """Use native party/bank arithmetic; do not model an allocated cash header."""
+    payment = NativeRecord(doctype='Payment Entry', name=name, docstatus=1, company=c.doc.company,
+        customer=c.doc.customer, party=c.doc.customer, party_type='Customer', payment_type='Pay' if refund else 'Receive',
+        posting_date=c.doc.posting_date, cost_center='COST', party_account='AR',
+        party_account_currency=c.doc.party_account_currency, currency=c.doc.currency,
+        paid_from='AR', paid_to='BANK', paid_from_account_currency=c.doc.party_account_currency,
+        paid_to_account_currency='SAR', paid_amount=amount,
+        received_amount=c.flt(amount*c.doc.conversion_rate, 2),
+        base_paid_amount=c.flt(amount*c.doc.conversion_rate, 2),
+        base_received_amount=c.flt(amount*c.doc.conversion_rate, 2),
+        transaction_currency=c.doc.currency, transaction_exchange_rate=c.doc.conversion_rate,
+        source_exchange_rate=c.doc.conversion_rate, target_exchange_rate=1,
+        book_advance_payments_in_separate_party_account=0,
+        unallocated_amount=amount-allocated-sum(value for _, value in extra_references), references=[],
+        deductions=[], taxes=[], difference_amount=0)
+    references = ([(reference_name or c.doc.name, allocated)] if allocated else []) + list(extra_references)
+    if signed_refund:
+        assert refund
+        references = [(reference, -value) for reference, value in references]
+    payment.references = [NativeRecord(name=name+'-REFERENCE-'+str(index), reference_doctype='Sales Invoice',
+        reference_name=reference, allocated_amount=value, exchange_rate=c.doc.conversion_rate,
+        advance_voucher_type=None, advance_voucher_no=None) for index, (reference, value) in enumerate(references)]
+    payment.total_allocated_amount = allocated+sum(value for _, value in extra_references)
+    payment.base_total_allocated_amount = abs(c.flt(sum(c.flt(value*c.doc.conversion_rate, 2) for _, value in references), 2))
+    if refund:
+        for field in ('paid_from', 'paid_from_account_currency', 'paid_amount', 'source_exchange_rate'):
+            other = {'paid_from': 'paid_to', 'paid_from_account_currency': 'paid_to_account_currency',
+                'paid_amount': 'received_amount', 'source_exchange_rate': 'target_exchange_rate'}[field]
+            first, second = payment.get(field), payment.get(other)
+            setattr(payment, field, second)
+            setattr(payment, other, first)
+    payment.precision = lambda field: 2
+    return payment, receipt_rows(c, payment)
+
+
+def receipt_rows(c, payment):
+    """Native currency selection/party/bank/rounding with a metadata-only seam."""
     c.methods['get_advance_payment_doctypes'] = lambda: ['Sales Order', 'Purchase Order']
     def get_value(dt, name, field):
         assert (dt, name, field) == ('Party Type', 'Customer', 'account_type')
         return 'Receivable'
     c.runtime.db.get_value = get_value
-    payment = NativeRecord(doctype='Payment Entry', name='RECEIPT', company=c.doc.company,
-        customer=c.doc.customer, party=c.doc.customer, party_type='Customer', payment_type='Receive',
-        posting_date=c.doc.posting_date, cost_center='COST', party_account='AR',
-        party_account_currency=c.doc.party_account_currency, currency=c.doc.currency,
-        paid_from='AR', paid_to='BANK', paid_from_account_currency=c.doc.party_account_currency,
-        paid_to_account_currency='SAR', paid_amount=230,
-        received_amount=c.flt(230*c.doc.conversion_rate, 2),
-        base_paid_amount=c.flt(230*c.doc.conversion_rate, 2),
-        base_received_amount=c.flt(230*c.doc.conversion_rate, 2),
-        transaction_currency=c.doc.currency, transaction_exchange_rate=c.doc.conversion_rate,
-        source_exchange_rate=c.doc.conversion_rate, target_exchange_rate=1,
-        book_advance_payments_in_separate_party_account=0,
-        unallocated_amount=230-allocated, references=[])
-    if allocated:
-        payment.references = [NativeRecord(name='RECEIPT-REFERENCE', reference_doctype='Sales Invoice',
-            reference_name=c.doc.name, allocated_amount=allocated, exchange_rate=c.doc.conversion_rate,
-            advance_voucher_type=None, advance_voucher_no=None)]
-    payment.precision = lambda field: 2
+    c.methods['set_transaction_currency_and_rate'](payment)
     # Native AccountsController skips default account conversion for Payment
     # Entry. This seam supplies only GL metadata and the builder's exact fields.
     def gl_dict(values, account_currency=None, item=None):
@@ -64,11 +84,12 @@ def native_receipt(c, allocated):
     rows = []
     c.methods['add_party_gl_entries'](payment, rows)
     c.methods['add_bank_gl_entries'](payment, rows)
+    rows = c.methods['toggle_debit_credit_if_negative'](rows)
     # Native save_entries owns this stage. In particular a partially allocated
     # foreign receipt can require a base-only Round Off cent; do not insert its
     # raw unallocated multiplication as though it were a completed posting.
     c.methods['process_debit_credit_difference'](rows)
-    return payment, rows
+    return rows
 
 
 @pytest.mark.parametrize('major', [15, 16])

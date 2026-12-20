@@ -1,0 +1,257 @@
+"""Read current original-allocated cash receipts without posting or converting FX.
+
+The caller already holds the original advance lock and owns the transaction.
+Saved Payment Entry references, its complete active GL and its active payment
+ledger must agree. Only the original's recorded AR vectors enter its funding
+pool; other references and unallocated cash never become this advance's cash.
+Separate advance accounts, deductions/taxes and exchange journals require their
+own provenance reader and remain explicit admission holds.
+"""
+
+from collections import defaultdict
+from decimal import Decimal, DecimalException, localcontext
+
+from frappe.exceptions import DoesNotExistError
+
+from zatca_erpgulf.ksa_compliance.advance_ledger_budget import (
+    AdvanceLedgerBudgetError, SettlementPart, ZERO,
+)
+from .advance_collection_evidence import CollectionObservation, _combine
+from .issuing_reads import read_issuing_doc
+
+
+HEADER_FIELDS = (
+    'payment_type', 'paid_from', 'paid_to', 'paid_from_account_currency',
+    'paid_to_account_currency', 'paid_amount', 'received_amount', 'base_paid_amount',
+    'base_received_amount', 'total_allocated_amount', 'base_total_allocated_amount',
+    'unallocated_amount', 'source_exchange_rate', 'target_exchange_rate',
+    'cost_center', 'project', 'finance_book',
+)
+REFERENCE_FIELDS = ('name', 'reference_doctype', 'reference_name', 'allocated_amount',
+    'exchange_rate', 'exchange_gain_loss', 'advance_voucher_type', 'advance_voucher_no')
+PLE_DIMENSIONS = ('cost_center', 'project', 'finance_book')
+
+
+def _fail(suffix):
+    raise AdvanceLedgerBudgetError('advance_payment_' + suffix)
+
+
+def _amount(value):
+    from .advance_ledger_release import _money
+    if type(value) is bool:
+        _fail('money')
+    return _money(value)
+
+
+def _ledger_key(row, *, payment, dimensions=PLE_DIMENSIONS):
+    # Native PLE maps an unallocated GL row to the receipt itself. Compare that
+    # same reference, not just totals that could hide a reassignment elsewhere.
+    reference = (row.get('against_voucher_type'),
+        row.get('against_voucher_no' if payment else 'against_voucher'))
+    if not any(reference) and not payment:
+        reference = ('Payment Entry', row['voucher_no'])
+    if not all(reference):
+        _fail('ledger_reference')
+    return (*reference, row.get('voucher_detail_no') or None,
+        *(row.get(field) or None for field in dimensions))
+
+
+def _verify_payment_ledger(payment, party_rows, payment_rows, *, account, currency, dimensions):
+    shapes = []
+    for rows, is_payment in ((party_rows, False), (payment_rows, True)):
+        shape = defaultdict(lambda: (ZERO, ZERO))
+        for row in rows:
+            if ((row.get('company'), row.get('voucher_type'), row.get('voucher_no'),
+                    row.get('account'), row.get('account_currency'), row.get('party_type'), row.get('party'))
+                    != (payment.company, 'Payment Entry', payment.name, account, currency, 'Customer', payment.party)):
+                _fail('ledger_identity')
+            if is_payment:
+                if (row.get('docstatus'), row.get('account_type'), row.get('delinked')) != (1, 'Receivable', 0):
+                    _fail('ledger_identity')
+                values = (_amount(row.get('amount')), _amount(row.get('amount_in_account_currency')))
+            else:
+                values = (_amount(row.get('debit')) - _amount(row.get('credit')),
+                    _amount(row.get('debit_in_account_currency')) - _amount(row.get('credit_in_account_currency')))
+            key = _ledger_key(row, payment=is_payment, dimensions=dimensions)
+            shape[key] = tuple(a + b for a, b in zip(shape[key], values))
+        shapes.append({key: value for key, value in shape.items() if any(value)})
+    if shapes[0] != shapes[1]:
+        _fail('ledger_mismatch')
+
+
+def observe_payment_collection(payment, rows, payment_rows, *, source, company_currency,
+                               dimensions, account_currency, bank_account_type, round_account,
+                               payment_dimensions=PLE_DIMENSIONS):
+    """Project a verified ordinary receipt/refund's actual original AR legs.
+
+    This function reads no DB and trusts no display status, linked-receipt field
+    or reconstructed exchange rate. It does not authenticate arbitrary inputs.
+    A refund has the opposite resource sign; the shared budget later checks that
+    net collected cash can still fund all recorded allocations.
+    """
+    from .advance_ledger_release import _movement
+    with localcontext() as context:
+        context.prec = 160
+        if ((payment.get('doctype'), payment.get('docstatus'), payment.get('company'),
+                payment.get('party_type'), payment.get('party'))
+                != ('Payment Entry', 1, source.company, 'Customer', source.customer)):
+            _fail('identity')
+        mode = payment.get('payment_type')
+        if mode not in ('Receive', 'Pay'):
+            _fail('mode')
+        if (payment.get('book_advance_payments_in_separate_party_account') not in (None, 0, False)
+                or payment.get('deductions') or payment.get('taxes') or _amount(payment.get('difference_amount'))):
+            _fail('accounting_adapter')
+        party_field, bank_field = ('paid_from', 'paid_to') if mode == 'Receive' else ('paid_to', 'paid_from')
+        account, bank = payment.get(party_field), payment.get(bank_field)
+        ar_currency, bank_currency = payment.get(party_field+'_account_currency'), payment.get(bank_field+'_account_currency')
+        if (account != source.debit_to or not bank or bank in (account, round_account)
+                or bank_account_type not in ('Cash', 'Bank')
+                or ar_currency != account_currency(account) or bank_currency != account_currency(bank)
+                or ar_currency not in (company_currency, source.currency)
+                or bank_currency not in (company_currency, source.currency)):
+            _fail('account')
+        # These fields are runtime-derived by PaymentEntry, not persisted header
+        # fields. Follow its currency precedence using saved account currencies;
+        # never call its builder or recompute any monetary amount/rate here.
+        transaction_currency = next((payment.get(field+'_account_currency') for field in ('paid_from', 'paid_to')
+            if payment.get(field+'_account_currency') != company_currency), company_currency)
+        if transaction_currency != source.currency:
+            _fail('transaction_currency')
+        for field in ('source_exchange_rate', 'target_exchange_rate'):
+            try:
+                rate = Decimal(str(payment.get(field) or 0))
+            except (DecimalException, TypeError, ValueError):
+                _fail('exchange_rate')
+            if not rate.is_finite() or rate <= 0:
+                _fail('exchange_rate')
+        expected, declaration, reference_sign = defaultdict(lambda: ZERO), [], None
+        for reference in payment.get('references') or ():
+            amount = _amount(reference.get('allocated_amount'))
+            if (reference.get('reference_doctype') != 'Sales Invoice' or not reference.get('reference_name')
+                    or not amount or (mode == 'Receive' and amount < 0)
+                    or _amount(reference.get('exchange_gain_loss'))
+                    or reference.get('advance_voucher_type') or reference.get('advance_voucher_no')):
+                _fail('reference')
+            sign = 1 if amount > 0 else -1
+            if reference_sign is not None and reference_sign != sign:
+                # Mixed invoice/credit offsets need attribution of their
+                # noncash portion; bank cash alone cannot classify every leg.
+                _fail('reference_offset')
+            reference_sign = sign
+            expected[('Sales Invoice', reference.get('reference_name'))] += abs(amount)
+            declaration.append(tuple(reference.get(field) for field in REFERENCE_FIELDS))
+        unallocated = _amount(payment.get('unallocated_amount'))
+        total_allocated = sum(expected.values(), ZERO)
+        if unallocated < 0 or _amount(payment.get('total_allocated_amount')) != total_allocated:
+            _fail('allocation_total')
+        if unallocated:
+            expected[('Payment Entry', payment.name)] += unallocated
+        if ('Sales Invoice', source.name) not in expected:
+            _fail('source_reference')
+        sign = 1 if mode == 'Receive' else -1
+        party_amount_field = 'paid_amount' if mode == 'Receive' else 'received_amount'
+        bank_amount_field = 'received_amount' if mode == 'Receive' else 'paid_amount'
+        if sum(expected.values(), ZERO) != _amount(payment.get(party_amount_field)):
+            _fail('allocation_total')
+        if _amount(payment.get('base_paid_amount')) != _amount(payment.get('base_received_amount')):
+            # Ordinary cash with no taxes/deductions cannot conceal a base
+            # difference by mislabelling an exchange/deduction as Round Off.
+            _fail('base_total')
+        observed, allocated_base = defaultdict(lambda: ZERO), ZERO
+        party_rows, original, bank_rows = [], [], []
+        all_movements = []
+        for row in rows:
+            if ((row.get('company'), row.get('voucher_type'), row.get('voucher_no'),
+                    row.get('is_cancelled'), row.get('transaction_currency'))
+                    != (source.company, 'Payment Entry', payment.name, 0, source.currency)):
+                _fail('origin')
+            for field in ('debit', 'credit', 'debit_in_account_currency', 'credit_in_account_currency',
+                    'debit_in_transaction_currency', 'credit_in_transaction_currency'):
+                if _amount(row.get(field)) < 0:
+                    _fail('money')
+            movement = _movement(row, 'receivable', dimensions)
+            if movement.key.currency not in (company_currency, source.currency) or movement.account != (
+                    movement.base if movement.key.currency == company_currency else movement.transaction):
+                _fail('currency')
+            all_movements.append(movement)
+            if row.get('account') == account:
+                if (row.get('party_type'), row.get('party'), row.get('account_currency')) != ('Customer', source.customer, ar_currency):
+                    _fail('party')
+                if any(value*sign > 0 for value in (movement.base, movement.account, movement.transaction)):
+                    _fail('direction')
+                reference = _ledger_key(row, payment=False)[:2]
+                observed[reference] -= movement.account*sign
+                if reference[0] == 'Sales Invoice':
+                    allocated_base -= movement.base*sign
+                party_rows.append(row)
+                if reference == ('Sales Invoice', source.name):
+                    original.append(movement)
+            else:
+                if row.get('party') or row.get('party_type') or row.get('against_voucher') or row.get('against_voucher_type'):
+                    _fail('counterparty')
+                if row.get('account') == bank:
+                    if row.get('account_currency') != bank_currency or any(value*sign < 0 for value in (
+                            movement.base, movement.account, movement.transaction)):
+                        _fail('bank')
+                    bank_rows.append(movement)
+                elif not (row.get('account') == round_account and row.get('account_currency') == company_currency
+                        and not movement.transaction):
+                    _fail('accounting_adapter')
+        if dict(observed) != dict(expected) or allocated_base != _amount(payment.get('base_total_allocated_amount')):
+            _fail('reference_ledger')
+        if (sum((row.base for row in bank_rows), ZERO) != _amount(payment.get('base_'+bank_amount_field))*sign
+                or sum((row.account for row in bank_rows), ZERO) != _amount(payment.get(bank_amount_field))*sign):
+            _fail('bank')
+        if any(sum((getattr(row, field) for row in all_movements), ZERO) for field in ('base', 'transaction')):
+            _fail('unbalanced')
+        _verify_payment_ledger(payment, party_rows, payment_rows, account=account, currency=ar_currency,
+            dimensions=payment_dimensions)
+        return CollectionObservation(('Payment Entry', payment.name, source.company, source.customer,
+            source.currency, source.name), False,
+            (tuple(payment.get(field) for field in HEADER_FIELDS), tuple(declaration)),
+            (SettlementPart('cash', _combine(original)),), ())
+
+
+def read_external_collections(runtime, source, *, company_currency, dimensions, account_currency, round_account):
+    """Lock discovery, saved receipts/children, complete GL and active PLE.
+
+    Empty results perform no new document or ledger lookup. Never filter by the
+    receipt's saved status in SQL: a cancelled/missing receipt with active GL is
+    inconsistent evidence and must hold rather than vanish from the budget.
+    """
+    external = runtime.db.sql('''
+        select distinct voucher_type, voucher_no from `tabGL Entry`
+         where company=%s and voucher_type!='Sales Invoice' and is_cancelled=0
+           and account=%s and party_type='Customer' and party=%s
+           and against_voucher_type='Sales Invoice' and against_voucher=%s
+         order by voucher_type, voucher_no for update
+    ''', [source.company, source.debit_to, source.customer, source.name], as_dict=True)
+    result = []
+    for reference in external:
+        if reference.get('voucher_type') != 'Payment Entry':
+            raise AdvanceLedgerBudgetError('advance_settlement_external_collection')
+        name = reference.get('voucher_no')
+        try:
+            payment = read_issuing_doc(runtime, 'Payment Entry', name, for_update=True)
+        except DoesNotExistError:
+            _fail('missing')
+        if payment.name != name:
+            _fail('identity')
+        rows = runtime.db.sql('''
+            select * from `tabGL Entry` where voucher_type='Payment Entry' and voucher_no=%s
+               and is_cancelled=0 order by name for update
+        ''', [name], as_dict=True)
+        payment_rows = runtime.db.sql('''
+            select * from `tabPayment Ledger Entry` where voucher_type='Payment Entry' and voucher_no=%s
+               and delinked=0 order by name for update
+        ''', [name], as_dict=True)
+        bank = payment.get('paid_to' if payment.get('payment_type') == 'Receive' else 'paid_from')
+        payment_meta = runtime.get_meta('Payment Ledger Entry')
+        shared_dimensions = tuple(field for field in dimensions
+            if field in PLE_DIMENSIONS or payment_meta.has_field(field))
+        result.append(observe_payment_collection(payment, rows, payment_rows, source=source,
+            company_currency=company_currency, dimensions=dimensions, account_currency=account_currency,
+            bank_account_type=runtime.get_cached_value('Account', bank, 'account_type'), round_account=round_account,
+            payment_dimensions=shared_dimensions))
+    return tuple(result)

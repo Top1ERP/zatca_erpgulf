@@ -1,6 +1,26 @@
 # Implementation status — 2026-12-20
 
-## Current integration — recorded source/final receivable account bridge
+## Current integration — original-allocated external cash receipts
+
+Ordinary Payment Entry receipts/refunds now supply recorded source funding only
+after current saved references, complete active GL and active PLE agree. Other
+invoice allocations and unallocated credit remain separate; no linked-receipt
+field, rate reconstruction or receipt creation substitutes for that proof.
+The existing paired writer/funding budget and current outstanding finalizer are
+reused. This replaces the earlier blanket hold for qualified receipts; original
+bank, fiscal/VAT/XML and issuance-reference amounts stay unchanged.
+
+Scope and evidence: [ADVANCE_EXTERNAL_RECEIPTS.md](ADVANCE_EXTERNAL_RECEIPTS.md).
+Checks:436 local passed;528 distinct private cases qualified through527 broad
+passes plus a38-case orphan/funding recheck after correcting its missing-document
+fixture exception. The recheck overlaps the broad set. Manifest299/150/fixed81;
+fixed profile not rerun. Original financial/FX/principal and240 review hashes match.
+Workstream3 remains active. Separate advance-account receipts, noncash offsets,
+external deductions/taxes/exchange journals, missing transaction-currency vectors,
+native final FX disposition, full lifecycle/report/custom/legacy and other
+financial obligations remain open. No live/API operation or installed rehearsal.
+
+## Previous integration — recorded source/final receivable account bridge
 
 Settlement pairs now use the original AR for their source leg and the actual
 final/return AR for their target leg. The same recorded base/transaction amounts

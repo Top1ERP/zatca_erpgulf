@@ -48,7 +48,8 @@ def install_native_payment_ledger(c, connection, monkeypatch, *, connection_prov
         validate_frozen_account=Mock(), validate_balance_type=Mock())
     cached = c.runtime.get_cached_value
     def cached_value(dt, name, field):
-        if dt == 'Account' and field == 'account_type': return 'Receivable' if name in c.receivable_accounts else None
+        if dt == 'Account' and field == 'account_type':
+            return 'Receivable' if name in c.receivable_accounts else getattr(c, 'account_types', {}).get(name)
         return cached(dt, name, field)
     c.runtime.get_cached_value = cached_value
     def set_value(dt, name, field, value):
@@ -63,6 +64,7 @@ def install_native_payment_ledger(c, connection, monkeypatch, *, connection_prov
     c.dunning = Mock()
     monkeypatch.setattr(dunning, 'update_linked_dunnings', c.dunning)
     get_doc, serial = c.runtime.get_doc, [0]
+    payment_fields = getattr(c, 'payment_ledger_fields', PLE_FIELDS)
     def document(arg, name=None, **options):
         if not isinstance(arg, dict): return get_doc(arg, name, **options)
         assert arg['doctype'] == 'Payment Ledger Entry'
@@ -75,8 +77,8 @@ def install_native_payment_ledger(c, connection, monkeypatch, *, connection_prov
             serial[0] += 1
             doc.name, doc.docstatus = 'PLE-'+str(serial[0]), 1
             with current_connection().cursor() as cursor:
-                cursor.execute('INSERT INTO `tabPayment Ledger Entry` ('+','.join('`'+field+'`' for field in PLE_FIELDS)+') VALUES ('+
-                    ','.join(['%s']*len(PLE_FIELDS))+')', [doc.get(field) for field in PLE_FIELDS])
+                cursor.execute('INSERT INTO `tabPayment Ledger Entry` ('+','.join('`'+field+'`' for field in payment_fields)+') VALUES ('+
+                    ','.join(['%s']*len(payment_fields))+')', [doc.get(field) for field in payment_fields])
             c.methods['payment_ledger_on_update'](doc)
         doc.submit = submit
         return doc
@@ -88,7 +90,8 @@ def install_native_payment_ledger(c, connection, monkeypatch, *, connection_prov
     rows = c.runtime.db.sql('SELECT * FROM `tabGL Entry` WHERE is_cancelled=0', (), as_dict=True)
     c.ple_create(rows, update_outstanding='No')
     for reference, account in sorted({(row.against_voucher or row.voucher_no, row.account)
-            for row in rows if row.account in c.receivable_accounts}):
+            for row in rows if row.account in c.receivable_accounts
+            and (row.against_voucher_type or row.voucher_type) == 'Sales Invoice'}):
         c.ple_update('Sales Invoice', reference, account, 'Customer', c.advance.customer)
     c.dunning.reset_mock()
     for doc in c.documents.values():

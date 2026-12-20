@@ -1,5 +1,14 @@
 # Workstream3 — financial compatibility and advances
 
+Current ordinary original-allocated Payment Entries now join the shared funding
+budget through saved receipt/reference, complete GL and active PLE proof. Other
+invoice allocations and unallocated credit never become original-advance cash.
+Native receipt/refund/cumulative/final-return and old-snapshot qualifications are
+documented in [ADVANCE_EXTERNAL_RECEIPTS.md](ADVANCE_EXTERNAL_RECEIPTS.md). This
+narrows the earlier blanket external-receipt hold; separate accounts, external
+deductions/taxes/exchange journals, offset attribution and absent invoice-currency
+vectors still need their own readers. Workstream3 remains active.
+
 The recorded source/final AR bridge now handles separate accounts in company or
 invoice currency while preserving recorded base/transaction vectors. Submitted
 header identity binds each historical target; actual pair normalization keeps
@@ -8,7 +17,7 @@ qualify the current scope. Joint exact base-cent rounding also fixes the newly
 reproduced cash/write-off half-return179.61 instead of179.60, without rewriting
 old postings. See [ADVANCE_ACCOUNT_BRIDGE.md](ADVANCE_ACCOUNT_BRIDGE.md) for the
 intended base/account-cent distribution change and remaining requirements.
-External receipts, native FX disposition, full lifecycle/report/legacy and the
+Remaining external receipt modes, native FX disposition, full lifecycle/report/legacy and the
 other financial obligations below remain active; no workstream4 transition.
 
 The same-account direct posting finalizer now refreshes original and actual

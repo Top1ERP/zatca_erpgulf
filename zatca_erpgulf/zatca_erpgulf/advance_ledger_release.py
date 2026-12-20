@@ -251,18 +251,9 @@ def read_recorded_release(runtime, doc, allocation, row_name, *, source, account
         # A cancelled/draft/deleted parent or missing child cannot make a still
         # active receivable release disappear from the actual ledger budget.
         raise AdvanceLedgerBudgetError('advance_recorded_untracked_posting')
-    external = runtime.db.sql('''
-        select name from `tabGL Entry`
-         where company=%s and voucher_type!='Sales Invoice' and is_cancelled=0
-           and account=%s and party_type='Customer' and party=%s
-           and against_voucher_type='Sales Invoice' and against_voucher=%s
-         order by voucher_type, voucher_no, name limit 1 for update
-    ''', [source.company, source.debit_to, source.customer, source.name], as_dict=True)
-    if external:
-        # A receipt allocated to the ORIGINAL is not the independent unallocated
-        # linked receipt allocated by the native final workflow. Its own current
-        # document/reference/FX reader must join before it can supply this pool.
-        raise AdvanceLedgerBudgetError('advance_settlement_external_collection')
+    from .advance_payment_collection import read_external_collections
+    external = read_external_collections(runtime, source, company_currency=doc.company_currency,
+        dimensions=dimensions, account_currency=account_currency, round_account=round_account)
     entries = runtime.db.sql(f'''
         select entry.* from `tabGL Entry` entry
           inner join `tabSales Invoice` parent_invoice on parent_invoice.name=entry.voucher_no
@@ -294,7 +285,7 @@ def read_recorded_release(runtime, doc, allocation, row_name, *, source, account
         collection_sources.append(saved)
     collections = tuple(observe_own_voucher_collection(item, by_voucher[item.name],
         company_currency=doc.company_currency, dimensions=dimensions, account_currency=account_currency,
-        forbidden_accounts=income | taxes | rounding) for item in collection_sources)
+        forbidden_accounts=income | taxes | rounding) for item in collection_sources) + external
     if any(item.unattributed or item.declaration == ('native_change',) for item in collections):
         raise AdvanceLedgerBudgetError('advance_settlement_unattributed_collection')
     resources = join_settlement_parts(*(item.parts for item in collections))

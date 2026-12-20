@@ -84,7 +84,8 @@
           "calculate_base_allocated_amount_for_reference": "51840e9343c2121ae8afa293dc9a3feae14d3fdb912c39625e8efc5b6f5671d7",
           "add_party_gl_entries": "e12a95015f7467a6307c239068fbfbe5586c2562f7a8f11a4fcac90f8ff9c3da",
           "add_bank_gl_entries": "d3a9ff8af9bab24c045a71c428a80133a3afe3e94e91127f56bc87062192145d",
-          "get_exchange_rate": "1ee0a4c81592bf0719ff788433954d3462196bd8d07502bbe450a8952aa82e7e"
+          "get_exchange_rate": "1ee0a4c81592bf0719ff788433954d3462196bd8d07502bbe450a8952aa82e7e",
+          "set_transaction_currency_and_rate": "86c931282bb5d513de980b86784ee3191a0b2354bb0511253b3b70a268768574"
         }
       },
       "accounts/doctype/payment_ledger_entry/payment_ledger_entry.py": {
@@ -184,7 +185,8 @@
           "calculate_base_allocated_amount_for_reference": "51840e9343c2121ae8afa293dc9a3feae14d3fdb912c39625e8efc5b6f5671d7",
           "add_party_gl_entries": "b8d6a832011b9e44edb28e577b38fc669b1098830d1a320eee5332e86df0452c",
           "add_bank_gl_entries": "d3a9ff8af9bab24c045a71c428a80133a3afe3e94e91127f56bc87062192145d",
-          "get_exchange_rate": "1ee0a4c81592bf0719ff788433954d3462196bd8d07502bbe450a8952aa82e7e"
+          "get_exchange_rate": "1ee0a4c81592bf0719ff788433954d3462196bd8d07502bbe450a8952aa82e7e",
+          "set_transaction_currency_and_rate": "86c931282bb5d513de980b86784ee3191a0b2354bb0511253b3b70a268768574"
         }
       },
       "accounts/doctype/payment_ledger_entry/payment_ledger_entry.py": {

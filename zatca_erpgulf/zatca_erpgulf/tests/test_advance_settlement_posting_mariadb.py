@@ -105,6 +105,18 @@ def test_funding_and_orphan_guards_hold_before_extending_the_callers_map(
         else:
             cursor.execute("INSERT INTO `tabGL Entry` (name,company,voucher_type,voucher_no,account,account_currency,transaction_currency,party_type,party,against_voucher_type,against_voucher,is_cancelled,credit,credit_in_account_currency,credit_in_transaction_currency) VALUES ('EXTERNAL',%s,'Payment Entry','RECEIPT','AR','USD','USD','Customer',%s,'Sales Invoice','ADVANCE',0,1,1,1)",
                 (c.advance.company, c.advance.customer))
+    if fault == 'external-receipt':
+        # The new reader opens the saved receipt instead of rejecting every
+        # external GL reference. Model Frappe's missing-document exception, not
+        # the generic fixture dictionary's unrelated KeyError. Active orphan GL
+        # must still hold before the caller's map changes.
+        get_doc = c.runtime.get_doc
+        def absent_receipt(dt, name, **options):
+            if (dt, name) == ('Payment Entry', 'RECEIPT'):
+                assert options == {'for_update': True}
+                raise frappe.DoesNotExistError('Owned fixture receipt missing')
+            return get_doc(dt, name, **options)
+        c.runtime.get_doc = absent_receipt
     new_final(c, 'NEXT'); allocate(c, 115); store_doc(ledger_connection, c.doc)
     before = [frappe._dict(account='EXISTING', debit=1, credit=1)]
     with pytest.raises(DeclaredVatError, match='recorded ledger'):
