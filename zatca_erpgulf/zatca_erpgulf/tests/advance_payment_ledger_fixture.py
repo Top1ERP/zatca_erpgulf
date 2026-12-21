@@ -33,9 +33,12 @@ def create_payment_ledger_schema(cursor):
 def install_native_payment_ledger(c, connection, monkeypatch, *, connection_provider=None):
     current_connection = connection_provider or (lambda: connection)
     c.receivable_accounts = {doc.debit_to for doc in c.documents.values()}
+    account_types = {account: 'Receivable' for account in c.receivable_accounts}
+    account_types.update({account: kind for account, kind in getattr(c, 'account_types', {}).items()
+        if kind in ('Receivable', 'Payable')})
     with connection.cursor() as cursor:
-        cursor.executemany("INSERT INTO `tabAccount` VALUES (%s,'Receivable',%s)",
-            [(account, c.doc.company) for account in sorted(c.receivable_accounts)])
+        cursor.executemany('INSERT INTO `tabAccount` VALUES (%s,%s,%s)',
+            [(account, account_types[account], c.doc.company) for account in sorted(account_types)])
 
     def run(query, **options):
         collector = NamedParameterWrapper()

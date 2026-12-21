@@ -1,11 +1,23 @@
 # Workstream3 — financial compatibility and advances
 
+Current separate advance-account Receive receipts now have saved-reference/date,
+actual payable/receivable pair and current PLE proof before joining the same
+funding writer. The actual native metadata/clearing builders exposed missing
+transaction headers and one copied inactive transaction side; a scoped DEV
+PaymentEntry override corrects new rows while preserving native bank/base/account,
+tax/XML, explicit rates and historical GL. The deliberate transaction-vector
+change needs adoption review. See
+[SEPARATE_ADVANCE_RECEIPTS.md](SEPARATE_ADVANCE_RECEIPTS.md). Separate Pay/reverse
+receipts, offsets, external taxes/deductions/exchange journals, absent currency/date
+provenance and the broader financial/legacy/report requirements remain open.
+Workstream3 remains active; no next-stage transition.
+
 Current ordinary original-allocated Payment Entries now join the shared funding
 budget through saved receipt/reference, complete GL and active PLE proof. Other
 invoice allocations and unallocated credit never become original-advance cash.
 Native receipt/refund/cumulative/final-return and old-snapshot qualifications are
 documented in [ADVANCE_EXTERNAL_RECEIPTS.md](ADVANCE_EXTERNAL_RECEIPTS.md). This
-narrows the earlier blanket external-receipt hold; separate accounts, external
+narrows the earlier blanket external-receipt hold; remaining separate-account modes, external
 deductions/taxes/exchange journals, offset attribution and absent invoice-currency
 vectors still need their own readers. Workstream3 remains active.
 

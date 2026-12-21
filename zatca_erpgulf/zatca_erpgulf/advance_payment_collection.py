@@ -4,8 +4,8 @@ The caller already holds the original advance lock and owns the transaction.
 Saved Payment Entry references, its complete active GL and its active payment
 ledger must agree. Only the original's recorded AR vectors enter its funding
 pool; other references and unallocated cash never become this advance's cash.
-Separate advance accounts, deductions/taxes and exchange journals require their
-own provenance reader and remain explicit admission holds.
+Qualified separate-account receipts use the companion pair-provenance reader.
+Deductions/taxes and exchange journals still need their own attribution reader.
 """
 
 from collections import defaultdict
@@ -26,9 +26,11 @@ HEADER_FIELDS = (
     'base_received_amount', 'total_allocated_amount', 'base_total_allocated_amount',
     'unallocated_amount', 'source_exchange_rate', 'target_exchange_rate',
     'cost_center', 'project', 'finance_book',
+    'posting_date',
 )
 REFERENCE_FIELDS = ('name', 'reference_doctype', 'reference_name', 'allocated_amount',
-    'exchange_rate', 'exchange_gain_loss', 'advance_voucher_type', 'advance_voucher_no')
+    'exchange_rate', 'exchange_gain_loss', 'advance_voucher_type', 'advance_voucher_no',
+    'account', 'reconcile_effect_on')
 PLE_DIMENSIONS = ('cost_center', 'project', 'finance_book')
 
 
@@ -56,23 +58,35 @@ def _ledger_key(row, *, payment, dimensions=PLE_DIMENSIONS):
         *(row.get(field) or None for field in dimensions))
 
 
-def _verify_payment_ledger(payment, party_rows, payment_rows, *, account, currency, dimensions):
+def _verify_payment_ledger(payment, party_rows, payment_rows, *, account=None, currency=None, dimensions,
+                           accounts=None, include_posting_date=False):
+    accounts = accounts or {account: (currency, 'Receivable')}
     shapes = []
     for rows, is_payment in ((party_rows, False), (payment_rows, True)):
         shape = defaultdict(lambda: (ZERO, ZERO))
         for row in rows:
+            details = accounts.get(row.get('account'))
+            if details is None:
+                _fail('ledger_identity')
+            row_currency, account_type = details
             if ((row.get('company'), row.get('voucher_type'), row.get('voucher_no'),
-                    row.get('account'), row.get('account_currency'), row.get('party_type'), row.get('party'))
-                    != (payment.company, 'Payment Entry', payment.name, account, currency, 'Customer', payment.party)):
+                    row.get('account_currency'), row.get('party_type'), row.get('party'))
+                    != (payment.company, 'Payment Entry', payment.name, row_currency, 'Customer', payment.party)):
                 _fail('ledger_identity')
             if is_payment:
-                if (row.get('docstatus'), row.get('account_type'), row.get('delinked')) != (1, 'Receivable', 0):
+                if (row.get('docstatus'), row.get('account_type'), row.get('delinked')) != (1, account_type, 0):
                     _fail('ledger_identity')
                 values = (_amount(row.get('amount')), _amount(row.get('amount_in_account_currency')))
             else:
                 values = (_amount(row.get('debit')) - _amount(row.get('credit')),
                     _amount(row.get('debit_in_account_currency')) - _amount(row.get('credit_in_account_currency')))
-            key = _ledger_key(row, payment=is_payment, dimensions=dimensions)
+                if account_type == 'Payable':
+                    values = tuple(-value for value in values)
+            key = (row.get('account'), *_ledger_key(row, payment=is_payment, dimensions=dimensions))
+            if include_posting_date:
+                # Date objects from GL and ISO strings from native PLE storage
+                # denote the same day. Actual GL dates were already validated.
+                key += (str(row.get('posting_date') or ''),)
             shape[key] = tuple(a + b for a, b in zip(shape[key], values))
         shapes.append({key: value for key, value in shape.items() if any(value)})
     if shapes[0] != shapes[1]:
@@ -162,9 +176,13 @@ def observe_payment_collection(payment, rows, payment_rows, *, source, company_c
         party_rows, original, bank_rows = [], [], []
         all_movements = []
         for row in rows:
+            native_base_round = (row.get('account') == round_account
+                and row.get('transaction_currency') in (None, '', company_currency)
+                and not _amount(row.get('debit_in_transaction_currency'))
+                and not _amount(row.get('credit_in_transaction_currency')))
             if ((row.get('company'), row.get('voucher_type'), row.get('voucher_no'),
-                    row.get('is_cancelled'), row.get('transaction_currency'))
-                    != (source.company, 'Payment Entry', payment.name, 0, source.currency)):
+                    row.get('is_cancelled')) != (source.company, 'Payment Entry', payment.name, 0)
+                    or row.get('transaction_currency') != source.currency and not native_base_round):
                 _fail('origin')
             for field in ('debit', 'credit', 'debit_in_account_currency', 'credit_in_account_currency',
                     'debit_in_transaction_currency', 'credit_in_transaction_currency'):
@@ -250,8 +268,13 @@ def read_external_collections(runtime, source, *, company_currency, dimensions, 
         payment_meta = runtime.get_meta('Payment Ledger Entry')
         shared_dimensions = tuple(field for field in dimensions
             if field in PLE_DIMENSIONS or payment_meta.has_field(field))
-        result.append(observe_payment_collection(payment, rows, payment_rows, source=source,
-            company_currency=company_currency, dimensions=dimensions, account_currency=account_currency,
-            bank_account_type=runtime.get_cached_value('Account', bank, 'account_type'), round_account=round_account,
-            payment_dimensions=shared_dimensions))
+        observer = observe_payment_collection
+        contract = dict(source=source, company_currency=company_currency, dimensions=dimensions,
+            account_currency=account_currency, bank_account_type=runtime.get_cached_value('Account', bank, 'account_type'),
+            round_account=round_account, payment_dimensions=shared_dimensions)
+        if payment.get('book_advance_payments_in_separate_party_account') in (1, True):
+            from .advance_separate_collection import observe_separate_payment_collection
+            observer = observe_separate_payment_collection
+            contract['account_type'] = lambda name: runtime.get_cached_value('Account', name, 'account_type')
+        result.append(observer(payment, rows, payment_rows, **contract))
     return tuple(result)

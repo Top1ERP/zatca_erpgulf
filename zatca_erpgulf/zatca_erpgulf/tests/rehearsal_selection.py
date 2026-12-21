@@ -1,6 +1,7 @@
 """Explicit reviewed test selection; no runtime/site discovery or broad pytest."""
 
 LOCAL_SUITES = (
+    "payment_entry_ledger_compat",
     "advance_reference_source",
     "advance_ledger_budget",
     "advance_settlement_budget",
@@ -272,6 +273,7 @@ PRIVATE_SUITES = (
     "advance_ledger_posting_mariadb",
     "advance_account_bridge_mariadb",
     "advance_external_receipt_mariadb",
+    "advance_separate_receipt_mariadb",
     "advance_outstanding_refresh_mariadb",
     "advance_ledger_release_mariadb",
     "advance_balance_budget_mariadb",

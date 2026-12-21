@@ -1,6 +1,32 @@
-# Implementation status — 2026-12-20
+# Implementation status — 2026-12-21
 
-## Current integration — original-allocated external cash receipts
+## Current integration — separate advance-account receipt provenance
+
+Qualified Receive receipts now join the shared source funding budget after the
+actual payable/receivable clearing pairs, saved references/dates and active PLE
+are checked. Unallocated liability and other invoice allocations stay separate.
+Final AR bridging, funding conservation/current outstanding and return reversals
+reuse the existing writer; financial XML stays byte-identical.
+
+A new DEV PaymentEntry override retains missing native transaction headers and
+corrects a proven copied inactive transaction-credit field on new Customer/
+SalesInvoice separate-account clearing pairs. This deliberately changes the
+previous wrong transaction vector, preserving native bank/base/account and tax
+amounts. Historical GL is never repaired. Explicit native rates and base-only
+unlabelled Round Off remain recorded as native. Scope and final evidence:
+[SEPARATE_ADVANCE_RECEIPTS.md](SEPARATE_ADVANCE_RECEIPTS.md).
+
+Checks:487 local passed;627 broad private passed, then225 affected receipt cases
+passed after the final GL/PLE date proof, including one new case. This qualifies
+628 distinct private cases with overlap. Manifest300/151/fixed81; fixed profile
+not rerun. Original financial/FX/principal and both240 review hashes match.
+
+Workstream3 remains active. Separate Pay/reverse receipts, offsets, external
+taxes/deductions/exchange journals, absent currency/date provenance, full
+lifecycle/report/custom/legacy and remaining financial requirements stay open.
+No live/API operation, installed rehearsal, deployment or stage transition.
+
+## Previous integration — original-allocated external cash receipts
 
 Ordinary Payment Entry receipts/refunds now supply recorded source funding only
 after current saved references, complete active GL and active PLE agree. Other

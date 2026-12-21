@@ -117,6 +117,7 @@ from . import __version__ as app_version
 
 override_doctype_class = {
     "Sales Invoice": "zatca_erpgulf.overrides.sales_invoice.ZatcaSalesInvoice",
+    "Payment Entry": "zatca_erpgulf.overrides.payment_entry.ZatcaPaymentEntry",
     "Payment Reconciliation": "zatca_erpgulf.overrides.advance_receivables.ZatcaPaymentReconciliation",
     "Journal Entry": "zatca_erpgulf.overrides.advance_receivables.ZatcaJournalEntry",
     "Dunning": "zatca_erpgulf.overrides.advance_receivables.ZatcaDunning",

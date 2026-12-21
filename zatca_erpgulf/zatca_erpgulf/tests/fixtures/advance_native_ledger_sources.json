@@ -22,7 +22,9 @@
           "make_precision_loss_gl_entry": "3945d9f4825aca89f44c88bdcb3891ef0095dfe8fcf27f720f00ab662cff5628",
           "get_amount_and_base_amount": "f63d07fd3b5bea9bd146a09c3cf30caf74c44e5a7cdfece371939926aa60b500",
           "get_tax_amounts": "8a5a761df0503c99f87e0b610b6bbca612ba653fa7067a9ee4ada7c54a02584f",
-          "set_transaction_currency_and_rate_in_gl_map": "d9b210e7f7e8747e6ffe9ff4417a37e6bb4cddaa1b61a6eb9e06c071ba283b17"
+          "set_transaction_currency_and_rate_in_gl_map": "d9b210e7f7e8747e6ffe9ff4417a37e6bb4cddaa1b61a6eb9e06c071ba283b17",
+          "get_gl_dict": "3872d5b5f29f884da56fd122ca880c4776fe44cd933687cb801a595efcd4406c",
+          "get_voucher_subtype": "410d0d14f01c5670241bc9ef97f2922282ed206115df9f2f6c2a63e5c8ffdac1"
         },
         "functions": {
           "set_balance_in_account_currency": "0b268aaf5f8e415e17f3c0b2f7a58396a058b504e1a4c4da7524b9aa6476362f"
@@ -85,7 +87,14 @@
           "add_party_gl_entries": "e12a95015f7467a6307c239068fbfbe5586c2562f7a8f11a4fcac90f8ff9c3da",
           "add_bank_gl_entries": "d3a9ff8af9bab24c045a71c428a80133a3afe3e94e91127f56bc87062192145d",
           "get_exchange_rate": "1ee0a4c81592bf0719ff788433954d3462196bd8d07502bbe450a8952aa82e7e",
-          "set_transaction_currency_and_rate": "86c931282bb5d513de980b86784ee3191a0b2354bb0511253b3b70a268768574"
+          "set_transaction_currency_and_rate": "86c931282bb5d513de980b86784ee3191a0b2354bb0511253b3b70a268768574",
+          "get_dr_and_account_for_advances": "f0d9b8f866e21b5e03d16aa74307cf76e452ac40e2cc3237ee7c6334a75fbf77",
+          "add_advance_gl_for_reference": "b41d5b43311ff3b4600163f7eaeb269b72c1d3344ac03a8038f354bfa0b1b02f",
+          "add_advance_gl_entries": "2a137b88cd48f880a827bf911c2688ebddff6eccbb71e294b306b4e606ef81ae",
+          "build_gl_map": "204d70686fc8a033f56a77ffc00f3caa5726b917b446684c39b3432b5e560a52",
+          "setup_party_account_field": "880b5250c69b5b0c50f381af5e05b2490f6d03618a109f28beeb42d1d0eafb13",
+          "add_deductions_gl_entries": "c2eab4d2034398787887d533ea0f78fb77ca4f6752372f6427792b383ca4ec49",
+          "add_tax_gl_entries": "092b70393070d16c8bbe22c10528735c08f38a668870e5aee4680124a59bac06"
         }
       },
       "accounts/doctype/payment_ledger_entry/payment_ledger_entry.py": {
@@ -120,7 +129,9 @@
           "make_precision_loss_gl_entry": "3945d9f4825aca89f44c88bdcb3891ef0095dfe8fcf27f720f00ab662cff5628",
           "get_amount_and_base_amount": "f63d07fd3b5bea9bd146a09c3cf30caf74c44e5a7cdfece371939926aa60b500",
           "get_tax_amounts": "8a5a761df0503c99f87e0b610b6bbca612ba653fa7067a9ee4ada7c54a02584f",
-          "set_transaction_currency_and_rate_in_gl_map": "d9b210e7f7e8747e6ffe9ff4417a37e6bb4cddaa1b61a6eb9e06c071ba283b17"
+          "set_transaction_currency_and_rate_in_gl_map": "d9b210e7f7e8747e6ffe9ff4417a37e6bb4cddaa1b61a6eb9e06c071ba283b17",
+          "get_gl_dict": "fc580e9414b8f246558529f345562091232466797766ecb09bf5b53070853b44",
+          "get_voucher_subtype": "410d0d14f01c5670241bc9ef97f2922282ed206115df9f2f6c2a63e5c8ffdac1"
         },
         "functions": {
           "set_balance_in_account_currency": "0b268aaf5f8e415e17f3c0b2f7a58396a058b504e1a4c4da7524b9aa6476362f"
@@ -186,7 +197,18 @@
           "add_party_gl_entries": "b8d6a832011b9e44edb28e577b38fc669b1098830d1a320eee5332e86df0452c",
           "add_bank_gl_entries": "d3a9ff8af9bab24c045a71c428a80133a3afe3e94e91127f56bc87062192145d",
           "get_exchange_rate": "1ee0a4c81592bf0719ff788433954d3462196bd8d07502bbe450a8952aa82e7e",
-          "set_transaction_currency_and_rate": "86c931282bb5d513de980b86784ee3191a0b2354bb0511253b3b70a268768574"
+          "set_transaction_currency_and_rate": "86c931282bb5d513de980b86784ee3191a0b2354bb0511253b3b70a268768574",
+          "get_dr_and_account_for_advances": "f0d9b8f866e21b5e03d16aa74307cf76e452ac40e2cc3237ee7c6334a75fbf77",
+          "add_advance_gl_for_reference": "b41d5b43311ff3b4600163f7eaeb269b72c1d3344ac03a8038f354bfa0b1b02f",
+          "add_advance_gl_entries": "2a137b88cd48f880a827bf911c2688ebddff6eccbb71e294b306b4e606ef81ae",
+          "build_gl_map": "8ba7fc280958311fd5265f158f5252b6626ce859f051a4adfb1abb8f2d84fa9f",
+          "setup_party_account_field": "880b5250c69b5b0c50f381af5e05b2490f6d03618a109f28beeb42d1d0eafb13",
+          "add_deductions_gl_entries": "c2eab4d2034398787887d533ea0f78fb77ca4f6752372f6427792b383ca4ec49",
+          "add_tax_gl_entries": "092b70393070d16c8bbe22c10528735c08f38a668870e5aee4680124a59bac06",
+          "set_transaction_currency_and_rate_in_gl_map": "5de807b2cbcdc1bfeec6dc7eeede5fdee5a5ba3f3e2af9fd332e9cd8ce1f5c80"
+        },
+        "method_aliases": {
+          "set_transaction_currency_and_rate_in_gl_map": "payment_set_transaction_currency_and_rate_in_gl_map"
         }
       },
       "accounts/doctype/payment_ledger_entry/payment_ledger_entry.py": {

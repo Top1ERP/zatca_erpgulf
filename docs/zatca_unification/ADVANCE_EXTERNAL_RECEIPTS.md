@@ -5,6 +5,11 @@ hold for qualified ordinary Payment Entries with recorded cash provenance. It
 does not authorize a live migration, authority call, installed rehearsal or
 adoption. All development and fixtures remain isolated and offline.
 
+The subsequent qualified separate-account Receive reader and native metadata/
+clearing compatibility work are documented in
+[SEPARATE_ADVANCE_RECEIPTS.md](SEPARATE_ADVANCE_RECEIPTS.md). They narrow the
+separate-account boundary below; Pay/reverse/offset and other modes remain open.
+
 ## Ownership and the accounting change
 
 The original advance's own POS cash/write-off reader stays in place. The new

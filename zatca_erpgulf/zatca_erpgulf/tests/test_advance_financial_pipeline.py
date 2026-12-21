@@ -65,8 +65,9 @@ def native_functions(major, runtime, flt, account_currency):
                 previous = namespace.get(node.name)
                 exec(compile(source, relative + '/' + node.name, 'exec',
                     flags=__future__.annotations.compiler_flag), namespace)
-                if record.get('method_prefix'):
-                    namespace[record['method_prefix']+node.name] = namespace.pop(node.name)
+                exported = record.get('method_aliases', {}).get(node.name)
+                if record.get('method_prefix') or exported:
+                    namespace[exported or record['method_prefix']+node.name] = namespace.pop(node.name)
                     if previous is not None: namespace[node.name] = previous
         for node in tree.body:
             if isinstance(node, ast.FunctionDef) and node.name in record.get('functions', {}):
