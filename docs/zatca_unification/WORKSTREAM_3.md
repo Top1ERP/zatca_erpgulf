@@ -1,5 +1,17 @@
 # Workstream3 — financial compatibility and advances
 
+Current qualified Receive-reference FX journals now have saved parent/index,
+actual base/foreign quantity and current GL/PLE/date proof before joining the
+shared cash funding vector once. Native journal creation/validation/GL exposed a
+base-only currency gap; the existing DEV Journal Entry override now fixes local
+account identity and balances the transaction vector in company currency. This
+deliberate monetary-field change preserves base, cash, foreign quantity and tax,
+and requires adoption review. Exact scope and evidence:
+[ADVANCE_REALIZED_EXCHANGE.md](ADVANCE_REALIZED_EXCHANGE.md). Signed dimension
+reclassifications, Pay/reverse/order/offset/charge and local/third-currency modes,
+legacy incoherent vectors, full report/lifecycle/native final-cent and the
+remaining requirements below remain active. No Workstream4 transition.
+
 Current separate advance-account Receive receipts now have saved-reference/date,
 actual payable/receivable pair and current PLE proof before joining the same
 funding writer. The actual native metadata/clearing builders exposed missing

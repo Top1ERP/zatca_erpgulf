@@ -227,7 +227,12 @@ def environment(monkeypatch, major, flt, *, currency='USD', rate='3.123456', par
     runtime.get_list = lambda dt, **kw: [frappe._dict(name='ADVANCE')]
     runtime.get_meta = lambda dt: SimpleNamespace(has_field=lambda field: True, get_field=lambda field: object())
     runtime.get_cached_value = lambda dt, name, field: {'round_off_account': 'ROUND', 'round_off_cost_center': 'COST', 'default_currency': 'SAR'}[field]
-    runtime.get_doc = lambda dt, name, **options: documents[name] if dt == 'Sales Invoice' else records[dt, name]
+    def saved_document(dt, name, **options):
+        try:
+            return documents[name] if dt == 'Sales Invoice' else records[dt, name]
+        except KeyError:
+            raise frappe.DoesNotExistError('Owned fixture saved document missing') from None
+    runtime.get_doc = saved_document
     runtime.log_error = Mock()
     def throwing(message, *args, exc=None, **kw):
         raise exc if isinstance(exc, Exception) else ValueError(message)

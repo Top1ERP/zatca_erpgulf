@@ -36,6 +36,22 @@ def test_native_int_docstatus_read_is_not_a_false_data_change():
     assert native_record_observation(plain) != expected
 
 
+def test_consumed_exchange_journal_child_drift_is_an_issuing_dependency(boundary, monkeypatch):
+    b = boundary
+    setup(b, monkeypatch, 'company')
+    journal = NativeShape(doctype='Journal Entry', name='FX', voucher_type='Exchange Gain Or Loss',
+        accounts=[NativeShape(doctype='Journal Entry Account', name='ROW', account='AR', debit=100.8, credit=0)])
+    base = b.frappe.get_doc.side_effect
+    b.frappe.get_doc.side_effect = lambda dt, name: journal if dt == 'Journal Entry' else base(dt, name)
+    with scope(b, b.sales):
+        assert read_issuing_doc(b.frappe, 'Journal Entry', 'FX') is journal
+        journal.accounts[0].debit = 100.79
+        with pytest.raises(IssuingAttemptError) as caught:
+            read_issuing_doc(b.frappe, 'Journal Entry', 'FX')
+        assert caught.value.code == 'issuing_dependency_changed'
+    b.request.assert_not_called()
+
+
 @pytest.mark.parametrize('value', [
     Decimal('0.00000000000000000000001'), Decimal('-0.00'), Decimal('1.000'),
     Decimal('NaN'), Decimal('Infinity'), float('nan'), float('inf'), 'x'*100000,

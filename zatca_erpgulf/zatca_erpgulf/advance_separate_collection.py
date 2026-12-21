@@ -8,7 +8,6 @@ account's original credit and its invoice clearing as two cash receipts.
 """
 
 from dataclasses import replace
-from datetime import date
 from decimal import localcontext
 
 from frappe import _dict
@@ -19,24 +18,12 @@ from zatca_erpgulf.ksa_compliance.advance_ledger_budget import (
 from .advance_collection_evidence import _combine
 from .advance_payment_collection import (
     HEADER_FIELDS, REFERENCE_FIELDS, _amount, _verify_payment_ledger, observe_payment_collection,
+    recorded_posting_date as _date,
 )
 
 
 def _fail(suffix):
     raise AdvanceLedgerBudgetError('advance_separate_payment_' + suffix)
-
-
-def _date(value):
-    if type(value) is date:
-        return value
-    if type(value) is str:
-        try:
-            parsed = date.fromisoformat(value)
-            if parsed.isoformat() == value:
-                return parsed
-        except ValueError:
-            pass
-    _fail('date')
 
 
 def _project_row(row, source):
@@ -57,7 +44,8 @@ def _residual_row(payment, source, movement):
 
 
 def observe_separate_payment_collection(payment, rows, payment_rows, *, source, company_currency,
-        dimensions, account_currency, bank_account_type, round_account, payment_dimensions, account_type):
+        dimensions, account_currency, bank_account_type, round_account, payment_dimensions, account_type,
+        exchange_evidence=()):
     """Normalize only independently proved, recorded Receive/SalesInvoice pairs."""
     from .advance_ledger_release import _movement
     with localcontext() as context:
@@ -163,7 +151,8 @@ def observe_separate_payment_collection(payment, rows, payment_rows, *, source, 
                 amount_in_account_currency=_amount(row.get('debit_in_account_currency'))-_amount(row.get('credit_in_account_currency'))))
         observed = observe_payment_collection(normalized, view, normalized_ple, source=source,
             company_currency=company_currency, dimensions=dimensions, account_currency=account_currency,
-            bank_account_type=bank_account_type, round_account=round_account, payment_dimensions=payment_dimensions)
+            bank_account_type=bank_account_type, round_account=round_account, payment_dimensions=payment_dimensions,
+            exchange_evidence=exchange_evidence)
         declaration = ('separate', tuple(payment.get(field) for field in HEADER_FIELDS),
             tuple(tuple(reference.get(field) for field in REFERENCE_FIELDS) for reference in payment.references))
-        return replace(observed, declaration=declaration)
+        return replace(observed, declaration=declaration + ((('exchange', exchange_evidence),) if exchange_evidence else ()))

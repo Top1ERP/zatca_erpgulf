@@ -64,7 +64,7 @@ def save_receipt(connection, payment):
             [payment.get(field) for field in PAYMENT_HEADER]+[
                 json.dumps([vars(row) for row in payment.get(field) or ()]) for field in ('deductions', 'taxes')])
         cursor.execute('DELETE FROM `tabPayment Entry Reference` WHERE parent=%s', (payment.name,))
-        for idx, row in enumerate(payment.references):
+        for idx, row in enumerate(payment.references, start=1):
             cursor.execute('INSERT INTO `tabPayment Entry Reference` ('+
                 ','.join('`'+field+'`' for field in ('parent', *REFERENCE_FIELDS, 'idx'))+
                 ') VALUES ('+','.join(['%s']*(len(REFERENCE_FIELDS)+2))+')',

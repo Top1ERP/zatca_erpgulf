@@ -25,6 +25,9 @@ from zatca_erpgulf.zatca_erpgulf.zatca_runtime import (
     is_advance_payment_invoice,
     supports_advance_payment_marker,
 )
+from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudgetError
+from zatca_erpgulf.zatca_erpgulf import journal_exchange_currency
+from zatca_erpgulf.zatca_erpgulf.template_vat_source import fail_declared_vat
 
 
 RECEIVABLE_REPORTS = {"Accounts Receivable", "Accounts Receivable Summary"}
@@ -119,6 +122,22 @@ class ZatcaPaymentReconciliation(PaymentReconciliation):
 
 
 class ZatcaJournalEntry(JournalEntry):
+    def set_amounts_in_company_currency(self):
+        result = super().set_amounts_in_company_currency()
+        try:
+            journal_exchange_currency.prepare_exchange_accounts(self, self.company_currency,
+                round_field=lambda row, name: flt(row.get(name), row.precision(name)))
+        except AdvanceLedgerBudgetError as error:
+            fail_declared_vat(frappe, _, 'exchange_journal_currency', journal_exchange_currency.REVIEW, error.code)
+        return result
+
+    def build_gl_map(self):
+        rows = super().build_gl_map()
+        try:
+            return journal_exchange_currency.bind_exchange_gl(self, rows, self.company_currency)
+        except AdvanceLedgerBudgetError as error:
+            fail_declared_vat(frappe, _, 'exchange_journal_currency', journal_exchange_currency.REVIEW, error.code)
+
     def get_values(self):
         rows = super().get_values()
         if self.write_off_based_on != "Accounts Receivable":

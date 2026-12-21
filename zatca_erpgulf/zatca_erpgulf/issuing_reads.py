@@ -6,7 +6,7 @@ from .issuing_attempt import ACTIVE
 DEPENDENCIES = frozenset((
     'Company', 'ZATCA Multiple Setting', 'Customer', 'Address', 'Cost Center',
     'Item Tax Template', 'Sales Taxes and Charges Template', 'POS Profile',
-    'Sales Invoice', 'POS Invoice', 'Payment Entry', 'Account', 'Currency', 'Country',
+    'Sales Invoice', 'POS Invoice', 'Payment Entry', 'Journal Entry', 'Account', 'Currency', 'Country',
 ))
 
 

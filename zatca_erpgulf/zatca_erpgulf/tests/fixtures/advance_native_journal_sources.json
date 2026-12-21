@@ -1,0 +1,49 @@
+{
+  "license": "Upstream ERPNext: GNU General Public License v3; copyright Frappe Technologies and contributors.",
+  "15": {
+    "commit": "572d8530b6258231e31f294474cc1818f693d10b",
+    "files": {
+      "accounts/utils.py": {
+        "sha256": "936768739f644c878f658ec7da1cf7d53b30e434ec02cac32b08bb61bc0a8542",
+        "class": null,
+        "closures": {
+          "create_gain_loss_journal": "768f4821a8577d1f84912eb20e20e6da189564a38e2569f0368298be8c17f54b"
+        }
+      },
+      "accounts/doctype/journal_entry/journal_entry.py": {
+        "sha256": "fb00def5334ff28cc31828287a590457350eb067b3759471bc334c91a4359932",
+        "class": "JournalEntry",
+        "closures": {
+          "build_gl_map": "4e67317d8be444b3b961d3d1fc80fed3014c8c7837baa319d5765a21227e20ea",
+          "set_exchange_rate": "26bb356eec52183081e5b168c8c3e152fb4dc69f429046a3094a46700bc6ed51",
+          "set_amounts_in_company_currency": "589300ec443ab94086a9fcf6591f9ab90b8eb873ea03732f10745cc461c9bef5",
+          "set_total_debit_credit": "35657e0bb660da8b17dbabd9ea475ecbf612c06d0ac914e87345408866ddf275",
+          "get_exchange_rate": "858849cb6d8e72c4099a1a56aaf01661f063ecdcf4b8f1741e2995536a855302"
+        }
+      }
+    }
+  },
+  "16": {
+    "commit": "ade850bbd6a7412e9994a9637d2c5c713771632a",
+    "files": {
+      "accounts/utils.py": {
+        "sha256": "814e71ad03ef4f5bbd5608d1eec966ab2129436d3e1af564f7427c3a36875aa4",
+        "class": null,
+        "closures": {
+          "create_gain_loss_journal": "a43703910b3906220667228d6a2995dfc351929b2bd3d7790df4112825b60dc6"
+        }
+      },
+      "accounts/doctype/journal_entry/journal_entry.py": {
+        "sha256": "c29587bffb941406ba11db376e6d5b22393186e46780d97ff8ac420a669011cb",
+        "class": "JournalEntry",
+        "closures": {
+          "build_gl_map": "4e67317d8be444b3b961d3d1fc80fed3014c8c7837baa319d5765a21227e20ea",
+          "set_exchange_rate": "26bb356eec52183081e5b168c8c3e152fb4dc69f429046a3094a46700bc6ed51",
+          "set_amounts_in_company_currency": "589300ec443ab94086a9fcf6591f9ab90b8eb873ea03732f10745cc461c9bef5",
+          "set_total_debit_credit": "541f6363e1cb386ec6a0a1c6eb2928c80b444b4ecff4896308043fcc7e4871b8",
+          "get_exchange_rate": "a57ac3afa9010e6e0c16fb8b1d167c868f95f12ecdb6b1b6fda1c7e375853d6e"
+        }
+      }
+    }
+  }
+}

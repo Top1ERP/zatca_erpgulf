@@ -1,6 +1,35 @@
 # Implementation status — 2026-12-21
 
-## Current integration — separate advance-account receipt provenance
+## Current integration — recorded realized exchange in receipt funding
+
+Qualified Receive receipts now join their system FX journals through saved
+invoice/payment/reference-index bindings and current GL/PLE/date proof. Only the
+recorded base correction joins the receipt AR once; foreign quantity, cash and
+profit/loss remain separately recorded. Ordinary/separate receipts reuse the
+existing paired writer/current outstanding/return budgets. Financial XML remains
+byte-identical in the qualified cases.
+
+The DEV Journal Entry override also corrects the native base-only system FX
+currency gap: company-account amounts now equal their recorded base, and the GL
+transaction vector uses company currency/rate1. This intentionally changes those
+previous incorrect monetary fields while preserving base, foreign AR quantity,
+bank and tax. Native field precision is used for binary subtraction residue.
+English diagnostics/Arabic review display and consumed journal dependency drift
+are covered. Scope, review requirement and verification:
+[ADVANCE_REALIZED_EXCHANGE.md](ADVANCE_REALIZED_EXCHANGE.md).
+
+Checks:703 private cases passed. The local broad run passed535 cases with one
+new assertion mismatch; after correcting only that assertion, all22 issuing
+observation cases passed, qualifying536 distinct local cases across runs.
+Manifest301/152/fixed81; fixed profile not rerun. Immutable review/financial
+fixture hashes and the live source witness remain unchanged.
+
+Workstream3 remains active. Pay/reverse/order origins, local/third-currency FX,
+signed base-only dimension reclassifications, offsets/charges/deductions, legacy
+incoherent vectors, complete lifecycle/report/native final-cent and other
+financial requirements remain open. No live/API operation or installed rehearsal.
+
+## Previous integration — separate advance-account receipt provenance
 
 Qualified Receive receipts now join the shared source funding budget after the
 actual payable/receivable clearing pairs, saved references/dates and active PLE

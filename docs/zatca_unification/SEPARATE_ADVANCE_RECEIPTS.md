@@ -6,6 +6,12 @@ native PaymentEntry currency compatibility override in DEV. No live source,
 site/schema, Company, worker, installed rehearsal or authority call is changed.
 Adoption and the later installed/SDK/fictional-company gates remain separate.
 
+The later qualified Receive-reference FX journal reader and native journal
+currency work are documented in
+[ADVANCE_REALIZED_EXCHANGE.md](ADVANCE_REALIZED_EXCHANGE.md). They narrow the
+exchange-journal boundary below; other modes and signed dimension reclassifications
+remain open.
+
 ## Native boundary findings and intended financial change
 
 Qualification now executes the pinned native AccountsController.get_gl_dict,

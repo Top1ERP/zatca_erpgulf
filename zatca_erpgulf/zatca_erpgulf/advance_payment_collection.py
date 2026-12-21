@@ -10,6 +10,7 @@ Deductions/taxes and exchange journals still need their own attribution reader.
 
 from collections import defaultdict
 from decimal import Decimal, DecimalException, localcontext
+from datetime import date
 
 from frappe.exceptions import DoesNotExistError
 
@@ -32,6 +33,19 @@ REFERENCE_FIELDS = ('name', 'reference_doctype', 'reference_name', 'allocated_am
     'exchange_rate', 'exchange_gain_loss', 'advance_voucher_type', 'advance_voucher_no',
     'account', 'reconcile_effect_on')
 PLE_DIMENSIONS = ('cost_center', 'project', 'finance_book')
+
+
+def recorded_posting_date(value):
+    if type(value) is date:
+        return value
+    if type(value) is str:
+        try:
+            parsed = date.fromisoformat(value)
+            if parsed.isoformat() == value:
+                return parsed
+        except ValueError:
+            pass
+    _fail('posting_date')
 
 
 def _fail(suffix):
@@ -71,7 +85,7 @@ def _verify_payment_ledger(payment, party_rows, payment_rows, *, account=None, c
             row_currency, account_type = details
             if ((row.get('company'), row.get('voucher_type'), row.get('voucher_no'),
                     row.get('account_currency'), row.get('party_type'), row.get('party'))
-                    != (payment.company, 'Payment Entry', payment.name, row_currency, 'Customer', payment.party)):
+                    != (payment.company, payment.doctype, payment.name, row_currency, 'Customer', payment.party)):
                 _fail('ledger_identity')
             if is_payment:
                 if (row.get('docstatus'), row.get('account_type'), row.get('delinked')) != (1, account_type, 0):
@@ -95,7 +109,7 @@ def _verify_payment_ledger(payment, party_rows, payment_rows, *, account=None, c
 
 def observe_payment_collection(payment, rows, payment_rows, *, source, company_currency,
                                dimensions, account_currency, bank_account_type, round_account,
-                               payment_dimensions=PLE_DIMENSIONS):
+                               payment_dimensions=PLE_DIMENSIONS, exchange_evidence=()):
     """Project a verified ordinary receipt/refund's actual original AR legs.
 
     This function reads no DB and trusts no display status, linked-receipt field
@@ -144,7 +158,7 @@ def observe_payment_collection(payment, rows, payment_rows, *, source, company_c
             amount = _amount(reference.get('allocated_amount'))
             if (reference.get('reference_doctype') != 'Sales Invoice' or not reference.get('reference_name')
                     or not amount or (mode == 'Receive' and amount < 0)
-                    or _amount(reference.get('exchange_gain_loss'))
+                    or (_amount(reference.get('exchange_gain_loss')) and not exchange_evidence)
                     or reference.get('advance_voucher_type') or reference.get('advance_voucher_no')):
                 _fail('reference')
             sign = 1 if amount > 0 else -1
@@ -225,9 +239,15 @@ def observe_payment_collection(payment, rows, payment_rows, *, source, company_c
             _fail('unbalanced')
         _verify_payment_ledger(payment, party_rows, payment_rows, account=account, currency=ar_currency,
             dimensions=payment_dimensions)
+        if exchange_evidence:
+            from .advance_exchange_collection import apply_exchange_evidence
+            original = apply_exchange_evidence(payment, source, original, exchange_evidence)
+        observed_declaration = (tuple(payment.get(field) for field in HEADER_FIELDS), tuple(declaration))
+        if exchange_evidence:
+            observed_declaration += (('exchange', exchange_evidence),)
         return CollectionObservation(('Payment Entry', payment.name, source.company, source.customer,
             source.currency, source.name), False,
-            (tuple(payment.get(field) for field in HEADER_FIELDS), tuple(declaration)),
+            observed_declaration,
             (SettlementPart('cash', _combine(original)),), ())
 
 
@@ -245,11 +265,19 @@ def read_external_collections(runtime, source, *, company_currency, dimensions, 
            and against_voucher_type='Sales Invoice' and against_voucher=%s
          order by voucher_type, voucher_no for update
     ''', [source.company, source.debit_to, source.customer, source.name], as_dict=True)
-    result = []
-    for reference in external:
-        if reference.get('voucher_type') != 'Payment Entry':
+    payment_names = {row.get('voucher_no') for row in external if row.get('voucher_type') == 'Payment Entry'}
+    required_journals = {name: set() for name in payment_names}
+    for row in external:
+        if row.get('voucher_type') == 'Journal Entry':
+            from .advance_exchange_collection import exchange_owner
+            owner = exchange_owner(runtime, row.get('voucher_no'), source)
+            if owner not in payment_names:
+                _fail('exchange_orphan')
+            required_journals[owner].add(row['voucher_no'])
+        elif row.get('voucher_type') != 'Payment Entry':
             raise AdvanceLedgerBudgetError('advance_settlement_external_collection')
-        name = reference.get('voucher_no')
+    result = []
+    for name in sorted(payment_names):
         try:
             payment = read_issuing_doc(runtime, 'Payment Entry', name, for_update=True)
         except DoesNotExistError:
@@ -268,10 +296,16 @@ def read_external_collections(runtime, source, *, company_currency, dimensions, 
         payment_meta = runtime.get_meta('Payment Ledger Entry')
         shared_dimensions = tuple(field for field in dimensions
             if field in PLE_DIMENSIONS or payment_meta.has_field(field))
+        exchange_evidence = ()
+        if required_journals[name] or any(_amount(row.get('exchange_gain_loss')) for row in payment.get('references') or ()):
+            from .advance_exchange_collection import read_exchange_evidence
+            exchange_evidence = read_exchange_evidence(runtime, payment, source=source,
+                company_currency=company_currency, dimensions=dimensions, payment_dimensions=shared_dimensions,
+                account_currency=account_currency, required_journals=required_journals[name])
         observer = observe_payment_collection
         contract = dict(source=source, company_currency=company_currency, dimensions=dimensions,
             account_currency=account_currency, bank_account_type=runtime.get_cached_value('Account', bank, 'account_type'),
-            round_account=round_account, payment_dimensions=shared_dimensions)
+            round_account=round_account, payment_dimensions=shared_dimensions, exchange_evidence=exchange_evidence)
         if payment.get('book_advance_payments_in_separate_party_account') in (1, True):
             from .advance_separate_collection import observe_separate_payment_collection
             observer = observe_separate_payment_collection
