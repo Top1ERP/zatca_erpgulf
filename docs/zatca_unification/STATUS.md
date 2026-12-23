@@ -1,15 +1,41 @@
 # Implementation status — 2026-12-23
 
-## Current diagnostic work — native receivable columns and visibility
+## Current integration — read-only detailed receivable roles
+
+The public detailed Accounts Receivable executor now joins a pure role observer
+to one native-scoped SQL snapshot before native classification/ageing/layout.
+It preserves the original's real remaining debt and classifies fiscal release
+as credit and paired transfer as settlement. Native reporting/account units and
+recorded return cents remain distinct. The compatibility RPC returns the complete
+native/custom/prepared detail result without broad advance filtering or a second
+execution. Frappe15/16 routing/result/totals bodies, explicit permission services
+and Arabic-display/English-diagnostic behavior are qualified offline. Scope:
+[ADVANCE_RECEIVABLE_SNAPSHOT.md](ADVANCE_RECEIVABLE_SNAPSHOT.md).
+
+Checks:168 new private cases pass after matching the fixture's date column types
+to native PLE metadata. Together with626 existing affected regressions,794 distinct
+private cases are qualified across runs; the prior broader run's two fixture
+failures are not counted as passes. Final affected local242 pass, including28
+new framework/localization contracts. Manifest302/154/fixed81; fixed profile not
+rerun. Framework source pins, five immutable financial/review/FX/principal hashes
+and the live source witness match their preceding values.
+
+The summary still uses its older implementation; its currency grouping and the
+other positive/negative/reconciliation/legacy/payment-term/future/lifecycle
+obligations remain active. Historical prepared results and native16's unsupported
+AR snapshot mode are not upgraded or claimed as new acceptance. Workstream3
+remains active; no next-stage transition, installation or authority operation.
+
+## Previous diagnostic work — native receivable columns and visibility
 
 Whole pinned detail/summary, positive selector and PE caller bodies execute on
 the current actual owned GL/PLE. They reproduce hidden original debt, inflated
 invoiced/paid despite a correct net balance, negative selector paid metadata and
 mixed account-currency summaries. Explicitly test-local checked roles/CTE/unit
-proposals correct the bounded cases without stored-money changes. Public report
-or selector code is not replaced. The read-only snapshot owner, native framework
-and complete lifecycle/selector integration remain required. Evidence and next
-implementation requirements:
+proposals correct the bounded cases without stored-money changes. This diagnostic
+package did not replace public report or selector code. The detail owner/framework
+integration above implements its first dependency; summary and complete
+lifecycle/selector integration remain required. Evidence and implementation steps:
 [ADVANCE_RECEIVABLE_CLASSIFICATION.md](ADVANCE_RECEIVABLE_CLASSIFICATION.md).
 Workstream3 remains active; no next-stage transition or installed acceptance.
 

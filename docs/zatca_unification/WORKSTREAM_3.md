@@ -1,12 +1,23 @@
 # Workstream3 — financial compatibility and advances
 
-Native report/reference diagnostics now reproduce hidden original balances,
+The public detailed Accounts Receivable report now uses a pure recorded-role
+observer and one native permission-scoped read-only snapshot before native
+classification, ageing and layout. Its old blanket advance exclusion is removed;
+real source debt and signed fiscal/settlement roles remain visible without stored
+money/XML changes. Native report framework/custom/prepared handling is retained.
+Scope, qualification limits and intended column changes:
+[ADVANCE_RECEIVABLE_SNAPSHOT.md](ADVANCE_RECEIVABLE_SNAPSHOT.md).
+The summary, currency grouping, selectors and complete native lifecycle remain
+open; this closes no other financial task or externally gated acceptance.
+
+Earlier native report/reference diagnostics reproduced hidden original balances,
 inflated invoiced/paid columns despite matching outstanding, negative final paid
 metadata and mixed-unit party summaries. Test-local checked role/CTE/unit proposals
-correct those diagnosed cases without changing GL/PLE. They are not adopted by
-public consumers. The batched read-only role acquisition, native framework and
-complete selector/report/lifecycle integration remain required before removing
-the old exclusions. Exact evidence and mandatory implementation steps:
+corrected those diagnosed cases without changing GL/PLE. The detail integration
+above now adopts its independently read-only roles; the staged selector/unit
+proposals remain test-local. Complete selector/summary/lifecycle integration is
+required before removing the other old exclusions. Exact diagnostic evidence
+and mandatory implementation steps:
 [ADVANCE_RECEIVABLE_CLASSIFICATION.md](ADVANCE_RECEIVABLE_CLASSIFICATION.md).
 Workstream3 remains active; reporting is not closed by green diagnostics.
 

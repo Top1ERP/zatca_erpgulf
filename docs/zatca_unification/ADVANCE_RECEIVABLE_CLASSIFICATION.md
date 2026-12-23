@@ -1,5 +1,11 @@
 # Advance receivable classification and visibility
 
+Follow-up: the public detail report now implements a separate read-only observer,
+coherent snapshot and native framework integration documented in
+[ADVANCE_RECEIVABLE_SNAPSHOT.md](ADVANCE_RECEIVABLE_SNAPSHOT.md). The diagnosis and
+test-local controls below describe this earlier package; summary, selectors and
+the other listed requirements are not closed by the follow-up.
+
 Workstream 3 remains active. This package adds independent native-consumer
 evidence and explicitly test-local correction proposals. It does **not** remove
 the application exclusions, replace a public report/selector, change posted

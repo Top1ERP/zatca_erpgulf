@@ -37,7 +37,7 @@ def install_native_payment_ledger(c, connection, monkeypatch, *, connection_prov
     account_types.update({account: kind for account, kind in getattr(c, 'account_types', {}).items()
         if kind in ('Receivable', 'Payable')})
     with connection.cursor() as cursor:
-        cursor.executemany('INSERT INTO `tabAccount` VALUES (%s,%s,%s)',
+        cursor.executemany('INSERT INTO `tabAccount` (name,account_type,company) VALUES (%s,%s,%s)',
             [(account, account_types[account], c.doc.company) for account in sorted(account_types)])
 
     def run(query, **options):

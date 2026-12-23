@@ -230,13 +230,6 @@ class ZatcaAccountsReceivableSummary(AccountsReceivableSummary):
             self.data.append(row)
 
 
-def _without_total_row(result: dict) -> list:
-    rows = list(result.get("result") or [])
-    if result.get("add_total_row") and rows:
-        rows.pop()
-    return rows
-
-
 def _replace_report_rows(result: dict, rows: list) -> dict:
     if result.get("add_total_row") and rows:
         from frappe.desk.query_report import add_total_row
@@ -257,11 +250,11 @@ def run_query_report(
     is_tree=False,
     parent_field=None,
     are_default_filters=True,
+    js_filters=None,
 ):
     from frappe.desk.query_report import run as standard_run
 
-    result = standard_run(
-        report_name,
+    options = dict(
         filters=filters,
         user=user,
         ignore_prepared_report=ignore_prepared_report,
@@ -270,20 +263,18 @@ def run_query_report(
         parent_field=parent_field,
         are_default_filters=are_default_filters,
     )
+    # Frappe16 supplies client filter definitions for permission validation.
+    # Frappe15 has no such argument, so keep its ordinary call shape intact.
+    if js_filters is not None:
+        options['js_filters'] = js_filters
+    result = standard_run(report_name, **options)
+    if report_name == "Accounts Receivable":
+        # The Report controller now supplies the qualified detail executor
+        # inside Frappe's native permissions/custom/prepared pipeline. Preserve
+        # its complete result, including totals/chart/user-specific metadata.
+        return result
     if report_name not in RECEIVABLE_REPORTS or not supports_advance_payment_marker():
         return result
-
-    if report_name == "Accounts Receivable":
-        original_rows = _without_total_row(result)
-        rows = filter_advance_invoice_rows(
-            original_rows,
-            voucher_type_field="voucher_type",
-            voucher_no_field="voucher_no",
-        )
-        if len(rows) != len(original_rows):
-            result["chart"] = None
-            result["report_summary"] = None
-        return _replace_report_rows(result, rows)
 
     parsed_filters = json.loads(filters) if isinstance(filters, str) else dict(filters or {})
     parsed_filters.pop("prepared_report_name", None)
