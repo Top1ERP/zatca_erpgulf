@@ -154,3 +154,26 @@ def test_pinned_payment_mapper_does_not_replace_the_sales_invoice_mapper(monkeyp
     row = frappe._dict(transaction_currency='SAR', transaction_exchange_rate=1)
     c.methods['payment_set_transaction_currency_and_rate_in_gl_map'](payment, [row])
     assert row.transaction_currency == 'SAR' and row.transaction_exchange_rate == 1
+
+
+@pytest.mark.parametrize('major', [15, 16])
+@pytest.mark.parametrize('currency', ['SAR', 'USD'])
+@pytest.mark.parametrize('allocated', [50, 115, 230])
+def test_native_negative_pay_clearing_keeps_base_and_account_and_balances_transaction_units(
+        monkeypatch, upstream16, major, currency, allocated):
+    c = setup_native(monkeypatch, upstream16, major, currency)
+    payment = native_payment(c, allocated, amount=allocated, separate=True, refund=True)
+    before = native_payment_rows(c, payment)
+    fixed = qualified_payment(c, payment)
+    after = native_payment_rows(c, fixed)
+    fields = ('account', 'account_currency', 'debit', 'credit', 'debit_in_account_currency',
+        'credit_in_account_currency', 'against_voucher_type', 'against_voucher', 'voucher_detail_no')
+    assert [tuple(row.get(field) for field in fields) for row in before] == [tuple(row.get(field) for field in fields) for row in after]
+    assert payment.references[0].allocated_amount == -allocated
+    assert sum(D(str(row.get('debit_in_transaction_currency') or 0))-
+        D(str(row.get('credit_in_transaction_currency') or 0)) for row in before) == D(allocated)
+    assert sum(D(str(row.get('debit_in_transaction_currency') or 0))-
+        D(str(row.get('credit_in_transaction_currency') or 0)) for row in after) == 0
+    invoice = next(row for row in after if row.account == 'AR')
+    assert invoice.debit_in_account_currency == invoice.debit_in_transaction_currency == allocated
+    assert invoice.credit == invoice.credit_in_account_currency == invoice.credit_in_transaction_currency == 0

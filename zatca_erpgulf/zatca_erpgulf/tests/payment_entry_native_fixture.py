@@ -29,8 +29,10 @@ def native_methods(c):
     return methods
 
 
-def native_payment(c, allocated=115, *, amount=230, separate=False, extra_references=()):
-    payment, _ = native_receipt(c, allocated, amount=amount, reference_name=c.advance.name, extra_references=extra_references)
+def native_payment(c, allocated=115, *, amount=230, separate=False, extra_references=(), refund=False):
+    payment, _ = native_receipt(c, allocated, amount=amount, reference_name=c.advance.name,
+        extra_references=extra_references, refund=refund, signed_refund=refund)
+    payment.project = None  # Native16's journal caller passes this saved metadata.
     c.currencies['BANK'] = 'SAR'
     c.runtime._dict, c.runtime.get_hooks = frappe._dict, lambda key: []
     c.methods.update(get_fiscal_years=lambda date, **kw: [('2026',)],
@@ -41,7 +43,8 @@ def native_payment(c, allocated=115, *, amount=230, separate=False, extra_refere
         setattr(payment, name, MethodType(method, payment))
     if separate:
         payment.book_advance_payments_in_separate_party_account = 1
-        payment.party_account = payment.paid_from = 'ADVANCE-ACCOUNT'
+        payment.party_account = 'ADVANCE-ACCOUNT'
+        setattr(payment, 'paid_to' if refund else 'paid_from', payment.party_account)
         c.currencies['ADVANCE-ACCOUNT'] = payment.party_account_currency
         for reference in payment.references:
             reference.account, reference.reconcile_effect_on = 'AR', '2026-10-02'

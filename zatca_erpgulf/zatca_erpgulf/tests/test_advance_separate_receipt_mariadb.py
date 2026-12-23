@@ -33,9 +33,13 @@ def owned_separate_dates(owned_receipt_tables, ledger_connection):
     ledger_connection.commit()  # DDL precedes every fixture voucher.
 
 
-def separate_receipt(c, connection, allocated=115, *, amount=230, other=0, local_party=False, separate=True):
+def separate_receipt(c, connection, allocated=115, *, amount=230, other=0, local_party=False, separate=True,
+        refund=False, name='RECEIPT'):
     payment = native_payment(c, allocated, amount=amount, separate=separate,
-        extra_references=[(c.doc.name, other)] if other else [])
+        extra_references=[(c.doc.name, other)] if other else [], refund=refund)
+    payment.name = name
+    for index, reference in enumerate(payment.references, start=1):
+        reference.name = name+'-REFERENCE-'+str(index)
     if local_party:
         # Native references are in the party's SAR; a USD bank preserves an
         # actual USD transaction vector. Only the native builder does FX math.
@@ -64,6 +68,54 @@ def separate_receipt(c, connection, allocated=115, *, amount=230, other=0, local
             cursor.execute('UPDATE `tabGL Entry` SET transaction_currency=%s,posting_date=%s WHERE name=%s',
                 (row.get('transaction_currency'), row.get('posting_date'), payment.name+'-GL-'+str(index)))
     return payment
+
+
+@pytest.mark.parametrize('major', [15, 16])
+@pytest.mark.parametrize('currency', ['SAR', 'USD'])
+@pytest.mark.parametrize('allocated,amount', [(50, 50), (115, 115), (230, 230), (50, 115)])
+@pytest.mark.parametrize('different_account', [False, True])
+def test_native_separate_pay_reduces_only_its_original_allocation_not_unallocated_bank_cash(
+        monkeypatch, upstream16, ledger_connection, major, currency, allocated, amount, different_account):
+    c = setup_case(monkeypatch, upstream16, ledger_connection, major, currency=currency, party=currency)
+    separate_receipt(c, ledger_connection, 230)
+    outgoing = separate_receipt(c, ledger_connection, allocated, amount=amount, refund=True, name='REFUND')
+    assert outgoing.payment_type == 'Pay' and outgoing.references[0].allocated_amount == -allocated
+    assert outgoing.unallocated_amount == amount-allocated
+    if different_account: destination(c, 'SAR')
+    allocate(c, 115); store_doc(ledger_connection, c.doc)
+    doc, _, _ = posting_doc(c, ledger_connection, monkeypatch); doc.make_gl_entries()
+    plan = doc.flags.zatca_advance_ledger_plan[0]
+    assert original_cash(plan) == D(230-allocated)
+    moved = min(D(115), D(230-allocated))
+    assert -sum(row.transaction for part in plan.settlements for row in part.movements) == moved
+    assert stored(ledger_connection, 'ADVANCE') == native_expected(c, 'ADVANCE') == D(115-230+allocated)+moved
+    account = 'AR2' if different_account else 'AR'
+    base = -sum(row.base for part in plan.settlements for row in part.movements)
+    assert stored(ledger_connection, 'FINAL') == native_expected(c, 'FINAL', account=account) == (
+        D('718.39')-base if currency == 'USD' and different_account else D(230)-moved)
+    with ledger_connection.cursor() as cursor:
+        cursor.execute("SELECT sum(amount_in_account_currency) FROM `tabPayment Ledger Entry` WHERE voucher_no='REFUND' AND account='ADVANCE-ACCOUNT'")
+        assert cursor.fetchone()[0] == -D(amount-allocated)
+    release.finalize_posted_releases(c.runtime, doc)
+
+
+@pytest.mark.parametrize('refund', [False, True])
+def test_separate_native_signed_money_cannot_hide_a_negative_physical_currency_field(
+        monkeypatch, upstream16, ledger_connection, refund):
+    c = setup_case(monkeypatch, upstream16, ledger_connection, 16)
+    separate_receipt(c, ledger_connection, 230)
+    if refund: separate_receipt(c, ledger_connection, 115, amount=115, refund=True, name='REFUND')
+    name = 'REFUND' if refund else 'RECEIPT'
+    allocate(c, 115); store_doc(ledger_connection, c.doc)
+    doc, core, _ = posting_doc(c, ledger_connection, monkeypatch)
+    # Keep the actual net GL and PLE unchanged. A signed-view-only reader would
+    # miss the invalid physical fields if it only examined debit minus credit.
+    with ledger_connection.cursor() as cursor:
+        cursor.execute('UPDATE `tabGL Entry` SET debit=debit-1,credit=credit-1 WHERE voucher_no=%s AND account=%s AND voucher_detail_no IS NULL',
+            (name, 'ADVANCE-ACCOUNT'))
+    untouched = [frappe._dict(account='EXISTING')]
+    with pytest.raises(DeclaredVatError): advances.append_advance_deduction_gl_entries(doc, untouched)
+    assert untouched == [frappe._dict(account='EXISTING')] and core == []
 
 
 @pytest.mark.parametrize('major', [15, 16])

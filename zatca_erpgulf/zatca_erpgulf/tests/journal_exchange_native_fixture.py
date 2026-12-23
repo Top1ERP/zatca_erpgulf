@@ -56,13 +56,15 @@ def qualified_journal(c, document, namespace):
     return result
 
 
-def create_native_exchange(c, major, difference, *, qualified=False, payment=None, reference=None, name='FX-JOURNAL'):
+def create_native_exchange(c, major, difference, *, qualified=False, payment=None, reference=None, name='FX-JOURNAL',
+        via_payment=False):
     # Initialize the exact native AccountsController metadata context, without
     # posting that receipt. The journal's namespace remains independent below.
     payment = payment or native_payment(c)
     c.currencies['FX'] = 'SAR'
     cached = c.runtime.get_cached_value
     def cached_value(dt, name, fields, **options):
+        if (dt, fields) == ('Company', 'exchange_gain_loss_account'): return 'FX'
         values = {'account_currency': c.currencies.get(name), 'account_type': getattr(c, 'account_types', {}).get(name,
             'Receivable' if name in {doc.debit_to for doc in c.documents.values()} else 'Expense'),
             'root_type': 'Asset' if name == 'AR' else 'Expense', 'company': c.doc.company}
@@ -101,15 +103,26 @@ def create_native_exchange(c, major, difference, *, qualified=False, payment=Non
     document.save = save
     document.submit = lambda: setattr(document, 'docstatus', 1)
     c.runtime.new_doc = lambda dt: document if dt == 'Journal Entry' else None
-    side, other = ('debit', 'credit') if difference > 0 else ('credit', 'debit')
-    account = (reference.get('account') if payment.get('book_advance_payments_in_separate_party_account')
-        else payment.get('paid_from')) if reference else 'AR'
-    index = reference.idx if reference else 1
-    name = namespace['create_gain_loss_journal'](c.doc.company, payment.posting_date, 'Customer',
-        c.doc.customer, account, 'FX', difference, side, other, 'Sales Invoice',
-        reference.reference_name if reference else c.advance.name, index,
-        'Payment Entry', payment.name, index, 'COST', {})
-    assert name == document.name
+    if via_payment:
+        # The caller runs its original duplicate lookup on the owned SQL schema,
+        # chooses account/sign/index itself and invokes the original creator.
+        from unittest.mock import Mock
+        namespace['qb'] = c.runtime.qb
+        namespace['get_link_to_form'] = lambda dt, name: name
+        c.runtime.msgprint = Mock()
+        payment.is_payable_account = MethodType(namespace['is_payable_account'], payment)
+        namespace['make_exchange_gain_loss_journal'](payment, dimensions_dict=frappe._dict())
+        assert document.docstatus == 1 and len(document.accounts) == 2
+    else:
+        side, other = ('debit', 'credit') if difference > 0 else ('credit', 'debit')
+        account = (reference.get('account') if payment.get('book_advance_payments_in_separate_party_account')
+            else payment.get('paid_from' if payment.payment_type == 'Receive' else 'paid_to')) if reference else 'AR'
+        index = reference.idx if reference else 1
+        name = namespace['create_gain_loss_journal'](c.doc.company, payment.posting_date, 'Customer',
+            c.doc.customer, account, 'FX', difference, side, other, 'Sales Invoice',
+            reference.reference_name if reference else c.advance.name, index,
+            'Payment Entry', payment.name, index, 'COST', {})
+        assert name == document.name
     rows = document.build_gl_map()
     c.methods['process_debit_credit_difference'](rows)
     for row in rows: c.methods['validate_currency'](row)

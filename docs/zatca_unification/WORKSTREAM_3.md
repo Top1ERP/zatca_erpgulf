@@ -1,5 +1,16 @@
 # Workstream3 — financial compatibility and advances
 
+Current signed Customer Pay refunds now reduce the original funding budget
+through the same saved reference/GL/PLE proof as Receive, including separate
+advance accounts and qualified foreign-AR realized FX. Actual native 15/16
+journal caller direction/account/index and duplicate SQL lookups are exercised.
+Unallocated outgoing money remains outside this original's funding. See
+[ADVANCE_REFUND_FUNDING.md](ADVANCE_REFUND_FUNDING.md). Multiple rounded refunds
+can leave a recorded base-only cent; the reproduced hold is unfinished rounding
+work, not acceptance. Reverse/order/offset/charge and local/third-currency modes,
+signed dimensions, full native eligibility/report/lifecycle, legacy financial
+review and the other requirements below remain active. No Workstream4 transition.
+
 Current qualified Receive-reference FX journals now have saved parent/index,
 actual base/foreign quantity and current GL/PLE/date proof before joining the
 shared cash funding vector once. Native journal creation/validation/GL exposed a

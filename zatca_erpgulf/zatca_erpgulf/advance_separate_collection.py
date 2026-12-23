@@ -26,6 +26,14 @@ def _fail(suffix):
     raise AdvanceLedgerBudgetError('advance_separate_payment_' + suffix)
 
 
+def _require_direction(row, side):
+    """Reject untoggled/offset money before a signed view could hide it."""
+    opposite = 'credit' if side == 'debit' else 'debit'
+    for suffix in ('', '_in_account_currency', '_in_transaction_currency'):
+        if _amount(row.get(side+suffix)) < 0 or _amount(row.get(opposite+suffix)) != 0:
+            _fail('direction')
+
+
 def _project_row(row, source):
     return _dict(dict(row, account=source.debit_to))
 
@@ -46,20 +54,31 @@ def _residual_row(payment, source, movement):
 def observe_separate_payment_collection(payment, rows, payment_rows, *, source, company_currency,
         dimensions, account_currency, bank_account_type, round_account, payment_dimensions, account_type,
         exchange_evidence=()):
-    """Normalize only independently proved, recorded Receive/SalesInvoice pairs."""
+    """Normalize independently proved Receive/Pay SalesInvoice clearing pairs.
+
+    Native Customer Pay references have negative allocations. Their own advance
+    debit and invoice-clearing debit reverse the Receive directions; the exact
+    liability counterpart is still independently proved before normalization.
+    This reader does not authorize or submit a Payment Entry.
+    """
     from .advance_ledger_release import _movement
     with localcontext() as context:
         context.prec = 160
+        mode = payment.get('payment_type')
         if (payment.get('book_advance_payments_in_separate_party_account') not in (1, True)
-                or payment.get('payment_type') != 'Receive' or payment.get('party_type') != 'Customer'
+                or mode not in ('Receive', 'Pay') or payment.get('party_type') != 'Customer'
                 or payment.get('party') != source.customer or payment.get('company') != source.company
                 or payment.get('doctype') != 'Payment Entry' or payment.get('docstatus') != 1):
             _fail('identity')
-        liability = payment.get('paid_from')
+        sign = 1 if mode == 'Receive' else -1
+        original_side, clearing_side = ('credit', 'debit') if sign == 1 else ('debit', 'credit')
+        party_field, bank_field = ('paid_from', 'paid_to') if mode == 'Receive' else ('paid_to', 'paid_from')
+        party_amount_field = 'paid_amount' if mode == 'Receive' else 'received_amount'
+        liability = payment.get(party_field)
         currency = account_currency(source.debit_to)
-        if (not liability or liability in (source.debit_to, payment.get('paid_to'), round_account)
+        if (not liability or liability in (source.debit_to, payment.get(bank_field), round_account)
                 or account_type(liability) != 'Payable' or account_currency(liability) != currency
-                or payment.get('paid_from_account_currency') != currency):
+                or payment.get(party_field+'_account_currency') != currency):
             _fail('account')
         references, accounts = {}, {liability: (currency, 'Payable')}
         for reference in payment.get('references') or ():
@@ -67,7 +86,7 @@ def observe_separate_payment_collection(payment, rows, payment_rows, *, source, 
             if (type(name) is not str or not 0 < len(name) <= 140 or name in references
                     or reference.get('reference_doctype') != 'Sales Invoice' or not reference.get('reference_name')
                     or not account or account == liability or account_type(account) != 'Receivable'
-                    or account_currency(account) != currency or _amount(reference.get('allocated_amount')) <= 0):
+                    or account_currency(account) != currency or _amount(reference.get('allocated_amount'))*sign <= 0):
                 _fail('reference')
             if reference.get('reference_name') == source.name and account != source.debit_to:
                 _fail('source_account')
@@ -101,31 +120,28 @@ def observe_separate_payment_collection(payment, rows, payment_rows, *, source, 
                 if not detail:
                     if _date(row.get('posting_date')) != own_date:
                         _fail('date')
-                    if any(_amount(row.get(field)) for field in ('debit', 'debit_in_account_currency', 'debit_in_transaction_currency')):
-                        _fail('direction')
+                    _require_direction(row, original_side)
                     own.append(movement)
                     continue
                 if detail not in references:
                     _fail('clearing_reference')
-                if any(_amount(row.get(field)) for field in ('credit', 'credit_in_account_currency', 'credit_in_transaction_currency')):
-                    _fail('direction')
+                _require_direction(row, clearing_side)
                 pairs[detail][1].append(movement)
             else:
                 if (detail not in references or account != references[detail].get('account')
                         or (row.get('against_voucher_type'), row.get('against_voucher')) != (
                             'Sales Invoice', references[detail].get('reference_name'))):
                     _fail('clearing_reference')
-                if any(_amount(row.get(field)) for field in ('debit', 'debit_in_account_currency', 'debit_in_transaction_currency')):
-                    _fail('direction')
+                _require_direction(row, original_side)
                 pairs[detail][0].append(movement)
                 view.append(_project_row(row, source))
             if _date(row.get('posting_date')) != _date(references[detail].get('reconcile_effect_on')):
                 _fail('date')
-        if sum((-movement.account for movement in own), ZERO) != _amount(payment.get('paid_amount')):
+        if sum((-sign*movement.account for movement in own), ZERO) != _amount(payment.get(party_amount_field)):
             _fail('own_collection')
         for name, reference in references.items():
             original, clearing = pairs[name]
-            if not original or not clearing or sum((-movement.account for movement in original), ZERO) != _amount(reference.get('allocated_amount')):
+            if not original or not clearing or sum((-sign*movement.account for movement in original), ZERO) != abs(_amount(reference.get('allocated_amount'))):
                 _fail('clearing_amount')
             projected = tuple(bridge_receivable(movement, account=reference.get('account'), currency=currency,
                 company_currency=company_currency, transaction_currency=source.currency) for movement in clearing)
@@ -135,12 +151,12 @@ def observe_separate_payment_collection(payment, rows, payment_rows, *, source, 
         _verify_payment_ledger(payment, party_rows, payment_rows, dimensions=payment_dimensions, accounts=accounts,
             include_posting_date=True)
         residual = _combine(liability_movements)
-        if any(value > 0 for movement in residual for value in (movement.base, movement.account, movement.transaction)):
+        if any(value*sign > 0 for movement in residual for value in (movement.base, movement.account, movement.transaction)):
             _fail('overdrawn')
         view.extend(_residual_row(payment, source, movement) for movement in residual)
         saved = {field: payment.get(field) for field in (*HEADER_FIELDS, 'doctype', 'name', 'docstatus',
             'company', 'party', 'party_type', 'references', 'deductions', 'taxes', 'difference_amount')}
-        normalized = _dict(saved, paid_from=source.debit_to, book_advance_payments_in_separate_party_account=0)
+        normalized = _dict(saved, **{party_field: source.debit_to, 'book_advance_payments_in_separate_party_account': 0})
         normalized_ple = []
         for row in view:
             if row.get('party_type') != 'Customer':

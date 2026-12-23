@@ -5,6 +5,10 @@ journals to the same recorded funding budget and corrects newly prepared system
 FX journal currency identities in DEV. No live source/site/schema, Company,
 worker, installed rehearsal or authority call changes. Adoption remains gated.
 
+Follow-up: [ADVANCE_REFUND_FUNDING.md](ADVANCE_REFUND_FUNDING.md) extends the
+qualified signed Pay refund reader and executes the original native journal
+caller/duplicate query. Its cumulative refund cent remains required work.
+
 ## Native journal findings and deliberate monetary-field changes
 
 The qualification pins native15/16 `create_gain_loss_journal`, JournalEntry rate

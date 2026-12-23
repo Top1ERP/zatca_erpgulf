@@ -20,6 +20,14 @@
           "set_total_debit_credit": "35657e0bb660da8b17dbabd9ea475ecbf612c06d0ac914e87345408866ddf275",
           "get_exchange_rate": "858849cb6d8e72c4099a1a56aaf01661f063ecdcf4b8f1741e2995536a855302"
         }
+      },
+      "controllers/accounts_controller.py": {
+        "sha256": "6c0bb7a8d45fd3bc51dc22021182cb3bcb6f3e1673d95dbb7774132d32c1ee29",
+        "class": "AccountsController",
+        "closures": {
+          "make_exchange_gain_loss_journal": "0e826b38e6d04b490b149dc4a0988abff51c8f28b39e68a6a895bc6ab0af9c35",
+          "is_payable_account": "b832d42baca282cf150934d4b7befefa75d2894c3b9284efd4721498729f4b6a"
+        }
       }
     }
   },
@@ -42,6 +50,14 @@
           "set_amounts_in_company_currency": "589300ec443ab94086a9fcf6591f9ab90b8eb873ea03732f10745cc461c9bef5",
           "set_total_debit_credit": "541f6363e1cb386ec6a0a1c6eb2928c80b444b4ecff4896308043fcc7e4871b8",
           "get_exchange_rate": "a57ac3afa9010e6e0c16fb8b1d167c868f95f12ecdb6b1b6fda1c7e375853d6e"
+        }
+      },
+      "controllers/accounts_controller.py": {
+        "sha256": "a884d477a602b750d696833832f4f1404b395cf534037ecf11eaa8055cf4b3a0",
+        "class": "AccountsController",
+        "closures": {
+          "make_exchange_gain_loss_journal": "857b1f2ac35f961ddff78942fed593f02f8addb75e4a3e9a20f77f802e77a41d",
+          "is_payable_account": "369a75af88637501e32feab152535dfa5f136ed84f6787bbe78b99b98d1737f3"
         }
       }
     }

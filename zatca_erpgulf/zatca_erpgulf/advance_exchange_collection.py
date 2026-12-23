@@ -80,7 +80,8 @@ def _observe(journal, payment, reference, rows, payment_rows, *, source, company
     from .advance_ledger_release import _movement
     party, counter = _saved_pair(journal)
     index = _index(reference.get('idx'))
-    account = reference.get('account') if payment.get('book_advance_payments_in_separate_party_account') in (1, True) else payment.get('paid_from')
+    party_field = 'paid_from' if payment.get('payment_type') == 'Receive' else 'paid_to'
+    account = reference.get('account') if payment.get('book_advance_payments_in_separate_party_account') in (1, True) else payment.get(party_field)
     if (reference.get('reference_doctype') != 'Sales Invoice'
             or account_currency(account) != source.currency or source.currency == company_currency
             or (party.get('account'), party.get('account_currency'), party.get('party'), party.get('reference_name')) != (
@@ -133,11 +134,16 @@ def _observe(journal, payment, reference, rows, payment_rows, *, source, company
 
 def read_exchange_evidence(runtime, payment, *, source, company_currency, dimensions, payment_dimensions,
                            account_currency, required_journals):
-    if payment.get('payment_type') != 'Receive':
+    if payment.get('payment_type') not in ('Receive', 'Pay'):
         _fail('payment_mode')
     references = {}
     for reference in payment.get('references') or ():
         if _amount(reference.get('exchange_gain_loss')):
+            if payment.get('payment_type') == 'Pay' and _amount(reference.get('allocated_amount')) >= 0:
+                # The native Customer Pay invoice reference reverses its credit
+                # through a negative allocation. A positive-reference variant
+                # needs a separate sign/offset attribution contract.
+                _fail('reference_direction')
             key = _index(reference.get('idx'))
             if key in references: _fail('reference_index')
             references[key] = reference

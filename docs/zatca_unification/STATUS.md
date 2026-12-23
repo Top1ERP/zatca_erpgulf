@@ -1,6 +1,28 @@
-# Implementation status — 2026-12-21
+# Implementation status — 2026-12-23
 
-## Current integration — recorded realized exchange in receipt funding
+## Current integration — signed refund funding
+
+Customer Pay negative Sales Invoice allocations now reduce recorded original
+funding through ordinary/separate-account proof, including qualified foreign-AR
+realized exchange. Unallocated outgoing money stays separate. The exact native
+15/16 journal caller chooses direction/account/index and queries owned saved
+journals before avoiding duplicate creation. Physical negative/opposite-side
+currency fields cannot be hidden by normalized net amounts. Qualified XML,
+native outstanding and original receipt/FX GL are preserved. Scope/evidence:
+[ADVANCE_REFUND_FUNDING.md](ADVANCE_REFUND_FUNDING.md).
+
+Final checks: 560 local and 827 private cases passed, including 12 new local and
+124 new private cases. Registered selection 301/152/fixed81 is unchanged; fixed
+profile not rerun. Original financial/review/FX/principal witnesses and the live
+source witness match. The reproduced cumulative cent hold is still open work.
+
+The cumulative native half-refund base-cent case is reproduced and still held;
+it requires a proper recorded rounding disposition. Full lifecycle/report,
+reverse/order/offset/charge/local-third-currency and signed-dimension modes,
+legacy adapters and other financial obligations remain open. Workstream3 is
+active; no live/API/installed operation or next-stage transition.
+
+## Previous integration — recorded realized exchange in receipt funding
 
 Qualified Receive receipts now join their system FX journals through saved
 invoice/payment/reference-index bindings and current GL/PLE/date proof. Only the
