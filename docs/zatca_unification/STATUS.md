@@ -1,5 +1,26 @@
 # Implementation status — 2026-12-23
 
+## Current diagnostic work — native receivable columns and visibility
+
+Whole pinned detail/summary, positive selector and PE caller bodies execute on
+the current actual owned GL/PLE. They reproduce hidden original debt, inflated
+invoiced/paid despite a correct net balance, negative selector paid metadata and
+mixed account-currency summaries. Explicitly test-local checked roles/CTE/unit
+proposals correct the bounded cases without stored-money changes. Public report
+or selector code is not replaced. The read-only snapshot owner, native framework
+and complete lifecycle/selector integration remain required. Evidence and next
+implementation requirements:
+[ADVANCE_RECEIVABLE_CLASSIFICATION.md](ADVANCE_RECEIVABLE_CLASSIFICATION.md).
+Workstream3 remains active; no next-stage transition or installed acceptance.
+
+Checks: all173 new private cases passed after supplying ERP16's renamed empty
+payment-term service; two additional mixed-AR selector cases also passed.
+Combined with192 affected existing regressions already passed in the broader
+run,367 distinct private cases are qualified across runs, including175 new.
+The broader run's four fixture failures are not counted as passes. Manifest/guard
+84 passed; registered selection301/153/fixed81, fixed profile not rerun. Original
+financial/review/FX/principal witnesses match. Product/report code is unchanged.
+
 ## Current integration — signed refund funding
 
 Customer Pay negative Sales Invoice allocations now reduce recorded original

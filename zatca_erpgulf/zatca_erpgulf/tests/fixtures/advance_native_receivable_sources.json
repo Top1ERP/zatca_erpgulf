@@ -1,0 +1,62 @@
+{
+  "license": "ERPNext source: GPL v3, Frappe Technologies and contributors.",
+  "previous_app_sha256": "c7a57266ecdad0895694c19992f8bf2cebd4580bb782467baa1d9690848e281e",
+  "15": {
+    "commit": "572d8530b6258231e31f294474cc1818f693d10b",
+    "files": {
+      "accounts/report/accounts_receivable/accounts_receivable.py": {
+        "sha256": "1933bd024c34a98bbba5a1d13ba3096df3bef9dd0d4f7b4bbb029c17a20ca663",
+        "closures": {
+          "ReceivablePayableReport": "d0c42be2833830136dcca5d2f821288cfc9244d67668ba12fe92d36b3a9d0b77"
+        }
+      },
+      "accounts/report/accounts_receivable_summary/accounts_receivable_summary.py": {
+        "sha256": "c1feedac3abe99a20252fdd97c8d25c741f4193094c3b30cea3abb3657d92a8e",
+        "closures": {
+          "AccountsReceivableSummary": "b8a91175ff0df8874a7ba5390f406c3a3575fa8de6fc3ede175d42f218ce7f3c"
+        }
+      },
+      "accounts/utils.py": {
+        "sha256": "936768739f644c878f658ec7da1cf7d53b30e434ec02cac32b08bb61bc0a8542",
+        "closures": {
+          "get_outstanding_invoices": "d92b7ffede5508682414ef826936ceb4894d089ab18b97b16ef3f6cead97c650"
+        }
+      },
+      "accounts/doctype/payment_entry/payment_entry.py": {
+        "sha256": "70a7aa2343293275e9c46315c3ec107b88aa3fea387d2e3c036e63396e40ab9b",
+        "closures": {
+          "get_outstanding_reference_documents": "282858eeea8a4253daf903534a1d5cb484d7048267ca5bed4bd9599a33a08296"
+        }
+      }
+    }
+  },
+  "16": {
+    "commit": "ade850bbd6a7412e9994a9637d2c5c713771632a",
+    "files": {
+      "accounts/report/accounts_receivable/accounts_receivable.py": {
+        "sha256": "7820575cadf2ff1730b659bf4a15531ce70b89cc8b150968a41dac46c8e2267f",
+        "closures": {
+          "ReceivablePayableReport": "6dfbccd9de3f5a848ece0c9eac634ba4ae1f02ed4b65c6a03f70edffd0d1ccc5"
+        }
+      },
+      "accounts/report/accounts_receivable_summary/accounts_receivable_summary.py": {
+        "sha256": "19b3fa87f140beb4cc36f63e97d8f1a7c2041db9a822b0ffda9dc6d408caa6dd",
+        "closures": {
+          "AccountsReceivableSummary": "9b42ec7e5c3ab4fef344adea16180699d6df8cb6ec6afb9f847c11dcd71c2ec7"
+        }
+      },
+      "accounts/utils.py": {
+        "sha256": "814e71ad03ef4f5bbd5608d1eec966ab2129436d3e1af564f7427c3a36875aa4",
+        "closures": {
+          "get_outstanding_invoices": "cdc8fe575ac125256aca9c316e80eb6b84d5187604f55cfa6f64dc20c55c190c"
+        }
+      },
+      "accounts/doctype/payment_entry/payment_entry.py": {
+        "sha256": "f844d725fa548b4f126503c0c8f231d1040440152819925f2dd7a8656a194c2f",
+        "closures": {
+          "get_outstanding_reference_documents": "2dbea307597e473e94df6056ee9618cad19ef83e185aafdbffd1526ea423cc0a"
+        }
+      }
+    }
+  }
+}

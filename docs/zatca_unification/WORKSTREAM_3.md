@@ -1,5 +1,15 @@
 # Workstream3 — financial compatibility and advances
 
+Native report/reference diagnostics now reproduce hidden original balances,
+inflated invoiced/paid columns despite matching outstanding, negative final paid
+metadata and mixed-unit party summaries. Test-local checked role/CTE/unit proposals
+correct those diagnosed cases without changing GL/PLE. They are not adopted by
+public consumers. The batched read-only role acquisition, native framework and
+complete selector/report/lifecycle integration remain required before removing
+the old exclusions. Exact evidence and mandatory implementation steps:
+[ADVANCE_RECEIVABLE_CLASSIFICATION.md](ADVANCE_RECEIVABLE_CLASSIFICATION.md).
+Workstream3 remains active; reporting is not closed by green diagnostics.
+
 Current signed Customer Pay refunds now reduce the original funding budget
 through the same saved reference/GL/PLE proof as Receive, including separate
 advance accounts and qualified foreign-AR realized FX. Actual native 15/16
