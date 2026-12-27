@@ -1,6 +1,30 @@
 # Implementation status — 2026-12-27
 
-## Current integration — one receivable summary per recorded currency
+## Current integration — recorded payment/reconciliation invoice selection
+
+Native Customer payment and reconciliation callers now use a recorded query
+provider with complete reference balances and separate own-voucher metadata.
+Proved other-original fiscal/transfer legs no longer inflate/mix voucher metadata;
+real original debt remains selectable. A requested invoice retains differently
+named/costed receipts, and positive limits bound the actual shared snapshot read.
+Native caller code is retained through private dependency namespaces, with no
+module patch or extra whitelist grant. Customer negative predicates are bound and
+each returned header must match its current ledger balance. Scope and deliberate
+metadata/filter differences:
+[ADVANCE_RECEIVABLE_SELECTION.md](ADVANCE_RECEIVABLE_SELECTION.md).
+
+Final checks:655 private cases pass together, including116 new selectors and539
+detail/summary/original-native regressions. Local295 pass, including13 new private
+binding/projection/fallback contracts. Manifest304/156/fixed81; fixed profile not
+rerun. Original financial/review/FX/principal and native-source witnesses match.
+The readonly live HEAD/address and existing tooltip/sign_invoice dirty witnesses
+remain unchanged; there is no live or authority operation.
+
+Write-off/Dunning and complete negative discovery, order/advance-account/term/
+future/revaluation/legacy/lifecycle and the other financial requirements remain
+active. There is no Workstream4 transition or installed/authority acceptance.
+
+## Previous integration — one receivable summary per recorded currency
 
 Standard AR Summary now reuses the qualified detail read once, aggregates with
 installed native methods separately per currency, and acquires advance/optional

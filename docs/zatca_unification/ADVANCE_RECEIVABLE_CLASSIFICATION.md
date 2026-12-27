@@ -5,8 +5,11 @@ coherent snapshot and native framework integration documented in
 [ADVANCE_RECEIVABLE_SNAPSHOT.md](ADVANCE_RECEIVABLE_SNAPSHOT.md). The summary adopts
 that reader with per-currency aggregation and comparison units in
 [ADVANCE_RECEIVABLE_SUMMARY.md](ADVANCE_RECEIVABLE_SUMMARY.md). The diagnosis and
-test-local controls below describe this earlier package; selectors and the other
-listed lifecycle/financial requirements are not closed by these follow-ups.
+test-local controls below describe this earlier package. Public positive
+payment/reconciliation selectors now adopt a separate bounded recorded provider
+in [ADVANCE_RECEIVABLE_SELECTION.md](ADVANCE_RECEIVABLE_SELECTION.md); the staged
+private-CTE rewrite is not adopted. Other listed consumer/lifecycle/financial
+requirements are not closed by these follow-ups.
 
 Workstream 3 remains active. This package adds independent native-consumer
 evidence and explicitly test-local correction proposals. It does **not** remove

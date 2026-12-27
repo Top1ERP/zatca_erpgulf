@@ -16,6 +16,7 @@ from zatca_erpgulf.zatca_erpgulf.zatca_runtime import (
 )
 from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudgetError
 from zatca_erpgulf.zatca_erpgulf import journal_exchange_currency
+from zatca_erpgulf.zatca_erpgulf import receivable_selection_api
 from zatca_erpgulf.zatca_erpgulf.template_vat_source import fail_declared_vat
 # Preserve the earlier import path without another summary implementation.
 from zatca_erpgulf.overrides.receivable_report import ZatcaAccountsReceivableSummary
@@ -84,29 +85,12 @@ def filter_advance_invoice_rows(
 
 @frappe.whitelist()
 def get_outstanding_reference_documents(args, validate=False):
-    from erpnext.accounts.doctype.payment_entry.payment_entry import (
-        get_outstanding_reference_documents as standard_get_outstanding,
-    )
-
-    rows = standard_get_outstanding(args, validate=validate)
-    if rows is None:
-        return None
-    return filter_advance_invoice_rows(
-        rows,
-        voucher_type_field="voucher_type",
-        voucher_no_field="voucher_no",
-    )
+    return receivable_selection_api.get_reference_documents(args, validate=validate)
 
 
 class ZatcaPaymentReconciliation(PaymentReconciliation):
     def get_invoice_entries(self):
-        super().get_invoice_entries()
-        filtered = filter_advance_invoice_rows(
-            self.get("invoices") or [],
-            voucher_type_field="invoice_type",
-            voucher_no_field="invoice_number",
-        )
-        self.set("invoices", filtered)
+        return receivable_selection_api.get_invoice_entries(self)
 
 
 class ZatcaJournalEntry(JournalEntry):

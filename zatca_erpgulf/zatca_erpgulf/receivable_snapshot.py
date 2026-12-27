@@ -109,12 +109,14 @@ def _summary_selects(options, *, collector, payment_dimensions):
     return ''.join(' UNION ALL '+statement for statement in statements)
 
 
-def _read_snapshot(runtime, query, *, ple, company_currency, group_by_party=False, show_remarks=False, summary=None):
+def _read_snapshot(runtime, query, *, ple, company_currency, group_by_party=False, show_remarks=False, summary=None,
+        projection_fields=(), per_company_currency=False):
     """Consume the native query once, retaining its native party/date ordering."""
     dimensions = _dimensions(runtime)
     payment_meta = runtime.get_meta('Payment Ledger Entry')
     payment_dimensions = tuple(field for field in dimensions if payment_meta.has_field(field))
-    fields = tuple(dict.fromkeys((*ENTRY_FIELDS, *payment_dimensions, *(('remarks',) if show_remarks else ()))))
+    fields = tuple(dict.fromkeys((*ENTRY_FIELDS, *payment_dimensions, *projection_fields,
+        *(('remarks',) if show_remarks else ()))))
     # Native15/16 order by these same fields. The window ordinal survives the
     # UNION and CTE optimizer; an outer query must not rely on an inner ORDER BY.
     order = (ple.party, ple.posting_date) if group_by_party else (ple.posting_date, ple.party)
@@ -178,7 +180,7 @@ def _read_snapshot(runtime, query, *, ple, company_currency, group_by_party=Fals
         else:
             raise AdvanceLedgerBudgetError('receivable_snapshot_kind')
     observed = observe_receivable_snapshot(entries, packets, company_currency=company_currency,
-        dimensions=dimensions, payment_dimensions=payment_dimensions)
+        dimensions=dimensions, payment_dimensions=payment_dimensions, per_company_currency=per_company_currency)
     native_entries = []
     for entry in observed.entries:
         row = _dict(entry)
@@ -203,3 +205,16 @@ def read_receivable_summary_snapshot(runtime, query, *, filters, invoice_doctype
     # Validate before compiling any SQL or invoking a database service.
     recorded_posting_date(filters.get('report_date'))
     return _read_snapshot(runtime, query, summary=(filters, invoice_doctypes, gl_query), **options)
+
+
+def read_receivable_selector_snapshot(runtime, query, *, ple):
+    """Selectors may span accounts/companies without adding their units.
+
+    Each role packet still proves its actual Company currency/account/GL/PLE
+    bindings in this same statement. Detailed/summary callers retain their
+    existing required single-company currency fence.
+    """
+    entries, roles, _ = _read_snapshot(runtime, query, ple=ple, company_currency=None,
+        per_company_currency=True, show_remarks=True,
+        projection_fields=('selector_voucher', 'selector_reference', 'selector_limit'))
+    return entries, roles

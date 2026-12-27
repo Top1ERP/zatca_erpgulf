@@ -13,17 +13,26 @@ snapshot. The older post-filter/double execution is removed, direct class caller
 retain two results and invalid mixed-unit totals are skipped by the framework.
 Native helper/receipt/future controls and intentional scope differences:
 [ADVANCE_RECEIVABLE_SUMMARY.md](ADVANCE_RECEIVABLE_SUMMARY.md).
-Selectors, complete native lifecycle, terms/future/revaluation/legacy coverage and
-the other financial requirements remain open. No externally gated acceptance or
+The positive Customer payment/reconciliation selectors now consume proved recorded
+metadata while preserving complete reference balances. Their blanket advance
+exclusion is removed; specific invoice identity no longer loses differently named
+receipts, and a candidate CTE bounds actual limited reads. Native negative header
+fields use bound predicates and a current balance consistency check. Evidence and
+remaining discovery/access/consumer scope:
+[ADVANCE_RECEIVABLE_SELECTION.md](ADVANCE_RECEIVABLE_SELECTION.md).
+Write-off/Dunning, complete negative discovery/native lifecycle, terms/future/
+revaluation/legacy coverage and other financial requirements remain open. No externally gated acceptance or
 Workstream4 transition is inferred.
 
 Earlier native report/reference diagnostics reproduced hidden original balances,
 inflated invoiced/paid columns despite matching outstanding, negative final paid
 metadata and mixed-unit party summaries. Test-local checked role/CTE/unit proposals
 corrected those diagnosed cases without changing GL/PLE. The detail integration
-above now adopts its independently read-only roles, and the summary now supplies
-actual currency grouping; the staged selector proposals remain test-local.
-Complete selector/lifecycle and remaining summary-setting integration is
+above now adopts its independently read-only roles, the summary supplies actual
+currency grouping, and the public positive selectors now have their own bounded
+recorded acquisition. The old test-local CTE rewrite remains an independent
+proposal/control, not production query rewriting. Complete remaining selector/
+lifecycle and summary-setting integration is
 required before removing the other old exclusions. Exact diagnostic evidence
 and mandatory implementation steps:
 [ADVANCE_RECEIVABLE_CLASSIFICATION.md](ADVANCE_RECEIVABLE_CLASSIFICATION.md).

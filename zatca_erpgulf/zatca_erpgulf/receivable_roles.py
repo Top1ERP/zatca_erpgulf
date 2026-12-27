@@ -142,7 +142,8 @@ class ReceivableRoleSnapshot:
     roles: object
 
 
-def observe_receivable_snapshot(entries, packets, *, company_currency, dimensions, payment_dimensions):
+def observe_receivable_snapshot(entries, packets, *, company_currency, dimensions, payment_dimensions,
+        per_company_currency=False):
     """Return roles only for visible rows after complete packet/PLE binding."""
     with localcontext() as context:
         context.prec = 160
@@ -150,7 +151,7 @@ def observe_receivable_snapshot(entries, packets, *, company_currency, dimension
         proven = {}
         for packet in packets:
             currency, roles = _packet(packet, dimensions=dimensions, payment_dimensions=payment_dimensions)
-            if currency != company_currency or proven.keys() & roles.keys():
+            if (not per_company_currency and currency != company_currency) or proven.keys() & roles.keys():
                 _fail('snapshot_identity')
             proven.update(roles)
         visible, selected = set(), {}
