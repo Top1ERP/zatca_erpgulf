@@ -38,14 +38,17 @@ class RecordedReceivableReportMixin:
         finally:
             self.ple_fetch_method = original
 
+    def _read_receivable_snapshot(self):
+        return read_receivable_snapshot(frappe, self.ple_query, ple=self.ple,
+            company_currency=self.company_currency, group_by_party=bool(self.filters.get('group_by_party')),
+            show_remarks=bool(self.filters.get('show_remarks')))
+
     def _recorded_receivable_entries(self):
         self._zatca_roles, self._zatca_role_bindings = {}, {}
         if not supports_advance_deduction_schema():
             return False
         try:
-            entries, roles = read_receivable_snapshot(frappe, self.ple_query, ple=self.ple,
-                company_currency=self.company_currency, group_by_party=bool(self.filters.get('group_by_party')),
-                show_remarks=bool(self.filters.get('show_remarks')))
+            entries, roles = self._read_receivable_snapshot()
             bindings = {id(row): _binding(row) for row in entries if row.name in roles}
         except AdvanceLedgerBudgetError as error:
             fail_declared_vat(frappe, _, 'receivable_report', REVIEW, error.code)

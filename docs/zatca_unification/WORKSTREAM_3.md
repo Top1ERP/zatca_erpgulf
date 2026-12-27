@@ -7,15 +7,23 @@ real source debt and signed fiscal/settlement roles remain visible without store
 money/XML changes. Native report framework/custom/prepared handling is retained.
 Scope, qualification limits and intended column changes:
 [ADVANCE_RECEIVABLE_SNAPSHOT.md](ADVANCE_RECEIVABLE_SNAPSHOT.md).
-The summary, currency grouping, selectors and complete native lifecycle remain
-open; this closes no other financial task or externally gated acceptance.
+The standard summary now consumes that provider once and uses native aggregation
+per actual currency, with recorded advance/GL comparison units in the same ledger
+snapshot. The older post-filter/double execution is removed, direct class callers
+retain two results and invalid mixed-unit totals are skipped by the framework.
+Native helper/receipt/future controls and intentional scope differences:
+[ADVANCE_RECEIVABLE_SUMMARY.md](ADVANCE_RECEIVABLE_SUMMARY.md).
+Selectors, complete native lifecycle, terms/future/revaluation/legacy coverage and
+the other financial requirements remain open. No externally gated acceptance or
+Workstream4 transition is inferred.
 
 Earlier native report/reference diagnostics reproduced hidden original balances,
 inflated invoiced/paid columns despite matching outstanding, negative final paid
 metadata and mixed-unit party summaries. Test-local checked role/CTE/unit proposals
 corrected those diagnosed cases without changing GL/PLE. The detail integration
-above now adopts its independently read-only roles; the staged selector/unit
-proposals remain test-local. Complete selector/summary/lifecycle integration is
+above now adopts its independently read-only roles, and the summary now supplies
+actual currency grouping; the staged selector proposals remain test-local.
+Complete selector/lifecycle and remaining summary-setting integration is
 required before removing the other old exclusions. Exact diagnostic evidence
 and mandatory implementation steps:
 [ADVANCE_RECEIVABLE_CLASSIFICATION.md](ADVANCE_RECEIVABLE_CLASSIFICATION.md).

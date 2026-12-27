@@ -18,6 +18,7 @@ from pypika.analytics import RowNumber
 from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudgetError
 from .advance_ledger_release import _dimensions
 from .receivable_roles import MONEY, observe_receivable_snapshot
+from .advance_payment_collection import recorded_posting_date
 from .zatca_runtime import ADVANCE_DEDUCTION_CHILD_DOCTYPE
 
 
@@ -64,7 +65,51 @@ def _loads(value):
     return result
 
 
-def read_receivable_snapshot(runtime, query, *, ple, company_currency, group_by_party=False, show_remarks=False):
+def _summary_selects(options, *, collector, payment_dimensions):
+    """Summary extras share the native visible scope and the same SQL snapshot.
+
+    Advance is a presentation of recorded unallocated/order credit, not a
+    declaration that an advance invoice was paid. No currency is reconstructed.
+    GL comparison retains independent physical GL and its own match predicates.
+    """
+    filters, invoice_doctypes, gl_query = options
+    invoices = tuple(invoice_doctypes)
+    if any(type(name) is not str or not name for name in invoices):
+        raise AdvanceLedgerBudgetError('receivable_summary_invoice_types')
+    excluded = 'v.voucher_type NOT IN ('+','.join(collector.get_sql(name) for name in invoices)+')' if invoices else '1=1'
+    account = '''a.name=v.account AND a.company=v.company AND a.account_currency=v.account_currency'''
+    advance = f'''{excluded} AND a.account_type='Receivable' AND
+        ((a.root_type='Asset' AND v.against_voucher_no=v.voucher_no AND v.amount<0)
+         OR a.root_type='Liability')'''
+    statements = [f'''
+        SELECT 2 AS kind,0 AS row_order,JSON_OBJECT('kind','advance','company',v.company,'party',v.party,
+            'account',v.account,'currency',v.account_currency,'root_type',a.root_type,
+            'account_valid',CASE WHEN {account} THEN 1 ELSE 0 END,
+            'base',SUM(CASE WHEN {advance} THEN v.amount ELSE 0 END),
+            'quantity',SUM(CASE WHEN {advance} THEN v.amount_in_account_currency ELSE 0 END)) AS payload
+        FROM visible_entries v LEFT JOIN `tabAccount` a ON a.name=v.account
+        GROUP BY v.company,v.party,v.account,v.account_currency,a.root_type,a.name,a.company,a.account_currency
+    ''']
+    if gl_query is not None:
+        sql = gl_query.get_sql(param_wrapper=collector)
+        # Restrict the comparison to visible party/accounts. A selected tree
+        # dimension follows the expanded native PLE scope, not an unexpanded
+        # scalar from the UI; unselected dimensions retain their complete GL.
+        scoped_dimensions = tuple(field for field in payment_dimensions if filters.get(field))
+        match = ''.join(f' AND COALESCE(g.`{field}`,\'\')=COALESCE(scope.`{field}`,\'\')' for field in scoped_dimensions)
+        scope_fields = ','.join(('company', 'party', 'account', *scoped_dimensions))
+        statements.append(f'''
+            SELECT 3 AS kind,0 AS row_order,JSON_OBJECT('kind','gl','company',g.company,'party',g.party,
+                'currency',g.account_currency,'base',SUM(g.debit-g.credit),
+                'quantity',SUM(g.debit_in_account_currency-g.credit_in_account_currency)) AS payload
+            FROM ({sql}) g INNER JOIN (SELECT DISTINCT {scope_fields} FROM visible_entries) scope
+                ON scope.company=g.company AND scope.party=g.party AND scope.account=g.account{match}
+            GROUP BY g.company,g.party,g.account_currency
+        ''')
+    return ''.join(' UNION ALL '+statement for statement in statements)
+
+
+def _read_snapshot(runtime, query, *, ple, company_currency, group_by_party=False, show_remarks=False, summary=None):
     """Consume the native query once, retaining its native party/date ordering."""
     dimensions = _dimensions(runtime)
     payment_meta = runtime.get_meta('Payment Ledger Entry')
@@ -94,6 +139,8 @@ def read_receivable_snapshot(runtime, query, *, ple, company_currency, group_by_
         ",'target',"+_json('t', HEADER_FIELDS)+",'detail',"+_json('d', DETAIL_FIELDS)+
         ",'source_account',"+_json('sa', ACCOUNT_FIELDS)+",'target_account',"+_json('ta', ACCOUNT_FIELDS)+
         ",'company_currency',c.default_currency,'gl',"+gl+",'ple',"+payment+')')
+    extras = '' if summary is None else _summary_selects(summary, collector=collector,
+        payment_dimensions=payment_dimensions)
     statement = f'''
         WITH visible_entries AS ({native_sql}), relevant_vouchers AS (
             SELECT DISTINCT v.voucher_no FROM visible_entries v
@@ -115,16 +162,19 @@ def read_receivable_snapshot(runtime, query, *, ple, company_currency, group_by_
           LEFT JOIN `tabAccount` sa ON sa.name=s.debit_to
           LEFT JOIN `tabAccount` ta ON ta.name=t.debit_to
          WHERE d.parent IN (SELECT voucher_no FROM relevant_vouchers) AND d.allocated_total_amount!=0
+        {extras}
         ORDER BY kind,row_order
     '''
     rows = runtime.db.sql(statement, collector.get_parameters(), as_dict=True)
-    entries, packets = [], []
+    entries, packets, metrics = [], [], []
     for row in rows:
         value = _loads(row['payload'])
         if row['kind'] == 0:
             entries.append(value)
         elif row['kind'] == 1:
             packets.append(value)
+        elif summary is not None and row['kind'] in (2, 3):
+            metrics.append(value)
         else:
             raise AdvanceLedgerBudgetError('receivable_snapshot_kind')
     observed = observe_receivable_snapshot(entries, packets, company_currency=company_currency,
@@ -139,4 +189,17 @@ def read_receivable_snapshot(runtime, query, *, ple, company_currency, group_by_
         for field in ('posting_date', 'due_date'):
             if row.get(field) is not None: row[field] = date.fromisoformat(row[field])
         native_entries.append(row)
-    return tuple(native_entries), observed.roles
+    return tuple(native_entries), observed.roles, tuple(metrics)
+
+
+def read_receivable_snapshot(runtime, query, **options):
+    """Detailed report contract: native rows and their proved visible roles."""
+    entries, roles, _ = _read_snapshot(runtime, query, **options)
+    return entries, roles
+
+
+def read_receivable_summary_snapshot(runtime, query, *, filters, invoice_doctypes, gl_query=None, **options):
+    """Read detail roles and summary units once; the caller owns native filters."""
+    # Validate before compiling any SQL or invoking a database service.
+    recorded_posting_date(filters.get('report_date'))
+    return _read_snapshot(runtime, query, summary=(filters, invoice_doctypes, gl_query), **options)

@@ -1,6 +1,32 @@
-# Implementation status — 2026-12-23
+# Implementation status — 2026-12-27
 
-## Current integration — read-only detailed receivable roles
+## Current integration — one receivable summary per recorded currency
+
+Standard AR Summary now reuses the qualified detail read once, aggregates with
+installed native methods separately per currency, and acquires advance/optional
+GL comparison units in the same ledger statement. It preserves real original
+debt, separate-account credit nets, company/account quantities and native return
+cents. The old summary implementation is an import alias; RPC post-filtering and
+second execution are removed. Native custom/prepared/user handling and the
+two-part direct class contract remain; mixed-currency framework totals are
+explicitly skipped. Scope and intended presentation changes:
+[ADVANCE_RECEIVABLE_SUMMARY.md](ADVANCE_RECEIVABLE_SUMMARY.md).
+
+Final checks:539 private cases pass in one combined run, including196 new summary
+cases,168 detail snapshot and175 original/native controls. Local282 pass, including
+16 pure summary and52 framework/controller/localization checks. Manifest303/155/
+fixed81; fixed profile not rerun. Original financial/review/FX/principal witnesses
+and acquired native helper source pins match. Live HEAD/address hash match; the
+readonly witness also records a live sign_invoice address-line2 customization
+outside this DEV package, retained for later adoption comparison.
+
+Native company advance/GL helper controls, actual receipt/PLE cases, nonempty
+native future queries, partial cost/permission scope and reporting-context fences
+qualify this dependency. The complete financial/native lifecycle, selectors,
+payment-term/future/revaluation/legacy scope and all other Workstream3 obligations
+remain active. No next-stage transition or installed/authority acceptance.
+
+## Previous integration — read-only detailed receivable roles
 
 The public detailed Accounts Receivable executor now joins a pure role observer
 to one native-scoped SQL snapshot before native classification/ageing/layout.
@@ -20,7 +46,8 @@ new framework/localization contracts. Manifest302/154/fixed81; fixed profile not
 rerun. Framework source pins, five immutable financial/review/FX/principal hashes
 and the live source witness match their preceding values.
 
-The summary still uses its older implementation; its currency grouping and the
+At this earlier package boundary the summary still used its older implementation.
+The follow-up above implements its reader/grouping; the
 other positive/negative/reconciliation/legacy/payment-term/future/lifecycle
 obligations remain active. Historical prepared results and native16's unsupported
 AR snapshot mode are not upgraded or claimed as new acceptance. Workstream3

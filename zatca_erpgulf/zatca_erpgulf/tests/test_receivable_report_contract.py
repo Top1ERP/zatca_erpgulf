@@ -32,7 +32,7 @@ def controller():
     return namespace[node.name](), native
 
 
-@pytest.mark.parametrize('name,module', [('Accounts Receivable Summary', 'Accounts'), ('General Ledger', 'Accounts'),
+@pytest.mark.parametrize('name,module', [('Accounts Payable Summary', 'Accounts'), ('General Ledger', 'Accounts'),
     ('Accounts Receivable', 'CUSTOM'), ('CUSTOM REPORT', 'CUSTOM')])
 def test_other_report_executors_delegate_to_the_native_controller(name, module):
     report, native = controller()
@@ -43,11 +43,12 @@ def test_other_report_executors_delegate_to_the_native_controller(name, module):
     assert result is native.return_value
 
 
-def test_standard_ar_executor_runs_once_inside_the_report_controller(monkeypatch):
+@pytest.mark.parametrize('name,method', [('Accounts Receivable', 'execute'), ('Accounts Receivable Summary', 'execute_summary')])
+def test_standard_ar_executor_runs_once_inside_the_report_controller(monkeypatch, name, method):
     report, native = controller()
-    report.name, report.module = 'Accounts Receivable', 'Accounts'
+    report.name, report.module = name, 'Accounts'
     execute = Mock(return_value=object())
-    monkeypatch.setitem(sys.modules, 'zatca_erpgulf.overrides.receivable_report', SimpleNamespace(execute=execute))
+    monkeypatch.setitem(sys.modules, 'zatca_erpgulf.overrides.receivable_report', SimpleNamespace(**{method: execute}))
     filters = {'company': 'SYNTHETIC', 'in_party_currency': 1}
     assert report.execute_module(filters) is execute.return_value
     execute.assert_called_once_with(filters)
@@ -55,7 +56,8 @@ def test_standard_ar_executor_runs_once_inside_the_report_controller(monkeypatch
 
 
 @pytest.mark.parametrize('result', [None, {'prepared_report': True}, {'result': [], 'chart': {'preserved': True}}, object()])
-def test_detail_rpc_keeps_complete_native_or_prepared_result_and_all_user_options(monkeypatch, result):
+@pytest.mark.parametrize('name', ['Accounts Receivable', 'Accounts Receivable Summary', 'CUSTOM REPORT'])
+def test_detail_rpc_keeps_complete_native_or_prepared_result_and_all_user_options(monkeypatch, result, name):
     native = Mock(return_value=result)
     monkeypatch.setitem(sys.modules, 'frappe.desk.query_report', SimpleNamespace(run=native))
     tree = ast.parse((ROOT/'overrides/advance_receivables.py').read_bytes())
@@ -65,8 +67,8 @@ def test_detail_rpc_keeps_complete_native_or_prepared_result_and_all_user_option
     exec(compile(ast.fix_missing_locations(ast.Module(body=[node], type_ignores=[])), 'advance_receivables.py', 'exec'), namespace)
     options = dict(filters='{"company":"SYNTHETIC"}', user='SYNTHETIC-USER', ignore_prepared_report=True,
         custom_columns=['custom'], is_tree=True, parent_field='parent', are_default_filters=False)
-    assert namespace['run_query_report']('Accounts Receivable', **options) is result
-    native.assert_called_once_with('Accounts Receivable', **options)
+    assert namespace['run_query_report'](name, **options) is result
+    native.assert_called_once_with(name, **options)
 
 
 def test_report_override_is_registered_and_the_review_has_one_arabic_catalog_entry():
@@ -77,6 +79,13 @@ def test_report_override_is_registered_and_the_review_has_one_arabic_catalog_ent
     with (ROOT/'translations/ar.csv').open(newline='') as stream:
         entries = [row for row in csv.reader(stream) if row and row[0] == service.REVIEW]
     assert len(entries) == 1 and len(entries[0]) == 2 and 'الدفعات المقدمة' in entries[0][1]
+
+
+def test_legacy_summary_import_is_an_alias_without_a_second_implementation():
+    tree = ast.parse((ROOT/'overrides/advance_receivables.py').read_bytes())
+    assert not any(isinstance(node, ast.ClassDef) and node.name == 'ZatcaAccountsReceivableSummary' for node in tree.body)
+    assert any(isinstance(node, ast.ImportFrom) and node.module == 'zatca_erpgulf.overrides.receivable_report'
+        and any(item.name == 'ZatcaAccountsReceivableSummary' for item in node.names) for node in tree.body)
 
 
 def native_framework(major, monkeypatch, **changes):
@@ -139,7 +148,8 @@ def native_framework(major, monkeypatch, **changes):
         disabled=0, snapshot_report=0, disable_prepared_report_automation=0, is_permitted=lambda: True)
     report.update(changes)
     documents[report.name] = report
-    monkeypatch.setitem(sys.modules, 'zatca_erpgulf.overrides.receivable_report', SimpleNamespace(execute=execute))
+    monkeypatch.setitem(sys.modules, 'zatca_erpgulf.overrides.receivable_report', SimpleNamespace(
+        execute=execute, execute_summary=execute))
     monkeypatch.setitem(sys.modules, 'frappe.desk.query_report', SimpleNamespace(run=namespace['run']))
     wrapper = next(node for node in ast.parse((ROOT/'overrides/advance_receivables.py').read_bytes()).body
         if isinstance(node, ast.FunctionDef) and node.name == 'run_query_report')
@@ -153,8 +163,9 @@ def native_framework(major, monkeypatch, **changes):
 
 @pytest.mark.parametrize('major', [15, 16])
 @pytest.mark.parametrize('denial', ['report-role', 'doctype-report', 'disabled'])
-def test_native_framework_denies_access_before_the_qualified_executor(monkeypatch, major, denial):
-    c = native_framework(major, monkeypatch)
+@pytest.mark.parametrize('name', ['Accounts Receivable', 'Accounts Receivable Summary'])
+def test_native_framework_denies_access_before_the_qualified_executor(monkeypatch, major, denial, name):
+    c = native_framework(major, monkeypatch, name=name)
     if denial == 'report-role': c.report.is_permitted = lambda: False
     elif denial == 'doctype-report': c.runtime.has_permission.return_value = False
     else: c.report.disabled = 1
@@ -167,8 +178,9 @@ def test_native_framework_denies_access_before_the_qualified_executor(monkeypatc
 
 @pytest.mark.parametrize('major', [15, 16])
 @pytest.mark.parametrize('prepared', [False, True])
-def test_native_prepared_or_live_routing_does_not_execute_the_report_twice(monkeypatch, major, prepared):
-    c = native_framework(major, monkeypatch, prepared_report=int(prepared))
+@pytest.mark.parametrize('name', ['Accounts Receivable', 'Accounts Receivable Summary'])
+def test_native_prepared_or_live_routing_does_not_execute_the_report_twice(monkeypatch, major, prepared, name):
+    c = native_framework(major, monkeypatch, prepared_report=int(prepared), name=name)
     filters = {'company': 'SYNTHETIC'}
     result = c.run(c.report.name, filters=filters, user='EXPLICIT-USER')
     expected_user = 'EXPLICIT-USER' if major == 15 else 'SESSION-USER'
@@ -190,8 +202,9 @@ def test_native_prepared_or_live_routing_does_not_execute_the_report_twice(monke
 
 
 @pytest.mark.parametrize('major', [15, 16])
-def test_custom_report_retains_saved_columns_filters_and_native_user_filtering(monkeypatch, major):
-    c = native_framework(major, monkeypatch)
+@pytest.mark.parametrize('name', ['Accounts Receivable', 'Accounts Receivable Summary'])
+def test_custom_report_retains_saved_columns_filters_and_native_user_filtering(monkeypatch, major, name):
+    c = native_framework(major, monkeypatch, name=name)
     columns = [dict(fieldname='custom_link', link_field='voucher_no', insert_after_index=0)]
     c.documents['SAVED REPORT'] = frappe._dict(name='SAVED REPORT', report_type='Custom Report',
         reference_report=c.report.name, prepared_report=0,
@@ -235,6 +248,16 @@ def test_frappe16_snapshot_routing_retains_the_native_unsupported_executor_resul
     assert result['result'] == [] and result['columns'] == []
     c.execute.assert_not_called()
     c.runtime.get_attr.assert_called_once_with('native.report.execute_snapshot_report')
+
+
+@pytest.mark.parametrize('major', [15, 16])
+def test_native_framework_skips_the_invalid_mixed_currency_summary_total(monkeypatch, major):
+    c = native_framework(major, monkeypatch, name='Accounts Receivable Summary')
+    rows = [dict(party='CUSTOMER', currency='USD', outstanding=115.0),
+        dict(party='CUSTOMER', currency='SAR', outstanding=359.19)]
+    c.execute.return_value = ([dict(fieldname='outstanding', fieldtype='Currency')], rows, None, None, None, 1)
+    result = c.run(c.report.name, filters={'company': 'SYNTHETIC'})
+    assert result['result'] == rows and not result['add_total_row']
 
 
 @pytest.mark.parametrize('language', ['en', 'ar'])

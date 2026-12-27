@@ -1,0 +1,49 @@
+{
+  "license": "ERPNext GPL v3, Frappe Technologies and contributors. Complete reviewed native functions; no monetary-body rewriting.",
+  "15": {
+    "commit": "572d8530b6258231e31f294474cc1818f693d10b",
+    "files": {
+      "accounts/party.py": {
+        "sha256": "0403c2b95d87bae3e6d4bf7e3e93f9e71dfcdd297c8ab0c0ab24879acd2b4553",
+        "excerpts": {
+          "get_partywise_advanced_payment_amount": "def get_partywise_advanced_payment_amount(\n\tparty_type, posting_date=None, future_payment=0, company=None, party=None\n):\n\taccount_type = frappe.get_cached_value(\"Party Type\", party_type, \"account_type\")\n\n\tple = frappe.qb.DocType(\"Payment Ledger Entry\")\n\tacc = frappe.qb.DocType(\"Account\")\n\n\tquery = (\n\t\tfrappe.qb.from_(ple)\n\t\t.inner_join(acc)\n\t\t.on(ple.account == acc.name)\n\t\t.select(ple.party)\n\t\t.where((ple.party_type.isin(party_type)) & (acc.account_type == account_type) & (ple.delinked == 0))\n\t\t.groupby(ple.party)\n\t)\n\n\tif posting_date:\n\t\tif future_payment:\n\t\t\tquery = query.where((ple.posting_date <= posting_date) | (Date(ple.creation) <= posting_date))\n\t\telse:\n\t\t\tquery = query.where(ple.posting_date <= posting_date)\n\n\tif company:\n\t\tquery = query.where(ple.company == company)\n\n\tif party:\n\t\tquery = query.where(ple.party == party)\n\n\tif invoice_doctypes := frappe.get_hooks(\"invoice_doctypes\"):\n\t\tquery = query.where(ple.voucher_type.notin(invoice_doctypes))\n\n\t# Get advance amount from Receivable / Payable Account\n\tparty_ledger = query.select(Abs(Sum(ple.amount).as_(\"amount\")))\n\tparty_ledger = party_ledger.where(ple.amount < 0)\n\tparty_ledger = party_ledger.where(ple.against_voucher_no == ple.voucher_no)\n\tparty_ledger = party_ledger.where(\n\t\tacc.root_type == (\"Liability\" if account_type == \"Payable\" else \"Asset\")\n\t)\n\n\tdata = party_ledger.run()\n\tdata = frappe._dict(data or {})\n\n\t# Get advance amount from Advance Account\n\tadvance_ledger = query.select(Sum(ple.amount).as_(\"amount\"), ple.account)\n\tadvance_ledger = advance_ledger.where(\n\t\tacc.root_type == (\"Asset\" if account_type == \"Payable\" else \"Liability\")\n\t)\n\tadvance_ledger = advance_ledger.groupby(ple.account)\n\tadvance_ledger = advance_ledger.having(Sum(ple.amount) < 0)\n\n\tadvance_data = advance_ledger.run()\n\n\tfor row in advance_data:\n\t\tdata.setdefault(row[0], 0)\n\t\tdata[row[0]] += abs(row[1])\n\n\treturn data"
+        },
+        "excerpt_sha256": {
+          "get_partywise_advanced_payment_amount": "89c108c4cd943a84607d83bb9b778ddbe3e2100b844ccda58578f8a8e82783d1"
+        }
+      },
+      "accounts/report/accounts_receivable_summary/accounts_receivable_summary.py": {
+        "sha256": "c1feedac3abe99a20252fdd97c8d25c741f4193094c3b30cea3abb3657d92a8e",
+        "excerpts": {
+          "get_gl_balance": "def get_gl_balance(report_date, company, account_type):\n\tif account_type == \"Payable\":\n\t\tbalance_calc_fields = [\"party\", \"SUM(credit - debit) AS balance\"]\n\telse:\n\t\tbalance_calc_fields = [\"party\", \"SUM(debit - credit) AS balance\"]\n\treturn frappe._dict(\n\t\tfrappe.db.get_all(\n\t\t\t\"GL Entry\",\n\t\t\tfields=balance_calc_fields,\n\t\t\tfilters={\"posting_date\": (\"<=\", report_date), \"is_cancelled\": 0, \"company\": company},\n\t\t\tgroup_by=\"party\",\n\t\t\tas_list=1,\n\t\t)\n\t)"
+        },
+        "excerpt_sha256": {
+          "get_gl_balance": "4815fd9c98cdfc46d4a3a9f8f69a42380f7769f40e1c0ef04f960a0a001bdb16"
+        }
+      }
+    }
+  },
+  "16": {
+    "commit": "ade850bbd6a7412e9994a9637d2c5c713771632a",
+    "files": {
+      "accounts/party.py": {
+        "sha256": "fce61ad8b869eddd48dc3a03b3067215aec43ae329553fe8940dab0807deb246",
+        "excerpts": {
+          "get_partywise_advanced_payment_amount": "def get_partywise_advanced_payment_amount(\n\tparty_type, posting_date=None, future_payment=0, company=None, party=None\n):\n\taccount_type = frappe.get_cached_value(\"Party Type\", party_type, \"account_type\")\n\n\tple = frappe.qb.DocType(\"Payment Ledger Entry\")\n\tacc = frappe.qb.DocType(\"Account\")\n\n\tquery = (\n\t\tfrappe.qb.from_(ple)\n\t\t.inner_join(acc)\n\t\t.on(ple.account == acc.name)\n\t\t.select(ple.party)\n\t\t.where((ple.party_type.isin(party_type)) & (acc.account_type == account_type) & (ple.delinked == 0))\n\t\t.groupby(ple.party)\n\t)\n\n\tif posting_date:\n\t\tif future_payment:\n\t\t\tquery = query.where((ple.posting_date <= posting_date) | (Date(ple.creation) <= posting_date))\n\t\telse:\n\t\t\tquery = query.where(ple.posting_date <= posting_date)\n\n\tif company:\n\t\tquery = query.where(ple.company == company)\n\n\tif party:\n\t\tquery = query.where(ple.party == party)\n\n\tif invoice_doctypes := frappe.get_hooks(\"invoice_doctypes\"):\n\t\tquery = query.where(ple.voucher_type.notin(invoice_doctypes))\n\n\t# Get advance amount from Receivable / Payable Account\n\tparty_ledger = query.select(Abs(Sum(ple.amount).as_(\"amount\")))\n\tparty_ledger = party_ledger.where(ple.amount < 0)\n\tparty_ledger = party_ledger.where(ple.against_voucher_no == ple.voucher_no)\n\tparty_ledger = party_ledger.where(\n\t\tacc.root_type == (\"Liability\" if account_type == \"Payable\" else \"Asset\")\n\t)\n\n\tdata = party_ledger.run()\n\tdata = frappe._dict(data or {})\n\n\t# Get advance amount from Advance Account\n\tadvance_ledger = query.select(Sum(ple.amount).as_(\"amount\"), ple.account)\n\tadvance_ledger = advance_ledger.where(\n\t\tacc.root_type == (\"Asset\" if account_type == \"Payable\" else \"Liability\")\n\t)\n\tadvance_ledger = advance_ledger.groupby(ple.account)\n\tadvance_ledger = advance_ledger.having(Sum(ple.amount) < 0)\n\n\tadvance_data = advance_ledger.run()\n\n\tfor row in advance_data:\n\t\tdata.setdefault(row[0], 0)\n\t\tdata[row[0]] += abs(row[1])\n\n\treturn data"
+        },
+        "excerpt_sha256": {
+          "get_partywise_advanced_payment_amount": "89c108c4cd943a84607d83bb9b778ddbe3e2100b844ccda58578f8a8e82783d1"
+        }
+      },
+      "accounts/report/accounts_receivable_summary/accounts_receivable_summary.py": {
+        "sha256": "19b3fa87f140beb4cc36f63e97d8f1a7c2041db9a822b0ffda9dc6d408caa6dd",
+        "excerpts": {
+          "get_gl_balance": "def get_gl_balance(report_date, company, account_type):\n\tif account_type == \"Payable\":\n\t\tbalance_calc_fields = [\"party\", {\"SUM\": [{\"SUB\": [\"credit\", \"debit\"]}], \"as\": \"balance\"}]\n\telse:\n\t\tbalance_calc_fields = [\"party\", {\"SUM\": [{\"SUB\": [\"debit\", \"credit\"]}], \"as\": \"balance\"}]\n\treturn frappe._dict(\n\t\tfrappe.db.get_all(\n\t\t\t\"GL Entry\",\n\t\t\tfields=balance_calc_fields,\n\t\t\tfilters={\"posting_date\": (\"<=\", report_date), \"is_cancelled\": 0, \"company\": company},\n\t\t\tgroup_by=\"party\",\n\t\t\tas_list=1,\n\t\t)\n\t)"
+        },
+        "excerpt_sha256": {
+          "get_gl_balance": "e68208c07a2f0310ab584e383f65209fda33a6268a9e76fd01f91c9a8f0ba238"
+        }
+      }
+    }
+  }
+}

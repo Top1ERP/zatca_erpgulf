@@ -1,5 +1,9 @@
 # Recorded advance roles in the detailed receivable report
 
+Follow-up: [ADVANCE_RECEIVABLE_SUMMARY.md](ADVANCE_RECEIVABLE_SUMMARY.md) implements
+the summary dependency and removes its older post-filter/double execution. The
+scope and remaining-work statements below describe this earlier detail package.
+
 Workstream 3 remains active. This package implements the public read-only role
 owner and integrates it into **Accounts Receivable (detail)** in the isolated
 development branch. It does not close the summary, payment/reconciliation

@@ -12,4 +12,7 @@ class ZatcaReport(Report):
         if self.name == 'Accounts Receivable' and self.module == 'Accounts':
             from zatca_erpgulf.overrides.receivable_report import execute
             return execute(filters)
+        if self.name == 'Accounts Receivable Summary' and self.module == 'Accounts':
+            from zatca_erpgulf.overrides.receivable_report import execute_summary
+            return execute_summary(filters)
         return super().execute_module(filters)
