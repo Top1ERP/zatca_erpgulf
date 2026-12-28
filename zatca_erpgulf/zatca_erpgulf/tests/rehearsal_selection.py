@@ -1,6 +1,7 @@
 """Explicit reviewed test selection; no runtime/site discovery or broad pytest."""
 
 LOCAL_SUITES = (
+    "receivable_writeoff_currency",
     "receivable_dunning",
     "receivable_writeoff",
     "receivable_selector",

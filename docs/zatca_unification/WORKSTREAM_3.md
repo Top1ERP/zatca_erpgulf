@@ -23,12 +23,15 @@ are nonnegative, so inconsistent credit cannot silently disappear. Evidence and
 remaining discovery/access/consumer scope:
 [ADVANCE_RECEIVABLE_SELECTION.md](ADVANCE_RECEIVABLE_SELECTION.md).
 Bulk write-off and Dunning now use the same recorded reference-balance reader,
-with actual debt/header/schedule checks instead of marker-based bans. Native
-company-account draft rows and Dunning math/mapping remain native; foreign-account
-write-off and different invoice/account Dunning units require review until their
-full accounting/conversion is qualified. Evidence and deliberate eligibility
-changes: [ADVANCE_RECEIVABLE_ACTIONS.md](ADVANCE_RECEIVABLE_ACTIONS.md).
-Foreign-unit actions, negative cache recovery/native lifecycle, terms/future/
+with actual debt/header/schedule checks instead of marker-based bans. Dunning
+math/mapping remains native. The full-debt write-off follow-up preserves recorded
+base/account carrying vectors through native field conversion/GL/currency and
+PLE update, using company transaction units; ordinary journals retain native
+behavior despite the AR default field. Exact scope and deliberate journal-field
+changes: [ADVANCE_WRITEOFF_CARRYING.md](ADVANCE_WRITEOFF_CARRYING.md).
+The earlier guards/history: [ADVANCE_RECEIVABLE_ACTIONS.md](ADVANCE_RECEIVABLE_ACTIONS.md).
+Dunning conversion, partial/manual write-off and funding attribution, base-only
+residuals, negative cache recovery/native lifecycle, terms/future/
 revaluation/legacy coverage and other financial requirements remain open. No externally gated acceptance or
 Workstream4 transition is inferred.
 

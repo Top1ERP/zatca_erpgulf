@@ -95,6 +95,15 @@ class ZatcaPaymentReconciliation(PaymentReconciliation):
 
 
 class ZatcaJournalEntry(JournalEntry):
+    @frappe.whitelist()
+    def get_outstanding_invoices(self):
+        return receivable_writeoff.populate_accounts(self, super().get_outstanding_invoices)
+
+    def set_exchange_rate(self):
+        result = super().set_exchange_rate()
+        receivable_writeoff.bind_exchange_rates(self)
+        return result
+
     def set_amounts_in_company_currency(self):
         result = super().set_amounts_in_company_currency()
         try:
@@ -107,7 +116,8 @@ class ZatcaJournalEntry(JournalEntry):
     def build_gl_map(self):
         rows = super().build_gl_map()
         try:
-            return journal_exchange_currency.bind_exchange_gl(self, rows, self.company_currency)
+            rows = journal_exchange_currency.bind_exchange_gl(self, rows, self.company_currency)
+            return receivable_writeoff.bind_gl(self, rows)
         except AdvanceLedgerBudgetError as error:
             fail_declared_vat(frappe, _, 'exchange_journal_currency', journal_exchange_currency.REVIEW, error.code)
 

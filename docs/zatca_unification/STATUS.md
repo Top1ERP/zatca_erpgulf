@@ -1,6 +1,40 @@
 # Implementation status — 2026-12-28
 
-## Current integration — recorded receivable write-off and Dunning
+## Current integration — full write-off at recorded carrying base/account values
+
+Qualified Customer Write Off Entry drafts now retain actual base/account debt
+instead of adding unlike account quantities or reapplying an invoice rate to a
+rounded residual. Closing rates must reproduce both recorded amounts under the
+native field precision. Native rate/conversion/GL/currency/PLE bodies remain
+controls; a checked company-currency transaction handoff avoids mixed-rate
+transaction totals. Current debt is rebound before rates and GL can use a draft.
+Late receipts and altered draft/GL identities or amounts require one review.
+
+The route is specifically Write Off Entry + Accounts Receivable + complete
+optional schema. Both native parent/child metadata files are pinned: ordinary
+Journal Entries also default to AR, so that default alone never selects this
+route. Exact monetary-field changes, physical closure evidence and limits:
+[ADVANCE_WRITEOFF_CARRYING.md](ADVANCE_WRITEOFF_CARRYING.md).
+
+The pinned parent field defines the per-invoice write-off ceiling in Company
+currency. Foreign candidates now compare their actual base with that ceiling;
+115 USD carried at359.19 SAR is excluded by a150 SAR ceiling. Company-account
+behavior is preserved; the foreign eligibility change is explicit for review.
+
+Checks:437 broad private cases pass after actual-route correction, followed by90
+complete write-off cases after ceiling/final routing changes. Those runs qualify
+451 distinct private cases with overlap; they are not one combined451 run.
+Local262 pass. Registration307/158/fixed81; fixed profile not rerun. Sixteen owned
+physical controls close GL/PLE/current headers in both units without tax changes.
+Immutable/native metadata/source and live HEAD/address/signature/dirty witnesses
+match. No live/installed/authority action occurred.
+
+Partial/manual write-off editing, external write-off funding attribution for
+future advance deductions, base-only residuals, Dunning historical conversion,
+full native lifecycle and other Workstream3 requirements remain open. No
+Workstream4 transition or installed/authority acceptance is implied.
+
+## Previous integration — recorded receivable write-off and Dunning
 
 The remaining blanket advance bans in these consumers are replaced by actual
 debt checks. Company-account write-off retains the native ceiling/row fields and

@@ -12,6 +12,51 @@
       "validate_total_debit_and_credit": "ca2fff49e6635fc9bb5148e2ec84eafc076d83199ef328beef7db9c3aec6f5db",
       "get_outstanding_invoices": "f43abe7b551c7f6f72fa17b08969b06b640541f0d581a55a800ef07c608cf8a4",
       "get_values": "fb8fa9698f68fc0457f66e660a026e28f8719f3659ea65542d1c1d4a791200ca"
+    },
+    "account_metadata": {
+      "file": "accounts/doctype/journal_entry_account/journal_entry_account.json",
+      "sha256": "a2d5b571aedb535699dfdb6b939f3f4338c5a644c3c20acaf7e6161276758c34",
+      "fields": {
+        "exchange_rate": {
+          "fieldtype": "Float",
+          "precision": "9",
+          "options": null
+        },
+        "credit_in_account_currency": {
+          "fieldtype": "Currency",
+          "precision": null,
+          "options": "account_currency"
+        },
+        "credit": {
+          "fieldtype": "Currency",
+          "precision": null,
+          "options": "Company:company:default_currency"
+        }
+      }
+    },
+    "journal_metadata": {
+      "file": "accounts/doctype/journal_entry/journal_entry.json",
+      "sha256": "664aace9af96eda91c365adfbff7f6b1cc3d5741ea470899a482f617cf79a4c9",
+      "fields": {
+        "voucher_type": {
+          "fieldtype": "Select",
+          "default": "Journal Entry",
+          "depends_on": null,
+          "options": "Journal Entry\nInter Company Journal Entry\nBank Entry\nCash Entry\nCredit Card Entry\nDebit Note\nCredit Note\nContra Entry\nExcise Entry\nWrite Off Entry\nOpening Entry\nDepreciation Entry\nExchange Rate Revaluation\nExchange Gain Or Loss\nDeferred Revenue\nDeferred Expense"
+        },
+        "write_off_based_on": {
+          "fieldtype": "Select",
+          "default": "Accounts Receivable",
+          "depends_on": "eval:doc.voucher_type == 'Write Off Entry'",
+          "options": "Accounts Receivable\nAccounts Payable"
+        },
+        "write_off_amount": {
+          "fieldtype": "Currency",
+          "default": null,
+          "depends_on": "eval:doc.voucher_type == 'Write Off Entry'",
+          "options": "Company:company:default_currency"
+        }
+      }
     }
   },
   "16": {
@@ -27,6 +72,51 @@
       "validate_total_debit_and_credit": "ca2fff49e6635fc9bb5148e2ec84eafc076d83199ef328beef7db9c3aec6f5db",
       "get_outstanding_invoices": "f43abe7b551c7f6f72fa17b08969b06b640541f0d581a55a800ef07c608cf8a4",
       "get_values": "d8d0d1b4d1d2e158908e5f595a0da07ae22c3a095a35b53bda3c1144dba6ef55"
+    },
+    "account_metadata": {
+      "file": "accounts/doctype/journal_entry_account/journal_entry_account.json",
+      "sha256": "d3abcfaea902140cd746af056e36c7cdea9bdd171775ff4c6c5941ca6cb4ae66",
+      "fields": {
+        "exchange_rate": {
+          "fieldtype": "Float",
+          "precision": "9",
+          "options": null
+        },
+        "credit_in_account_currency": {
+          "fieldtype": "Currency",
+          "precision": null,
+          "options": "account_currency"
+        },
+        "credit": {
+          "fieldtype": "Currency",
+          "precision": null,
+          "options": "Company:company:default_currency"
+        }
+      }
+    },
+    "journal_metadata": {
+      "file": "accounts/doctype/journal_entry/journal_entry.json",
+      "sha256": "b39f1ecd2cc9efe0d07533c3a972042c58c455ba686c2c316168bb70f41c6f65",
+      "fields": {
+        "voucher_type": {
+          "fieldtype": "Select",
+          "default": "Journal Entry",
+          "depends_on": null,
+          "options": "Journal Entry\nInter Company Journal Entry\nBank Entry\nCash Entry\nCredit Card Entry\nDebit Note\nCredit Note\nContra Entry\nExcise Entry\nWrite Off Entry\nOpening Entry\nDepreciation Entry\nAsset Disposal\nPeriodic Accounting Entry\nExchange Rate Revaluation\nExchange Gain Or Loss\nDeferred Revenue\nDeferred Expense"
+        },
+        "write_off_based_on": {
+          "fieldtype": "Select",
+          "default": "Accounts Receivable",
+          "depends_on": "eval:doc.voucher_type == 'Write Off Entry'",
+          "options": "Accounts Receivable\nAccounts Payable"
+        },
+        "write_off_amount": {
+          "fieldtype": "Currency",
+          "default": null,
+          "depends_on": "eval:doc.voucher_type == 'Write Off Entry'",
+          "options": "Company:company:default_currency"
+        }
+      }
     }
   }
 }

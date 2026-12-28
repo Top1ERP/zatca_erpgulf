@@ -39,16 +39,19 @@ def journal_namespace(c, major):
 def qualified_journal(c, document, namespace):
     from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudgetError
     from zatca_erpgulf.zatca_erpgulf import journal_exchange_currency
+    from zatca_erpgulf.zatca_erpgulf import receivable_writeoff
     from zatca_erpgulf.zatca_erpgulf.template_vat_source import fail_declared_vat
     names = ('set_exchange_rate', 'set_amounts_in_company_currency', 'set_total_debit_credit', 'build_gl_map')
     parent = type('PinnedJournalEntry', (NativeRecord,), {name: namespace[name] for name in names} |
         {name: c.methods[name] for name in ('get_gl_dict', 'get_voucher_subtype')})
     path = Path(__file__).resolve().parents[2]/'overrides/advance_receivables.py'
     cls = next(node for node in ast.parse(path.read_bytes()).body if isinstance(node, ast.ClassDef) and node.name == 'ZatcaJournalEntry')
+    for method in cls.body:
+        if isinstance(method, ast.FunctionDef): method.decorator_list = []
     environment = dict(JournalEntry=parent, frappe=c.runtime, _=str,
         flt=c.flt,
         AdvanceLedgerBudgetError=AdvanceLedgerBudgetError, journal_exchange_currency=journal_exchange_currency,
-        fail_declared_vat=fail_declared_vat)
+        fail_declared_vat=fail_declared_vat, receivable_writeoff=receivable_writeoff)
     exec(compile(ast.fix_missing_locations(ast.Module(body=[cls], type_ignores=[])), str(path), 'exec'), environment)
     result = environment[cls.name].__new__(environment[cls.name])
     result.__dict__.update({name: value for name, value in vars(document).items()

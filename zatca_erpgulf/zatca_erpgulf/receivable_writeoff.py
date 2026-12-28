@@ -1,13 +1,14 @@
 """Read-only write-off selection from recorded invoice/reference balances.
 
 An advance marker is not a reason to hide an actual receivable. Selection does
-not post a Journal Entry or repair a cached invoice balance. The native journal
-builder still owns draft rows and validation; its foreign-unit balancing needs
-separate qualification before those rows can enter that builder.
+not post a Journal Entry or repair a cached invoice balance. The qualified draft
+uses recorded carrying vectors; native field conversion, reference validation
+and GL projection remain native before an independently checked currency handoff.
 """
 
 import frappe
 from frappe import _
+from frappe.utils import flt
 from frappe.query_builder import Criterion
 from frappe.query_builder.functions import Sum
 from erpnext.accounts.utils import build_qb_match_conditions
@@ -15,12 +16,13 @@ from erpnext.accounts.utils import build_qb_match_conditions
 from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudgetError
 from .advance_payment_collection import _amount
 from .receivable_report import REVIEW
-from .receivable_selector import read_invoice_reference_balances
+from .receivable_selector import read_invoice_reference_vectors
+from .receivable_writeoff_currency import plan
 from .template_vat_source import fail_declared_vat
 from .zatca_runtime import supports_advance_deduction_schema
 
 
-def _candidates(company, maximum):
+def _candidates(company, maximum, names=None):
     """Include current debt even when its saved header is incorrectly zero.
 
     Header visibility selects invoices; current balances include all their
@@ -32,7 +34,8 @@ def _candidates(company, maximum):
     ple = frappe.qb.DocType('Payment Ledger Entry')
     quantity = Sum(ple.amount_in_account_currency)
     balances = (frappe.qb.from_(ple).select(ple.company, ple.account, ple.party,
-        ple.against_voucher_no, ple.account_currency, quantity.as_('outstanding'))
+        ple.against_voucher_no, ple.account_currency, quantity.as_('outstanding'),
+        Sum(ple.amount).as_('base_outstanding'))
         .where((ple.company == company) & (ple.party_type == 'Customer') &
             (ple.account_type == 'Receivable') & (ple.delinked == 0) &
             (ple.against_voucher_type == 'Sales Invoice'))
@@ -41,9 +44,17 @@ def _candidates(company, maximum):
     saved = invoice.outstanding_amount > 0
     current = balances.outstanding > 0
     if maximum is not None:
-        saved &= invoice.outstanding_amount <= maximum
-        current &= balances.outstanding <= maximum
-    return (frappe.qb.from_(invoice).left_join(account).on(account.name == invoice.debit_to)
+        # Native metadata labels write_off_amount in Company currency. A
+        # foreign account quantity is not comparable to that ceiling. Saved
+        # company-unit eligibility still detects stale headers; foreign units
+        # use current base or require review when their balance is missing.
+        saved &= (((account.account_currency == owner.default_currency) &
+            (invoice.outstanding_amount <= maximum)) |
+            ((account.account_currency != owner.default_currency) &
+                ((balances.base_outstanding <= maximum) | balances.against_voucher_no.isnull())) |
+            account.account_currency.isnull() | owner.default_currency.isnull())
+        current &= balances.base_outstanding <= maximum
+    query = (frappe.qb.from_(invoice).left_join(account).on(account.name == invoice.debit_to)
         .left_join(owner).on(owner.name == invoice.company)
         .left_join(balances).on((invoice.name == balances.against_voucher_no) &
             (invoice.company == balances.company) & (invoice.debit_to == balances.account) &
@@ -52,42 +63,153 @@ def _candidates(company, maximum):
             invoice.outstanding_amount, account.company.as_('account_company'), account.account_type,
             account.account_currency, owner.default_currency.as_('company_currency'))
         .where((invoice.company == company) & (invoice.docstatus == 1) & (saved | current))
-        .where(Criterion.all(build_qb_match_conditions('Sales Invoice')))
-        .orderby(invoice.name).run(as_dict=True))
+        .where(Criterion.all(build_qb_match_conditions('Sales Invoice'))))
+    if names is not None:
+        query = query.where(invoice.name.isin(sorted(names)))
+    return query.orderby(invoice.name).run(as_dict=True)
 
 
-def _recorded_values(document):
+def _recorded_debts(document, names=None):
     frappe.has_permission('Sales Invoice', 'read', throw=True)
     declared = document.get('write_off_amount')
     maximum = _amount(0 if declared is None else declared)
     maximum = maximum if maximum > 0 else None
-    headers = _candidates(document.company, maximum)
+    headers = _candidates(document.company, maximum, names)
+    if names is not None and {row.name for row in headers} != set(names):
+        raise AdvanceLedgerBudgetError('receivable_writeoff_invoice_scope')
     if not headers:
         return []
     for party in sorted({row.party for row in headers}):
         frappe.has_permission('Customer', 'read', party, throw=True)
-    actual = read_invoice_reference_balances([row.name for row in headers], company=document.company)
+    actual = read_invoice_reference_vectors([row.name for row in headers], company=document.company)
     result = []
     for row in headers:
         key = (row.account, row.name, row.party, row.account_currency)
-        due = actual.get(key)
+        vector = actual.get(key)
+        base, due = vector if vector is not None else (None, None)
         if (row.account_company != document.company or row.account_type != 'Receivable'
                 or due is None or _amount(due) != _amount(row.outstanding_amount) or _amount(due) <= 0):
             raise AdvanceLedgerBudgetError('receivable_writeoff_balance')
-        if not row.company_currency or row.account_currency != row.company_currency:
-            # The installed bulk builder adds account quantities to one blank
-            # counterleg. Do not silently add USD to SAR or treat USD as SAR.
+        if not row.company_currency or not row.account_currency:
             raise AdvanceLedgerBudgetError('receivable_writeoff_currency')
-        if maximum is not None and _amount(due) > maximum:
+        if maximum is not None and _amount(base) > maximum:
             raise AdvanceLedgerBudgetError('receivable_writeoff_limit')
-        result.append(frappe._dict(name=row.name, account=row.account, party=row.party,
-            outstanding_amount=row.outstanding_amount))
+        result.append(dict(name=row.name, account=row.account, party=row.party,
+            account_currency=row.account_currency, company_currency=row.company_currency,
+            base=base, quantity=due))
     return result
+
+
+def _recorded_values(document):
+    return [frappe._dict(name=row['name'], account=row['account'], party=row['party'],
+        outstanding_amount=row['quantity']) for row in _recorded_debts(document)]
+
+
+def _enabled(document):
+    return (document.get('write_off_based_on') == 'Accounts Receivable' and
+        document.get('voucher_type') == 'Write Off Entry' and supports_advance_deduction_schema())
+
+
+def _plan(document, debts):
+    def rounded(field):
+        precision = document.precision(field, 'accounts')
+        if type(precision) is not int or not 0 <= precision <= 15:
+            raise AdvanceLedgerBudgetError('receivable_writeoff_field_precision')
+        return lambda value: flt(value, precision)
+    return plan(debts, round_rate=rounded('exchange_rate'),
+        round_quantity=rounded('credit_in_account_currency'), round_base=rounded('credit'))
+
+
+def _document_plan(document):
+    """Rebind full selected debt before native rates or a new GL map can use it."""
+    entries, counters = [], []
+    for row in document.get('accounts') or ():
+        if row.get('reference_type') == 'Sales Invoice' and row.get('party_type') == 'Customer':
+            entries.append(row)
+        else:
+            counters.append(row)
+    names = [row.get('reference_name') for row in entries]
+    if (not entries or len(counters) != 1 or any(type(name) is not str or not name for name in names)
+            or len(set(names)) != len(names)):
+        raise AdvanceLedgerBudgetError('receivable_writeoff_document_shape')
+    planned = _plan(document, _recorded_debts(document, names))
+    by_name = {row['reference_name']: row for row in planned[:-1]}
+    ordered = []
+    for row in entries:
+        expected = by_name[row.reference_name]
+        if (row.account != expected['account'] or row.party != expected['party'] or
+                row.account_currency != expected['account_currency'] or _amount(row.get('debit_in_account_currency')) != 0 or
+                _amount(row.get('credit_in_account_currency')) != _amount(expected['credit_in_account_currency'])):
+            raise AdvanceLedgerBudgetError('receivable_writeoff_document_amount')
+        ordered.append((row, expected))
+    counter, expected = counters[0], planned[-1]
+    if (counter.get('party') or counter.get('party_type') or counter.get('reference_type') or counter.get('reference_name') or
+            counter.get('account_currency') != expected['account_currency'] or
+            _amount(counter.get('debit_in_account_currency')) != _amount(expected['debit_in_account_currency']) or
+            _amount(counter.get('credit_in_account_currency')) != 0):
+        raise AdvanceLedgerBudgetError('receivable_writeoff_counterleg')
+    ordered.append((counter, expected))
+    return ordered
+
+
+def populate_accounts(document, native):
+    if not _enabled(document):
+        return native()
+    try:
+        rows = _plan(document, _recorded_debts(document))
+        document.set('accounts', [])
+        for values in rows or [dict(debit_in_account_currency=0)]:
+            document.append('accounts', values)
+        if rows and any(row.get('account_currency') != rows[-1]['account_currency'] for row in rows):
+            document.multi_currency = 1
+        document.set_total_debit_credit()
+        document.validate_total_debit_and_credit()
+    except AdvanceLedgerBudgetError as error:
+        fail_declared_vat(frappe, _, 'receivable_writeoff', REVIEW, error.code)
+
+
+def bind_exchange_rates(document):
+    if not _enabled(document):
+        return
+    try:
+        ordered = _document_plan(document)
+        for row, expected in ordered:
+            row.exchange_rate = expected['exchange_rate']
+    except AdvanceLedgerBudgetError as error:
+        fail_declared_vat(frappe, _, 'receivable_writeoff', REVIEW, error.code)
+
+
+def bind_gl(document, rows):
+    if not _enabled(document):
+        return rows
+    try:
+        ordered = _document_plan(document)
+        expected = {(row.account, row.get('party_type'), row.get('party'), row.get('reference_type'),
+            row.get('reference_name')): values for row, values in ordered}
+        if len(expected) != len(rows):
+            raise AdvanceLedgerBudgetError('receivable_writeoff_gl_shape')
+        seen = set()
+        for row in rows:
+            key = (row.account, row.get('party_type'), row.get('party'), row.get('against_voucher_type'), row.get('against_voucher'))
+            values = expected.get(key)
+            if values is None or key in seen or row.account_currency != values['account_currency'] or any(
+                    _amount(row.get(field)) != _amount(values[field]) for field in
+                    ('debit', 'credit', 'debit_in_account_currency', 'credit_in_account_currency')):
+                raise AdvanceLedgerBudgetError('receivable_writeoff_gl_amount')
+            seen.add(key)
+        currency = ordered[-1][1]['account_currency']
+        for row in rows:
+            row.update(transaction_currency=currency, transaction_exchange_rate=1,
+                debit_in_transaction_currency=row.debit, credit_in_transaction_currency=row.credit)
+        document.transaction_currency, document.transaction_exchange_rate = currency, 1
+        return rows
+    except AdvanceLedgerBudgetError as error:
+        fail_declared_vat(frappe, _, 'receivable_writeoff', REVIEW, error.code)
 
 
 def get_values(document, native):
     """Keep the native payable/old-schema call; qualify Customer candidates."""
-    if document.write_off_based_on != 'Accounts Receivable' or not supports_advance_deduction_schema():
+    if not _enabled(document):
         return native()
     try:
         return _recorded_values(document)

@@ -1,5 +1,12 @@
 # Recorded debt for write-off and Dunning
 
+Follow-up: [ADVANCE_WRITEOFF_CARRYING.md](ADVANCE_WRITEOFF_CARRYING.md) replaces
+the company-account-only draft/foreign hold described below with a qualified
+full-debt carrying plan, native monetary/GL checks and company transaction units.
+It also pins the actual `Write Off Entry` route and native default settings.
+The sections below record package0092b1a; Dunning conversion and the listed
+whole-lifecycle/resource/partial requirements remain open.
+
 Workstream3 remains active. This package replaces the remaining blanket advance
 exclusions in bulk receivable write-off and Dunning with qualified current debt.
 It does not close foreign-unit accounting, payment-term recovery, whole native

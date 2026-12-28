@@ -100,8 +100,8 @@ def project_voucher_outstandings(entries, roles, *, get_invoices=False, get_paym
         return result[:limit] if limit else result
 
 
-def read_invoice_reference_balances(names, *, company=None):
-    """Shared current Customer debt in separate account/party/currency units.
+def read_invoice_reference_vectors(names, *, company=None):
+    """Shared current Customer base/quantity in separate reference units.
 
     Callers own candidate visibility and authorization. This read preserves all
     movements against each supplied invoice, including differently named or
@@ -121,8 +121,13 @@ def read_invoice_reference_balances(names, *, company=None):
         key = (row.account, row.voucher_no, row.party, row.currency)
         if key in result:
             raise AdvanceLedgerBudgetError('receivable_reference_duplicate')
-        result[key] = row.outstanding_in_account_currency
+        result[key] = (row.outstanding, row.outstanding_in_account_currency)
     return result
+
+
+def read_invoice_reference_balances(names, *, company=None):
+    """Compatibility quantity projection of the same recorded read."""
+    return {key: value[1] for key, value in read_invoice_reference_vectors(names, company=company).items()}
 
 
 class RecordedQueryPaymentLedger(QueryPaymentLedger):
