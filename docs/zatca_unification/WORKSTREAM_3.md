@@ -17,10 +17,12 @@ The positive Customer payment/reconciliation selectors now consume proved record
 metadata while preserving complete reference balances. Their blanket advance
 exclusion is removed; specific invoice identity no longer loses differently named
 receipts, and a candidate CTE bounds actual limited reads. Native negative header
-fields use bound predicates and a current balance consistency check. Evidence and
+fields use bound predicates and a current balance consistency check. Candidate
+discovery also includes current negative ledger references when saved headers
+are nonnegative, so inconsistent credit cannot silently disappear. Evidence and
 remaining discovery/access/consumer scope:
 [ADVANCE_RECEIVABLE_SELECTION.md](ADVANCE_RECEIVABLE_SELECTION.md).
-Write-off/Dunning, complete negative discovery/native lifecycle, terms/future/
+Write-off/Dunning, negative cache recovery/native lifecycle, terms/future/
 revaluation/legacy coverage and other financial requirements remain open. No externally gated acceptance or
 Workstream4 transition is inferred.
 

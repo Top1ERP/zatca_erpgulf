@@ -21,6 +21,7 @@ its advance marker alone cannot erase a genuine receivable.
 | Request only FINAL after an additional 30 receipt | A common own-voucher identity predicate excludes the differently named receipt | Invoice metadata 180, payment 30, outstanding 150; the receipt remains in the reference balance |
 | Invoice COST, receipt OTHER, with COST selected | Applying display predicates to all receipts would restore an already settled debt | Candidate selection follows COST; complete native common-scope receipts still reduce operational outstanding |
 | Saved negative outstanding disagrees with actual current PLE | A stale header can be returned as a refund reference | One localized review; no reference is offered and no header/ledger is repaired |
+| Actual negative PLE balance with a zero/positive saved header | Header-only discovery silently omits the credit and its inconsistency | Current negative reference keys also nominate the header for the same review; no automatic cache repair or refund authorization |
 | Five requested invoices in a larger ledger | Reading every raw row then slicing would be unbounded | Candidate reference CTE limits the actual read; all selected references' movements are retained |
 
 These are deliberate **selection/metadata/filter changes**, not posted-money
@@ -110,22 +111,38 @@ No proof result authorizes a new receipt or changes funding provenance.
 
 ## Negative references and remaining eligibility work
 
-The Customer negative adapter retains native invoice/header amount, date, rate,
-ordering and saved-negative eligibility conventions. ERPNext 16's additional
+The Customer negative adapter retains native invoice/header amount, date, rate
+and ordering fields. ERPNext 16's additional
 currency column is retained; ERPNext 15 keeps its original response shape.
 Original formatted condition SQL is not executed. QB predicates bind the actual
 company, customer, account, requested identity, date and configured dimensions,
 with native Sales Invoice match conditions. Filter text cannot become SQL.
 
-Each returned negative header must also match a current proved PLE balance for
-the same account/invoice. The check is batched; it never invents or repairs a
-stored outstanding amount. A stale negative header is blocked once with the
-shared translated review and canonical English diagnostic. Complete current
-negative discovery when a saved header is incorrectly nonnegative remains a
-separate requirement. These bounded self-return/refund cases do not close that
-legacy/cache-recovery obligation or authorize bank payment.
+Candidate discovery includes both saved-negative headers and currently negative
+active PLE references. A grouped derived table supplies negative reference keys
+in the requested Customer/account/currency/company scope. Its join also binds
+the header's actual company and debit account. Credits from delinked movements,
+another party/account/currency/company or another reference type cannot nominate
+this invoice. Candidate dates/dimensions/access remain header predicates; receipt
+dates/dimensions do not erase money already applied to the reference. Repeated
+movements are summed before the negative test, and each candidate key joins once.
 
-Write-off and Dunning still have their older advance exclusions. Complete negative,
+Each candidate must also match a current proved PLE balance for the same
+account/invoice. The check is batched; it never invents or repairs a stored
+outstanding amount. Both stale-negative and stale-nonnegative headers are blocked
+once with the shared translated review and canonical English diagnostic. A native
+self-return with a coherent header keeps exactly the pinned native response.
+Discovery and role/balance verification remain separate read statements, as in
+the earlier adapter; no whole-request atomic snapshot or lock is claimed.
+Concurrent inconsistency requires review. The grouped candidate discovery does
+not acquire raw ledger JSON for every positive reference.
+
+This closes silent omission for the qualified submitted invoice/header scope,
+not legacy/cache repair, missing/cancelled headers, lifecycle recovery or bank
+payment authorization. A company with inconsistent saved balances still needs a
+separately reviewed repair procedure before those references become usable.
+
+Write-off and Dunning still have their older advance exclusions. Complete negative lifecycle,
 order/advance-account/term/revaluation/current-history permissions and cancelled/
 reposted/relinked lifecycles, native final/refund FX cents and other Workstream 3
 tasks remain active. The old row-filter compatibility export is not silently
@@ -156,6 +173,21 @@ rehearsal, installation or authority call. Installed/SDK/scanner/adoption gates
 remain separate, and this package does not transition to Workstream 4.
 
 ## Verification
+
+The2026-12-28 discovery follow-up passed the **complete138-case private selector
+suite in93.55 seconds** and **65 affected local binding/report contracts in0.63
+seconds**. Its22 additional cases cover zero/positive stale headers for actual
+native self-returns in both versions and account-unit modes; six excluded ledger
+scopes per version; and an actual native200 receipt that changes original debt
+from115 to-85 while the saved header stays positive. The latter also preserves
+an OTHER-cost receipt when requesting the COST invoice by exact identity. Both
+incoherent signs produce one review, without header or PLE repair. The initial
+focused28-case run also passed. The previous broad655/295 suites below were not
+rerun for this scoped query change. Suite registration and immutable financial
+witnesses are unchanged. The readonly live witness still matches the previous
+HEAD/address/signature hashes and dirty paths.
+
+Earlier provider integration:
 
 The final combined private run passed **655 cases in 459.24 seconds**: 116 new
 selector cases and 539 shared detail/summary/original-native regressions. The final

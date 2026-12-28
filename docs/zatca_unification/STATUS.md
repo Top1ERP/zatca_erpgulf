@@ -1,6 +1,28 @@
-# Implementation status — 2026-12-27
+# Implementation status — 2026-12-28
 
-## Current integration — recorded payment/reconciliation invoice selection
+## Current integration — discover current credit behind stale invoice balances
+
+The Customer negative-reference candidate query now includes actual negative
+active ledger references as well as saved negative invoice headers. Zero/positive
+saved balances can no longer silently hide qualified current credit. Candidate
+keys bind company/account/customer/currency/reference type; the existing proved
+balance check requires one localized review if stored and actual debt disagree.
+It does not repair cached balances or authorize a refund. Native coherent return
+responses remain unchanged. Scope and remaining recovery requirements:
+[ADVANCE_RECEIVABLE_SELECTION.md](ADVANCE_RECEIVABLE_SELECTION.md).
+
+The complete affected selector suite passes138 private cases in93.55 seconds,
+including22 added stale-header/scope/actual-receipt cases;65 local binding/report
+contracts pass in0.63 seconds. These are current runs, not a rerun of the prior
+655/295 broader package. All five immutable witnesses match; no suite registration
+was added. Live HEAD/address/signature hashes and existing dirty paths match the
+preceding witness. No live operation, installed rehearsal or authority call.
+
+Write-off/Dunning, cache recovery, order/term/advance-account/future/revaluation/
+legacy lifecycle and the remaining financial requirements are still open.
+Workstream3 remains active, with no installed/authority acceptance or transition.
+
+## Previous integration — recorded payment/reconciliation invoice selection
 
 Native Customer payment and reconciliation callers now use a recorded query
 provider with complete reference balances and separate own-voucher metadata.
@@ -20,7 +42,7 @@ rerun. Original financial/review/FX/principal and native-source witnesses match.
 The readonly live HEAD/address and existing tooltip/sign_invoice dirty witnesses
 remain unchanged; there is no live or authority operation.
 
-Write-off/Dunning and complete negative discovery, order/advance-account/term/
+At that checkpoint, write-off/Dunning and complete negative discovery, order/advance-account/term/
 future/revaluation/legacy/lifecycle and the other financial requirements remain
 active. There is no Workstream4 transition or installed/authority acceptance.
 

@@ -15,6 +15,7 @@ import erpnext
 from frappe import _
 from frappe.query_builder import Case, Criterion
 from frappe.query_builder.terms import ParameterizedValueWrapper as ValueWrapper
+from frappe.query_builder.functions import Sum
 from erpnext.accounts.utils import get_outstanding_invoices as _native_invoices
 from erpnext.accounts.doctype.payment_entry import payment_entry as _native_references
 from erpnext.accounts.doctype.payment_reconciliation.payment_reconciliation import PaymentReconciliation
@@ -44,22 +45,40 @@ def _negative_customer_references(values, party_type, party, account, account_cu
         cost_center=None, condition=None):
     """Keep native negative header fields; never execute its formatted SQL text.
 
-    Negative eligibility still uses the saved native outstanding field. It is
-    distinct from the proved positive ledger projection, not bank-cash proof.
+    Discover both saved negative headers and current negative references. A
+    stale nonnegative header must not silently hide ledger credit. The later
+    proved balance check rejects inconsistencies without repairing stored money.
     """
     if party_type != 'Customer': return []
     if values.get('voucher_type') and values.get('voucher_no') and values['voucher_type'] != 'Sales Invoice':
         return []
     invoice = frappe.qb.DocType('Sales Invoice')
+    ple = frappe.qb.DocType('Payment Ledger Entry')
+    negative_scope = ((ple.delinked == 0) & (ple.party_type == 'Customer') &
+        (ple.party == party) & (ple.account == account) & (ple.account_type == 'Receivable') &
+        (ple.account_currency == account_currency) & (ple.against_voucher_type == 'Sales Invoice'))
+    if values.get('company'):
+        negative_scope &= ple.company == values['company']
+    # Candidate eligibility follows invoice header filters below; current debt
+    # includes every active payment in the operational account/party scope.
+    # Group by company/account as well as reference identity so another unit or
+    # company cannot supply a negative candidate for this invoice header.
+    negatives = (frappe.qb.from_(ple).select(ple.company, ple.account, ple.against_voucher_no)
+        .where(negative_scope).groupby(ple.company, ple.account, ple.against_voucher_no)
+        .having(Sum(ple.amount_in_account_currency) < 0).as_('negative_references'))
     base = account_currency == company_currency
     total, rounded = ('base_grand_total', 'base_rounded_total') if base else ('grand_total', 'rounded_total')
-    query = (frappe.qb.from_(invoice).select(ValueWrapper('Sales Invoice').as_('voucher_type'),
+    query = (frappe.qb.from_(invoice).left_join(negatives).on(
+        (invoice.name == negatives.against_voucher_no) & (invoice.company == negatives.company) &
+        (invoice.debit_to == negatives.account))
+        .select(ValueWrapper('Sales Invoice').as_('voucher_type'),
         invoice.name.as_('voucher_no'), invoice.debit_to.as_('account'),
         Case().when(invoice[rounded] != 0, invoice[rounded]).else_(invoice[total]).as_('invoice_amount'),
         invoice.outstanding_amount, invoice.posting_date, invoice.due_date,
         invoice.conversion_rate.as_('exchange_rate'))
         .where((invoice.customer == party) & (invoice.debit_to == account) &
-            (invoice.docstatus == 1) & (invoice.outstanding_amount < 0))
+            (invoice.docstatus == 1) &
+            ((invoice.outstanding_amount < 0) | negatives.against_voucher_no.isnotnull()))
         .where(Criterion.all(build_qb_match_conditions('Sales Invoice'))))
     # Native16 added this column to the negative response;15 callers retain
     # their original shape. The installed version is code metadata, not a site

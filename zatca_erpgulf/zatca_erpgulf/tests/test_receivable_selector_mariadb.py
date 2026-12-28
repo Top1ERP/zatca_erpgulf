@@ -179,8 +179,9 @@ def test_native_filter_and_limit_contracts_keep_current_balances(monkeypatch, up
 
 @pytest.mark.parametrize('major', [15, 16])
 @pytest.mark.parametrize('party_units', [False, True])
+@pytest.mark.parametrize('saved_header', [None, 0, 50])
 def test_actual_native_negative_header_fields_match_a_recorded_self_return(
-        monkeypatch, upstream16, ledger_connection, major, party_units):
+        monkeypatch, upstream16, ledger_connection, major, party_units, saved_header):
     from .test_advance_account_bridge_mariadb import ordinary_return
     from .test_advance_ledger_posting_mariadb import posting_doc
     from .test_advance_ledger_release_mariadb import store_doc
@@ -197,8 +198,21 @@ def test_actual_native_negative_header_fields_match_a_recorded_self_return(
         cursor.execute('UPDATE `tabGL Entry` SET posting_date=%s,due_date=%s WHERE voucher_no=%s',
             [ret.posting_date, ret.due_date, ret.name])
     native = provider(c, namespace, monkeypatch, major)
+    if saved_header is not None:
+        with ledger_connection.cursor() as cursor:
+            cursor.execute("UPDATE `tabSales Invoice` SET outstanding_amount=%s WHERE name='RETURN'", [saved_header])
     values = dict(company=ret.company, party_type='Customer', party=ret.customer, party_account=ret.debit_to,
         get_outstanding_invoices=True)
+    before_headers = c.runtime.db.sql('SELECT * FROM `tabSales Invoice` ORDER BY name', (), as_dict=True)
+    before_ledger = c.runtime.db.sql('SELECT * FROM `tabPayment Ledger Entry` ORDER BY name', (), as_dict=True)
+    if saved_header is not None:
+        with display_queries(c, monkeypatch), pytest.raises(DeclaredVatError) as caught:
+            api.get_reference_documents(values, validate=True)
+        assert caught.value.canonical.endswith('receivable_selector_negative_balance')
+        namespace['frappe'].log_error.assert_called_once()
+        assert c.runtime.db.sql('SELECT * FROM `tabSales Invoice` ORDER BY name', (), as_dict=True) == before_headers
+        assert c.runtime.db.sql('SELECT * FROM `tabPayment Ledger Entry` ORDER BY name', (), as_dict=True) == before_ledger
+        return
     with display_queries(c, monkeypatch):
         current = api.get_reference_documents(values, validate=True)
         control = native['get_negative_outstanding_invoices']('Customer', ret.customer, ret.debit_to,
@@ -211,6 +225,35 @@ def test_actual_native_negative_header_fields_match_a_recorded_self_return(
 
 
 @pytest.mark.parametrize('major', [15, 16])
+@pytest.mark.parametrize('scope', ['delinked', 'company', 'account', 'party', 'currency', 'reference-type'])
+def test_negative_discovery_cannot_borrow_credit_from_another_ledger_scope(
+        monkeypatch, upstream16, ledger_connection, major, scope):
+    c, doc, namespace, native = prepared(monkeypatch, upstream16, ledger_connection, major)
+    # A hostile ordinary-row discovery control: the only negative movement is
+    # outside the requested scope. This is not a posted financial oracle; the
+    # actual native return above supplies the positive discovery evidence.
+    with ledger_connection.cursor() as cursor:
+        cursor.execute("UPDATE `tabSales Invoice` SET outstanding_amount=0")
+        cursor.execute("DELETE FROM `tabPayment Ledger Entry`")
+    row = dict(name='OUTSIDE', company=doc.company, account='AR', account_type='Receivable',
+        party_type='Customer', party=doc.customer, account_currency='SAR',
+        voucher_type='Sales Invoice', voucher_no='ADVANCE',
+        against_voucher_type='Sales Invoice', against_voucher_no='ADVANCE',
+        amount=-50, amount_in_account_currency=-50, delinked=0)
+    field, value = {'delinked': ('delinked', 1), 'company': ('company', 'OTHER'),
+        'account': ('account', 'OTHER'), 'party': ('party', 'OTHER'),
+        'currency': ('account_currency', 'USD'), 'reference-type': ('against_voucher_type', 'Journal Entry')}[scope]
+    row[field] = value
+    with ledger_connection.cursor() as cursor:
+        cursor.execute('INSERT INTO `tabPayment Ledger Entry` ('+','.join('`'+field+'`' for field in row)+') VALUES ('+
+            ','.join(['%s']*len(row))+')', list(row.values()))
+    values = dict(company=doc.company)
+    with display_queries(c, monkeypatch):
+        result = api._negative_customer_references(values, 'Customer', doc.customer, 'AR', 'SAR', 'SAR')
+    assert result == []
+
+
+@pytest.mark.parametrize('major', [15, 16])
 def test_stale_negative_header_cannot_authorize_a_refund_reference(monkeypatch, upstream16, ledger_connection, major):
     c, doc, namespace, native = prepared(monkeypatch, upstream16, ledger_connection, major)
     with ledger_connection.cursor() as cursor:
@@ -220,6 +263,34 @@ def test_stale_negative_header_cannot_authorize_a_refund_reference(monkeypatch, 
             party_account='AR', get_outstanding_invoices=True), validate=True)
     assert caught.value.canonical.endswith('receivable_selector_negative_balance')
     namespace['frappe'].log_error.assert_called_once()
+
+
+@pytest.mark.parametrize('major', [15, 16])
+def test_current_overpayment_is_discovered_even_with_a_positive_saved_header(
+        monkeypatch, upstream16, ledger_connection, major):
+    from .test_advance_payment_collection_mariadb import native_receipt, receipt_rows
+    from .test_advance_ledger_release_mariadb import store_gl
+    c, doc, namespace, native = prepared(monkeypatch, upstream16, ledger_connection, major)
+    payment, gl = native_receipt(c, 200, amount=200, reference_name='ADVANCE', name='LATE-RECEIPT')
+    payment.cost_center = 'OTHER'
+    gl = receipt_rows(c, payment)
+    store_gl(ledger_connection, payment, gl)
+    with ledger_connection.cursor() as cursor:
+        cursor.execute('UPDATE `tabGL Entry` SET posting_date=%s WHERE voucher_no=%s', [payment.posting_date, payment.name])
+    c.ple_create(gl, update_outstanding='No')
+    before = c.runtime.db.sql('SELECT * FROM `tabSales Invoice` ORDER BY name', (), as_dict=True)
+    assert next(row.outstanding_amount for row in before if row.name == 'ADVANCE') > 0
+    actual_due = c.runtime.db.sql("SELECT SUM(amount_in_account_currency) FROM `tabPayment Ledger Entry` WHERE delinked=0 AND against_voucher_type='Sales Invoice' AND against_voucher_no='ADVANCE'", ())[0][0]
+    assert actual_due == D('-85')
+    # COST applies to the invoice candidate. The OTHER receipt remains in its
+    # operational balance, even for an explicitly requested invoice identity.
+    with display_queries(c, monkeypatch), pytest.raises(DeclaredVatError) as caught:
+        api.get_reference_documents(dict(company=doc.company, party_type='Customer', party=doc.customer,
+            party_account='AR', cost_center='COST', voucher_type='Sales Invoice', voucher_no='ADVANCE',
+            get_outstanding_invoices=True), validate=True)
+    assert caught.value.canonical.endswith('receivable_selector_negative_balance')
+    namespace['frappe'].log_error.assert_called_once()
+    assert c.runtime.db.sql('SELECT * FROM `tabSales Invoice` ORDER BY name', (), as_dict=True) == before
 
 
 @pytest.mark.parametrize('major', [15, 16])
