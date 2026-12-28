@@ -48,6 +48,7 @@ def provider(c, namespace, monkeypatch, major, *, schema=True):
     node = next(node for node in ast.parse(path.read_bytes()).body if isinstance(node, ast.ClassDef))
     exec(compile(ast.fix_missing_locations(ast.Module(body=[node], type_ignores=[])), str(path), 'exec'), scope)
     monkeypatch.setattr(api, 'RecordedQueryPaymentLedger', scope['RecordedQueryPaymentLedger'])
+    monkeypatch.setattr(selector, 'RecordedQueryPaymentLedger', scope['RecordedQueryPaymentLedger'])
     monkeypatch.setattr(api, '_native_invoices', namespace['get_outstanding_invoices'])
     monkeypatch.setattr(api, '_native_references', SimpleNamespace(
         get_outstanding_reference_documents=namespace['get_outstanding_reference_documents']))

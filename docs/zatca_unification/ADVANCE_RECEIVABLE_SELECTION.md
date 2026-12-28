@@ -7,6 +7,11 @@ public selector dependency of the preceding detail/summary packages. It does not
 close write-off/Dunning, order/payment-term/future/legacy lifecycle or other
 financial requirements.
 
+Follow-up: qualified write-off and Dunning now use this recorded reference reader
+instead of their blanket advance bans. Foreign-unit, schedule-recovery and whole
+native lifecycle obligations remain open. See
+[ADVANCE_RECEIVABLE_ACTIONS.md](ADVANCE_RECEIVABLE_ACTIONS.md).
+
 ## Result and intended differences
 
 Use the existing 230 SAR original advance, 230 final invoice, 115 fiscal allocation
@@ -142,7 +147,8 @@ not legacy/cache repair, missing/cancelled headers, lifecycle recovery or bank
 payment authorization. A company with inconsistent saved balances still needs a
 separately reviewed repair procedure before those references become usable.
 
-Write-off and Dunning still have their older advance exclusions. Complete negative lifecycle,
+The later write-off/Dunning follow-up above replaces their older exclusions.
+Complete negative lifecycle,
 order/advance-account/term/revaluation/current-history permissions and cancelled/
 reposted/relinked lifecycles, native final/refund FX cents and other Workstream 3
 tasks remain active. The old row-filter compatibility export is not silently

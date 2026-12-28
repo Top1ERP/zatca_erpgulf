@@ -1,6 +1,8 @@
 """Explicit reviewed test selection; no runtime/site discovery or broad pytest."""
 
 LOCAL_SUITES = (
+    "receivable_dunning",
+    "receivable_writeoff",
     "receivable_selector",
     "receivable_summary",
     "receivable_report_contract",
@@ -269,6 +271,8 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    "receivable_dunning_mariadb",
+    "receivable_writeoff_mariadb",
     "receivable_selector_mariadb",
     "receivable_summary_mariadb",
     "receivable_snapshot_mariadb",

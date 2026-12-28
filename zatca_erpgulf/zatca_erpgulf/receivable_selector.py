@@ -100,6 +100,31 @@ def project_voucher_outstandings(entries, roles, *, get_invoices=False, get_paym
         return result[:limit] if limit else result
 
 
+def read_invoice_reference_balances(names, *, company=None):
+    """Shared current Customer debt in separate account/party/currency units.
+
+    Callers own candidate visibility and authorization. This read preserves all
+    movements against each supplied invoice, including differently named or
+    costed receipts; it cannot authorize a posting or repair saved balances.
+    """
+    if not names:
+        return {}
+    ple = frappe.qb.DocType('Payment Ledger Entry')
+    scope = [ple.party_type == 'Customer', ple.account_type == 'Receivable']
+    if company:
+        scope.append(ple.company == company)
+    rows = RecordedQueryPaymentLedger().get_voucher_outstandings(
+        vouchers=[frappe._dict(voucher_type='Sales Invoice', voucher_no=name) for name in sorted(set(names))],
+        common_filter=scope)
+    result = {}
+    for row in rows:
+        key = (row.account, row.voucher_no, row.party, row.currency)
+        if key in result:
+            raise AdvanceLedgerBudgetError('receivable_reference_duplicate')
+        result[key] = row.outstanding_in_account_currency
+    return result
+
+
 class RecordedQueryPaymentLedger(QueryPaymentLedger):
     """Use native filter state and one shared read-only role/ledger snapshot."""
 

@@ -1,6 +1,8 @@
 """Native dependency isolation and recorded selector unit contracts."""
 
 from datetime import date
+import ast
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -83,3 +85,23 @@ def test_account_currency_and_company_quantities_never_share_an_aggregate():
 @pytest.mark.parametrize('options', [dict(min_outstanding=True), dict(max_outstanding='NaN'), dict(limit=-1), dict(limit=True)])
 def test_malformed_selector_bounds_are_not_coerced_to_another_filter(options):
     with pytest.raises(AdvanceLedgerBudgetError): project_voucher_outstandings([], {}, **options)
+
+
+@pytest.mark.parametrize('schema', [False, True])
+def test_legacy_filter_export_keeps_its_contract_without_becoming_a_current_selector(schema):
+    path = Path(__file__).resolve().parents[2]/'overrides/advance_receivables.py'
+    names = ('_row_value', '_marker_field', 'get_advance_invoice_names', 'filter_advance_invoice_rows')
+    nodes = [node for node in ast.parse(path.read_bytes()).body if isinstance(node, ast.FunctionDef) and node.name in names]
+    lookup = Mock(return_value=['ADVANCE'])
+    runtime = SimpleNamespace(get_all=lookup, get_meta=lambda dt: SimpleNamespace(has_field=lambda field: field == 'is_advance_payment'))
+    scope = dict(frappe=runtime, supports_advance_payment_marker=lambda: schema)
+    exec(compile(ast.fix_missing_locations(ast.Module(body=nodes, type_ignores=[])), str(path), 'exec'), scope)
+    rows = [frappe._dict(voucher_type='Sales Invoice', voucher_no='ADVANCE'),
+        frappe._dict(voucher_type='Sales Invoice', voucher_no='NORMAL'),
+        frappe._dict(voucher_type='Journal Entry', voucher_no='ADVANCE')]
+    result = scope['filter_advance_invoice_rows'](rows, voucher_type_field='voucher_type', voucher_no_field='voucher_no')
+    assert result == (rows[1:] if schema else rows)
+    if schema:
+        lookup.assert_called_once_with('Sales Invoice', filters={'name': ['in', ['ADVANCE', 'NORMAL']], 'is_advance_payment': 1}, pluck='name')
+    else:
+        lookup.assert_not_called()

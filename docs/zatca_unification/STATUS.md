@@ -1,6 +1,31 @@
 # Implementation status — 2026-12-28
 
-## Current integration — discover current credit behind stale invoice balances
+## Current integration — recorded receivable write-off and Dunning
+
+The remaining blanket advance bans in these consumers are replaced by actual
+debt checks. Company-account write-off retains the native ceiling/row fields and
+draft builder; current positive references also discover stale zero headers.
+Dunning binds saved invoice/schedule identity, amounts, due dates and current
+debt before native interest/fees/metadata. One shared recorded reference-balance
+reader now serves negative payment references and both consumers. Old-schema/
+other-mode native behavior and native mapping arguments are preserved.
+Deliberate holds and exact scope:
+[ADVANCE_RECEIVABLE_ACTIONS.md](ADVANCE_RECEIVABLE_ACTIONS.md).
+
+Foreign-account bulk write-off and Dunning with different invoice/account units
+now require explicit review instead of mixing/relabelling quantities. Their
+complete currency/FX support remains engineering work, as do multi-term historical
+repair, linked-Dunning native lifecycle, final/refund cents and the other financial
+requirements. These guards do not close Workstream3 or advance to Workstream4.
+
+Final checks:242 private cases pass together (46 write-off,58 Dunning,138 selector)
+and159 affected local contracts pass. Registration306/158/fixed81; fixed profile
+not rerun. Ten obsolete exclusion/helper assertions in the unregistered installed
+smoke file are retired; current qualified suites and two migrated site-free export
+contracts replace their scope. The immutable/frozen financial controls and live
+HEAD/address/signature/dirty witnesses match. No live/installed/authority action.
+
+## Previous integration — discover current credit behind stale invoice balances
 
 The Customer negative-reference candidate query now includes actual negative
 active ledger references as well as saved negative invoice headers. Zero/positive

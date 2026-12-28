@@ -26,7 +26,7 @@ from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudg
 from .native_callables import bind_native_callable
 from .advance_payment_collection import _amount
 from .receivable_report import REVIEW
-from .receivable_selector import RecordedQueryPaymentLedger
+from .receivable_selector import RecordedQueryPaymentLedger, read_invoice_reference_balances
 from .template_vat_source import fail_declared_vat
 from .zatca_runtime import supports_advance_deduction_schema
 
@@ -99,15 +99,10 @@ def _negative_customer_references(values, party_type, party, account, account_cu
         if values.get('to_'+field): query = query.where(invoice[field] <= values['to_'+field])
     rows = query.orderby(invoice.posting_date, invoice.name).run(as_dict=True)
     if rows:
-        ple = frappe.qb.DocType('Payment Ledger Entry')
-        common = [ple.party_type == 'Customer', ple.party == party, ple.account == account,
-            ple.account_type == 'Receivable']
-        if values.get('company'): common.append(ple.company == values['company'])
-        current = RecordedQueryPaymentLedger().get_voucher_outstandings(
-            vouchers=[frappe._dict(voucher_type='Sales Invoice', voucher_no=row.voucher_no) for row in rows],
-            common_filter=common, get_payments=True)
-        actual = {(row.account, row.voucher_no): _amount(row.outstanding_in_account_currency) for row in current}
-        if any(actual.get((row.account, row.voucher_no)) != _amount(row.outstanding_amount) for row in rows):
+        actual = read_invoice_reference_balances([row.voucher_no for row in rows], company=values.get('company'))
+        if any(actual.get((row.account, row.voucher_no, party, account_currency)) is None or
+                _amount(actual[(row.account, row.voucher_no, party, account_currency)]) != _amount(row.outstanding_amount)
+                for row in rows):
             raise AdvanceLedgerBudgetError('receivable_selector_negative_balance')
     return rows
 

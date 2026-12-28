@@ -11,12 +11,13 @@ from erpnext.accounts.doctype.payment_reconciliation.payment_reconciliation impo
 )
 
 from zatca_erpgulf.zatca_erpgulf.zatca_runtime import (
-    is_advance_payment_invoice,
     supports_advance_payment_marker,
 )
 from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudgetError
 from zatca_erpgulf.zatca_erpgulf import journal_exchange_currency
 from zatca_erpgulf.zatca_erpgulf import receivable_selection_api
+from zatca_erpgulf.zatca_erpgulf import receivable_writeoff
+from zatca_erpgulf.zatca_erpgulf import receivable_dunning
 from zatca_erpgulf.zatca_erpgulf.template_vat_source import fail_declared_vat
 # Preserve the earlier import path without another summary implementation.
 from zatca_erpgulf.overrides.receivable_report import ZatcaAccountsReceivableSummary
@@ -111,35 +112,17 @@ class ZatcaJournalEntry(JournalEntry):
             fail_declared_vat(frappe, _, 'exchange_journal_currency', journal_exchange_currency.REVIEW, error.code)
 
     def get_values(self):
-        rows = super().get_values()
-        if self.write_off_based_on != "Accounts Receivable":
-            return rows
-
-        excluded = get_advance_invoice_names(_row_value(row, "name") for row in rows or [])
-        return [row for row in rows or [] if _row_value(row, "name") not in excluded]
+        return receivable_writeoff.get_values(self, super().get_values)
 
 
 class ZatcaDunning(Dunning):
     def validate(self):
-        excluded = get_advance_invoice_names(
-            _row_value(row, "sales_invoice") for row in self.overdue_payments or []
-        )
-        if excluded:
-            frappe.throw(
-                _("Advance payment Sales Invoices cannot be included in Dunning: {0}").format(
-                    ", ".join(sorted(excluded))
-                )
-            )
+        receivable_dunning.validate(self)
         return super().validate()
 
 
 @frappe.whitelist()
 def create_dunning(source_name, target_doc=None, ignore_permissions=False):
-    if supports_advance_payment_marker():
-        source = frappe.get_doc("Sales Invoice", source_name)
-        if is_advance_payment_invoice(source):
-            frappe.throw(_("Dunning cannot be created for an advance payment Sales Invoice."))
-
     from erpnext.accounts.doctype.sales_invoice.sales_invoice import (
         create_dunning as standard_create_dunning,
     )

@@ -1,3 +1,11 @@
+"""Installed-only native mapping/cancellation smoke tests.
+
+Obsolete blanket receivable-exclusion assertions moved to qualified offline
+selector/report/write-off/Dunning suites; legacy filter exports have their own
+site-free contracts in test_receivable_selector.py. This file is not selected
+by the offline rehearsal manifest and does not prove installed acceptance.
+"""
+
 from __future__ import annotations
 
 from types import SimpleNamespace
@@ -8,14 +16,6 @@ from frappe.tests.utils import FrappeTestCase
 
 from erpnext.accounts.utils import get_payment_ledger_entries
 
-from zatca_erpgulf.overrides.advance_receivables import (
-    ZatcaJournalEntry,
-    ZatcaPaymentReconciliation,
-    create_dunning,
-    filter_advance_invoice_rows,
-    get_outstanding_reference_documents,
-    run_query_report,
-)
 from zatca_erpgulf.zatca_erpgulf.advance_deduction import (
     validate_advance_payment_invoice_cancellation,
 )
@@ -129,182 +129,6 @@ class TestAdvancePaymentLedgerMapping(FrappeTestCase):
         self.assertEqual(submitted.amount + cancelled.amount, 0)
 
 
-class TestAdvanceReceivableExclusions(FrappeTestCase):
-    def test_filter_removes_only_advance_sales_invoices(self):
-        rows = [
-            frappe._dict(voucher_type="Sales Invoice", voucher_no="SINV-ADV"),
-            frappe._dict(voucher_type="Sales Invoice", voucher_no="SINV-NORMAL"),
-            frappe._dict(voucher_type="Journal Entry", voucher_no="JV-1"),
-        ]
-        with patch(
-            "zatca_erpgulf.overrides.advance_receivables.get_advance_invoice_names",
-            return_value={"SINV-ADV"},
-        ):
-            filtered = filter_advance_invoice_rows(
-                rows,
-                voucher_type_field="voucher_type",
-                voucher_no_field="voucher_no",
-            )
-
-        self.assertEqual([row.voucher_no for row in filtered], ["SINV-NORMAL", "JV-1"])
-
-    def test_old_schema_does_not_query_marker_column(self):
-        rows = [frappe._dict(voucher_type="Sales Invoice", voucher_no="SINV-1")]
-        with patch(
-            "zatca_erpgulf.overrides.advance_receivables.supports_advance_payment_marker",
-            return_value=False,
-        ), patch("zatca_erpgulf.overrides.advance_receivables.frappe.get_all") as get_all:
-            filtered = filter_advance_invoice_rows(
-                rows,
-                voucher_type_field="voucher_type",
-                voucher_no_field="voucher_no",
-            )
-
-        self.assertEqual(filtered, rows)
-        get_all.assert_not_called()
-
-    def test_payment_entry_outstanding_rpc_filters_advance(self):
-        rows = [
-            frappe._dict(voucher_type="Sales Invoice", voucher_no="SINV-ADV"),
-            frappe._dict(voucher_type="Sales Invoice", voucher_no="SINV-NORMAL"),
-        ]
-        with patch(
-            "erpnext.accounts.doctype.payment_entry.payment_entry.get_outstanding_reference_documents",
-            return_value=rows,
-        ), patch(
-            "zatca_erpgulf.overrides.advance_receivables.get_advance_invoice_names",
-            return_value={"SINV-ADV"},
-        ):
-            result = get_outstanding_reference_documents({})
-
-        self.assertEqual([row.voucher_no for row in result], ["SINV-NORMAL"])
-
-    def test_payment_entry_rpc_preserves_standard_none_result(self):
-        with patch(
-            "erpnext.accounts.doctype.payment_entry.payment_entry.get_outstanding_reference_documents",
-            return_value=None,
-        ):
-            self.assertIsNone(get_outstanding_reference_documents({"party_type": "Member"}))
-
-    def test_payment_reconciliation_filters_advance_invoice_rows(self):
-        reconciliation = ZatcaPaymentReconciliation({"doctype": "Payment Reconciliation"})
-        reconciliation.set(
-            "invoices",
-            [
-                {"invoice_type": "Sales Invoice", "invoice_number": "SINV-ADV"},
-                {"invoice_type": "Sales Invoice", "invoice_number": "SINV-NORMAL"},
-            ],
-        )
-        with patch(
-            "erpnext.accounts.doctype.payment_reconciliation.payment_reconciliation.PaymentReconciliation.get_invoice_entries"
-        ), patch(
-            "zatca_erpgulf.overrides.advance_receivables.get_advance_invoice_names",
-            return_value={"SINV-ADV"},
-        ):
-            reconciliation.get_invoice_entries()
-
-        self.assertEqual(
-            [row.invoice_number for row in reconciliation.invoices],
-            ["SINV-NORMAL"],
-        )
-
-    def test_accounts_receivable_writeoff_filters_advance_invoice(self):
-        journal = ZatcaJournalEntry({"doctype": "Journal Entry"})
-        journal.write_off_based_on = "Accounts Receivable"
-        rows = [frappe._dict(name="SINV-ADV"), frappe._dict(name="SINV-NORMAL")]
-        with patch(
-            "erpnext.accounts.doctype.journal_entry.journal_entry.JournalEntry.get_values",
-            return_value=rows,
-        ), patch(
-            "zatca_erpgulf.overrides.advance_receivables.get_advance_invoice_names",
-            return_value={"SINV-ADV"},
-        ):
-            result = journal.get_values()
-
-        self.assertEqual([row.name for row in result], ["SINV-NORMAL"])
-
-    def test_direct_dunning_creation_is_blocked_for_advance(self):
-        advance = SimpleNamespace(
-            meta=SimpleNamespace(has_field=lambda fieldname: fieldname == "is_advance_payment"),
-            is_advance_payment=1,
-            get=lambda fieldname, default=None: 1 if fieldname == "is_advance_payment" else default,
-        )
-        with patch(
-            "zatca_erpgulf.overrides.advance_receivables.supports_advance_payment_marker",
-            return_value=True,
-        ), patch(
-            "zatca_erpgulf.overrides.advance_receivables.frappe.get_doc",
-            return_value=advance,
-        ), patch(
-            "erpnext.accounts.doctype.sales_invoice.sales_invoice.create_dunning"
-        ) as standard_create:
-            with self.assertRaisesRegex(frappe.ValidationError, "cannot be created"):
-                create_dunning("SINV-ADV")
-        standard_create.assert_not_called()
-
-    def test_accounts_receivable_result_and_total_exclude_advance(self):
-        standard_result = {
-            "columns": [
-                {"fieldname": "voucher_no", "fieldtype": "Data"},
-                {"fieldname": "outstanding", "fieldtype": "Currency"},
-            ],
-            "result": [
-                {"voucher_type": "Sales Invoice", "voucher_no": "SINV-ADV", "outstanding": 150},
-                {"voucher_type": "Sales Invoice", "voucher_no": "SINV-NORMAL", "outstanding": 1000},
-                ["", 1150],
-            ],
-            "add_total_row": True,
-            "chart": {"data": {"datasets": [{"values": [150, 1000]}]}},
-            "report_summary": [{"value": 1150}],
-        }
-        with patch("frappe.desk.query_report.run", return_value=standard_result), patch(
-            "zatca_erpgulf.overrides.advance_receivables.supports_advance_payment_marker",
-            return_value=True,
-        ), patch(
-            "zatca_erpgulf.overrides.advance_receivables.get_advance_invoice_names",
-            return_value={"SINV-ADV"},
-        ):
-            result = run_query_report("Accounts Receivable")
-
-        self.assertEqual(result["result"][0]["voucher_no"], "SINV-NORMAL")
-        self.assertEqual(result["result"][-1][1], 1000)
-        self.assertIsNone(result["chart"])
-        self.assertIsNone(result["report_summary"])
-
-    def test_old_schema_report_result_is_unchanged(self):
-        standard_result = {"columns": [], "result": [{"voucher_no": "SINV-1"}]}
-        with patch("frappe.desk.query_report.run", return_value=standard_result), patch(
-            "zatca_erpgulf.overrides.advance_receivables.supports_advance_payment_marker",
-            return_value=False,
-        ), patch(
-            "zatca_erpgulf.overrides.advance_receivables.get_advance_invoice_names"
-        ) as get_names:
-            result = run_query_report("Accounts Receivable")
-
-        self.assertIs(result, standard_result)
-        get_names.assert_not_called()
-
-    def test_accounts_receivable_summary_uses_filtered_live_rows(self):
-        standard_result = {
-            "columns": [{"fieldname": "outstanding", "fieldtype": "Currency"}],
-            "result": [{"party": "Test Customer", "outstanding": 1150}],
-            "add_total_row": False,
-        }
-        filtered_rows = [frappe._dict(party="Test Customer", outstanding=1000)]
-        with patch("frappe.desk.query_report.run", return_value=standard_result), patch(
-            "zatca_erpgulf.overrides.advance_receivables.supports_advance_payment_marker",
-            return_value=True,
-        ), patch(
-            "zatca_erpgulf.overrides.advance_receivables.ZatcaAccountsReceivableSummary.run",
-            return_value=(standard_result["columns"], filtered_rows),
-        ) as summary_run:
-            result = run_query_report(
-                "Accounts Receivable Summary",
-                filters={"company": "Test Company", "report_date": "2026-08-10"},
-            )
-
-        summary_run.assert_called_once()
-        self.assertEqual(result["result"], filtered_rows)
 
 
 class TestAdvanceCancellationGuard(FrappeTestCase):

@@ -1,0 +1,32 @@
+{
+  "15": {
+    "commit": "572d8530b6258231e31f294474cc1818f693d10b",
+    "file": "accounts/doctype/journal_entry/journal_entry.py",
+    "sha256": "fb00def5334ff28cc31828287a590457350eb067b3759471bc334c91a4359932",
+    "excerpts": {
+      "validate_total_debit_and_credit": "def validate_total_debit_and_credit(self):\n\t\tif not (self.voucher_type == \"Exchange Gain Or Loss\" and self.multi_currency):\n\t\t\tif self.difference:\n\t\t\t\tfrappe.throw(\n\t\t\t\t\t_(\"Total Debit must be equal to Total Credit. The difference is {0}\").format(\n\t\t\t\t\t\tself.difference\n\t\t\t\t\t)\n\t\t\t\t)",
+      "get_outstanding_invoices": "def get_outstanding_invoices(self):\n\t\tself.set(\"accounts\", [])\n\t\ttotal = 0\n\t\tfor d in self.get_values():\n\t\t\ttotal += flt(d.outstanding_amount, self.precision(\"credit\", \"accounts\"))\n\t\t\tjd1 = self.append(\"accounts\", {})\n\t\t\tjd1.account = d.account\n\t\t\tjd1.party = d.party\n\n\t\t\tif self.write_off_based_on == \"Accounts Receivable\":\n\t\t\t\tjd1.party_type = \"Customer\"\n\t\t\t\tjd1.credit_in_account_currency = flt(\n\t\t\t\t\td.outstanding_amount, self.precision(\"credit\", \"accounts\")\n\t\t\t\t)\n\t\t\t\tjd1.reference_type = \"Sales Invoice\"\n\t\t\t\tjd1.reference_name = cstr(d.name)\n\t\t\telif self.write_off_based_on == \"Accounts Payable\":\n\t\t\t\tjd1.party_type = \"Supplier\"\n\t\t\t\tjd1.debit_in_account_currency = flt(d.outstanding_amount, self.precision(\"debit\", \"accounts\"))\n\t\t\t\tjd1.reference_type = \"Purchase Invoice\"\n\t\t\t\tjd1.reference_name = cstr(d.name)\n\n\t\tjd2 = self.append(\"accounts\", {})\n\t\tif self.write_off_based_on == \"Accounts Receivable\":\n\t\t\tjd2.debit_in_account_currency = total\n\t\telif self.write_off_based_on == \"Accounts Payable\":\n\t\t\tjd2.credit_in_account_currency = total\n\n\t\tself.validate_total_debit_and_credit()",
+      "get_values": "def get_values(self):\n\t\tcond = f\" and outstanding_amount <= {self.write_off_amount}\" if flt(self.write_off_amount) > 0 else \"\"\n\n\t\tif self.write_off_based_on == \"Accounts Receivable\":\n\t\t\treturn frappe.db.sql(\n\t\t\t\t\"\"\"select name, debit_to as account, customer as party, outstanding_amount\n\t\t\t\tfrom `tabSales Invoice` where docstatus = 1 and company = {}\n\t\t\t\tand outstanding_amount > 0 {}\"\"\".format(\"%s\", cond),\n\t\t\t\tself.company,\n\t\t\t\tas_dict=True,\n\t\t\t)\n\t\telif self.write_off_based_on == \"Accounts Payable\":\n\t\t\treturn frappe.db.sql(\n\t\t\t\t\"\"\"select name, credit_to as account, supplier as party, outstanding_amount\n\t\t\t\tfrom `tabPurchase Invoice` where docstatus = 1 and company = {}\n\t\t\t\tand outstanding_amount > 0 {}\"\"\".format(\"%s\", cond),\n\t\t\t\tself.company,\n\t\t\t\tas_dict=True,\n\t\t\t)"
+    },
+    "excerpt_sha256": {
+      "validate_total_debit_and_credit": "ca2fff49e6635fc9bb5148e2ec84eafc076d83199ef328beef7db9c3aec6f5db",
+      "get_outstanding_invoices": "f43abe7b551c7f6f72fa17b08969b06b640541f0d581a55a800ef07c608cf8a4",
+      "get_values": "fb8fa9698f68fc0457f66e660a026e28f8719f3659ea65542d1c1d4a791200ca"
+    }
+  },
+  "16": {
+    "commit": "ade850bbd6a7412e9994a9637d2c5c713771632a",
+    "file": "accounts/doctype/journal_entry/journal_entry.py",
+    "sha256": "c29587bffb941406ba11db376e6d5b22393186e46780d97ff8ac420a669011cb",
+    "excerpts": {
+      "validate_total_debit_and_credit": "def validate_total_debit_and_credit(self):\n\t\tif not (self.voucher_type == \"Exchange Gain Or Loss\" and self.multi_currency):\n\t\t\tif self.difference:\n\t\t\t\tfrappe.throw(\n\t\t\t\t\t_(\"Total Debit must be equal to Total Credit. The difference is {0}\").format(\n\t\t\t\t\t\tself.difference\n\t\t\t\t\t)\n\t\t\t\t)",
+      "get_outstanding_invoices": "def get_outstanding_invoices(self):\n\t\tself.set(\"accounts\", [])\n\t\ttotal = 0\n\t\tfor d in self.get_values():\n\t\t\ttotal += flt(d.outstanding_amount, self.precision(\"credit\", \"accounts\"))\n\t\t\tjd1 = self.append(\"accounts\", {})\n\t\t\tjd1.account = d.account\n\t\t\tjd1.party = d.party\n\n\t\t\tif self.write_off_based_on == \"Accounts Receivable\":\n\t\t\t\tjd1.party_type = \"Customer\"\n\t\t\t\tjd1.credit_in_account_currency = flt(\n\t\t\t\t\td.outstanding_amount, self.precision(\"credit\", \"accounts\")\n\t\t\t\t)\n\t\t\t\tjd1.reference_type = \"Sales Invoice\"\n\t\t\t\tjd1.reference_name = cstr(d.name)\n\t\t\telif self.write_off_based_on == \"Accounts Payable\":\n\t\t\t\tjd1.party_type = \"Supplier\"\n\t\t\t\tjd1.debit_in_account_currency = flt(d.outstanding_amount, self.precision(\"debit\", \"accounts\"))\n\t\t\t\tjd1.reference_type = \"Purchase Invoice\"\n\t\t\t\tjd1.reference_name = cstr(d.name)\n\n\t\tjd2 = self.append(\"accounts\", {})\n\t\tif self.write_off_based_on == \"Accounts Receivable\":\n\t\t\tjd2.debit_in_account_currency = total\n\t\telif self.write_off_based_on == \"Accounts Payable\":\n\t\t\tjd2.credit_in_account_currency = total\n\n\t\tself.validate_total_debit_and_credit()",
+      "get_values": "def get_values(self):\n\t\tcond = (\n\t\t\tf\" and outstanding_amount <= {flt(self.write_off_amount)}\"\n\t\t\tif flt(self.write_off_amount) > 0\n\t\t\telse \"\"\n\t\t)\n\n\t\tif self.write_off_based_on == \"Accounts Receivable\":\n\t\t\treturn frappe.db.sql(\n\t\t\t\t\"\"\"select name, debit_to as account, customer as party, outstanding_amount\n\t\t\t\tfrom `tabSales Invoice` where docstatus = 1 and company = {}\n\t\t\t\tand outstanding_amount > 0 {}\"\"\".format(\"%s\", cond),\n\t\t\t\tself.company,\n\t\t\t\tas_dict=True,\n\t\t\t)\n\t\telif self.write_off_based_on == \"Accounts Payable\":\n\t\t\treturn frappe.db.sql(\n\t\t\t\t\"\"\"select name, credit_to as account, supplier as party, outstanding_amount\n\t\t\t\tfrom `tabPurchase Invoice` where docstatus = 1 and company = {}\n\t\t\t\tand outstanding_amount > 0 {}\"\"\".format(\"%s\", cond),\n\t\t\t\tself.company,\n\t\t\t\tas_dict=True,\n\t\t\t)"
+    },
+    "excerpt_sha256": {
+      "validate_total_debit_and_credit": "ca2fff49e6635fc9bb5148e2ec84eafc076d83199ef328beef7db9c3aec6f5db",
+      "get_outstanding_invoices": "f43abe7b551c7f6f72fa17b08969b06b640541f0d581a55a800ef07c608cf8a4",
+      "get_values": "d8d0d1b4d1d2e158908e5f595a0da07ae22c3a095a35b53bda3c1144dba6ef55"
+    }
+  }
+}

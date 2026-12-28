@@ -1,0 +1,60 @@
+{
+  "15": {
+    "commit": "572d8530b6258231e31f294474cc1818f693d10b",
+    "files": {
+      "accounts/doctype/dunning/dunning.py": {
+        "sha256": "dbc121a00cc8d6250e59b483587ec874c35520965630d7f5f756549bdfbbcb92",
+        "excerpts": {
+          "validate": "def validate(self):\n\t\tself.validate_same_currency()\n\t\tself.validate_overdue_payments()\n\t\tself.validate_totals()\n\t\tself.set_party_details()\n\t\tself.set_dunning_level()",
+          "validate_same_currency": "def validate_same_currency(self):\n\t\t\"\"\"\n\t\tThrow an error if invoice currency differs from dunning currency.\n\t\t\"\"\"\n\t\tfor row in self.overdue_payments:\n\t\t\tinvoice_currency = frappe.get_value(\"Sales Invoice\", row.sales_invoice, \"currency\")\n\t\t\tif invoice_currency != self.currency:\n\t\t\t\tfrappe.throw(\n\t\t\t\t\t_(\n\t\t\t\t\t\t\"The currency of invoice {} ({}) is different from the currency of this dunning ({}).\"\n\t\t\t\t\t).format(row.sales_invoice, invoice_currency, self.currency)\n\t\t\t\t)",
+          "validate_overdue_payments": "def validate_overdue_payments(self):\n\t\tdaily_interest = self.rate_of_interest / 100 / 365\n\n\t\tfor row in self.overdue_payments:\n\t\t\trow.overdue_days = (getdate(self.posting_date) - getdate(row.due_date)).days or 0\n\t\t\trow.interest = row.outstanding * daily_interest * row.overdue_days",
+          "validate_totals": "def validate_totals(self):\n\t\tself.total_outstanding = sum(row.outstanding for row in self.overdue_payments)\n\t\tself.total_interest = sum(row.interest for row in self.overdue_payments)\n\t\tself.dunning_amount = self.total_interest + self.dunning_fee\n\t\tself.base_dunning_amount = self.dunning_amount * self.conversion_rate\n\t\tself.grand_total = self.total_outstanding + self.dunning_amount"
+        },
+        "excerpt_sha256": {
+          "validate": "f221e8efcc1d36cc9ad96ca2d846338ecc588fe974d90e7109d25327a6b8a32f",
+          "validate_same_currency": "8c143f5aa7371365063c60528c100fcfe854edcc1d2c24cae32052638799e91c",
+          "validate_overdue_payments": "0384f59c8894e30f836619436afd8d238e13846d1307a2a76e4f8a585650cc32",
+          "validate_totals": "2dca4ebceb200c637cfcba2c1d66005a97eb9c2e75a52eae2d00d34b53221f9b"
+        }
+      },
+      "accounts/doctype/sales_invoice/sales_invoice.py": {
+        "sha256": "3743d2ac4bcb7eca516e45ff5c78165be354a66d64d7e6f398ce65b12f334468",
+        "excerpts": {
+          "create_dunning": "def create_dunning(source_name, target_doc=None, ignore_permissions=False):\n\tfrom frappe.model.mapper import get_mapped_doc\n\n\tdef postprocess_dunning(source, target):\n\t\tfrom erpnext.accounts.doctype.dunning.dunning import get_dunning_letter_text\n\n\t\tdunning_type = frappe.db.exists(\"Dunning Type\", {\"is_default\": 1, \"company\": source.company})\n\t\tif dunning_type:\n\t\t\tdunning_type = frappe.get_doc(\"Dunning Type\", dunning_type)\n\t\t\ttarget.dunning_type = dunning_type.name\n\t\t\ttarget.rate_of_interest = dunning_type.rate_of_interest\n\t\t\ttarget.dunning_fee = dunning_type.dunning_fee\n\t\t\ttarget.income_account = dunning_type.income_account\n\t\t\ttarget.cost_center = dunning_type.cost_center\n\t\t\tletter_text = get_dunning_letter_text(\n\t\t\t\tdunning_type=dunning_type.name, doc=target.as_dict(), language=source.language\n\t\t\t)\n\n\t\t\tif letter_text:\n\t\t\t\ttarget.body_text = letter_text.get(\"body_text\")\n\t\t\t\ttarget.closing_text = letter_text.get(\"closing_text\")\n\t\t\t\ttarget.language = letter_text.get(\"language\")\n\n\t\t# update outstanding from doc\n\t\tif source.payment_schedule and len(source.payment_schedule) == 1:\n\t\t\tfor row in target.overdue_payments:\n\t\t\t\tif row.payment_schedule == source.payment_schedule[0].name:\n\t\t\t\t\trow.outstanding = source.get(\"outstanding_amount\")\n\n\t\ttarget.validate()\n\n\treturn get_mapped_doc(\n\t\tfrom_doctype=\"Sales Invoice\",\n\t\tfrom_docname=source_name,\n\t\ttarget_doc=target_doc,\n\t\ttable_maps={\n\t\t\t\"Sales Invoice\": {\n\t\t\t\t\"doctype\": \"Dunning\",\n\t\t\t\t\"field_map\": {\"customer_address\": \"customer_address\", \"parent\": \"sales_invoice\"},\n\t\t\t},\n\t\t\t\"Payment Schedule\": {\n\t\t\t\t\"doctype\": \"Overdue Payment\",\n\t\t\t\t\"field_map\": {\"name\": \"payment_schedule\", \"parent\": \"sales_invoice\"},\n\t\t\t\t\"condition\": lambda doc: doc.outstanding > 0 and getdate(doc.due_date) < getdate(),\n\t\t\t},\n\t\t},\n\t\tpostprocess=postprocess_dunning,\n\t\tignore_permissions=ignore_permissions,\n\t)"
+        },
+        "excerpt_sha256": {
+          "create_dunning": "a8ce26e0165b2d0974ef6f00430db3a49faa401f5732811825a7e765f9b66897"
+        }
+      }
+    }
+  },
+  "16": {
+    "commit": "ade850bbd6a7412e9994a9637d2c5c713771632a",
+    "files": {
+      "accounts/doctype/dunning/dunning.py": {
+        "sha256": "693a96d3afd98f555eed0d754de42127bb3c1222b85c6a7e7a54c69397dad23c",
+        "excerpts": {
+          "validate": "def validate(self):\n\t\tself.validate_same_currency()\n\t\tself.validate_overdue_payments()\n\t\tself.validate_totals()\n\t\tself.set_party_details()\n\t\tself.set_dunning_level()",
+          "validate_same_currency": "def validate_same_currency(self):\n\t\t\"\"\"\n\t\tThrow an error if invoice currency differs from dunning currency.\n\t\t\"\"\"\n\t\tfor row in self.overdue_payments:\n\t\t\tinvoice_currency = frappe.get_value(\"Sales Invoice\", row.sales_invoice, \"currency\")\n\t\t\tif invoice_currency != self.currency:\n\t\t\t\tfrappe.throw(\n\t\t\t\t\t_(\n\t\t\t\t\t\t\"The currency of invoice {} ({}) is different from the currency of this dunning ({}).\"\n\t\t\t\t\t).format(\n\t\t\t\t\t\tfrappe.get_desk_link(\n\t\t\t\t\t\t\t\"Sales Invoice\",\n\t\t\t\t\t\t\trow.sales_invoice,\n\t\t\t\t\t\t),\n\t\t\t\t\t\tinvoice_currency,\n\t\t\t\t\t\tself.currency,\n\t\t\t\t\t)\n\t\t\t\t)",
+          "validate_overdue_payments": "def validate_overdue_payments(self):\n\t\tdaily_interest = self.rate_of_interest / 100 / 365\n\n\t\tfor row in self.overdue_payments:\n\t\t\trow.overdue_days = (getdate(self.posting_date) - getdate(row.due_date)).days or 0\n\t\t\trow.interest = row.outstanding * daily_interest * row.overdue_days",
+          "validate_totals": "def validate_totals(self):\n\t\tself.total_outstanding = sum(row.outstanding for row in self.overdue_payments)\n\t\tself.total_interest = sum(row.interest for row in self.overdue_payments)\n\t\tself.dunning_amount = self.total_interest + self.dunning_fee\n\t\tself.base_dunning_amount = self.dunning_amount * self.conversion_rate\n\t\tself.grand_total = self.total_outstanding + self.dunning_amount"
+        },
+        "excerpt_sha256": {
+          "validate": "f221e8efcc1d36cc9ad96ca2d846338ecc588fe974d90e7109d25327a6b8a32f",
+          "validate_same_currency": "8f786bad8bec5e95383a5a005e0d9b0230a626652f4fb4df6f891ab6e01824ad",
+          "validate_overdue_payments": "0384f59c8894e30f836619436afd8d238e13846d1307a2a76e4f8a585650cc32",
+          "validate_totals": "2dca4ebceb200c637cfcba2c1d66005a97eb9c2e75a52eae2d00d34b53221f9b"
+        }
+      },
+      "accounts/doctype/sales_invoice/sales_invoice.py": {
+        "sha256": "d429600bec1abb62bd45c28a5a198e01d3ccb72841340f7db4b3693e2bc4343f",
+        "excerpts": {
+          "create_dunning": "def create_dunning(source_name, target_doc=None, ignore_permissions=False):\n\tfrom frappe.model.mapper import get_mapped_doc\n\n\tdef postprocess_dunning(source, target):\n\t\tdunning_type = frappe.db.exists(\"Dunning Type\", {\"is_default\": 1, \"company\": source.company})\n\t\tif dunning_type:\n\t\t\tdunning_type = frappe.get_doc(\"Dunning Type\", dunning_type)\n\t\t\ttarget.dunning_type = dunning_type.name\n\t\t\ttarget.rate_of_interest = dunning_type.rate_of_interest\n\t\t\ttarget.dunning_fee = dunning_type.dunning_fee\n\t\t\ttarget.income_account = dunning_type.income_account\n\t\t\ttarget.cost_center = dunning_type.cost_center\n\t\t\ttarget.language = source.language\n\t\t\ttarget.get_dunning_letter_text()\n\n\t\t# update outstanding from doc\n\t\tif source.payment_schedule and len(source.payment_schedule) == 1:\n\t\t\tfor row in target.overdue_payments:\n\t\t\t\tif row.payment_schedule == source.payment_schedule[0].name:\n\t\t\t\t\trow.outstanding = source.get(\"outstanding_amount\")\n\n\t\ttarget.validate()\n\n\treturn get_mapped_doc(\n\t\tfrom_doctype=\"Sales Invoice\",\n\t\tfrom_docname=source_name,\n\t\ttarget_doc=target_doc,\n\t\ttable_maps={\n\t\t\t\"Sales Invoice\": {\n\t\t\t\t\"doctype\": \"Dunning\",\n\t\t\t\t\"field_map\": {\"customer_address\": \"customer_address\", \"parent\": \"sales_invoice\"},\n\t\t\t},\n\t\t\t\"Payment Schedule\": {\n\t\t\t\t\"doctype\": \"Overdue Payment\",\n\t\t\t\t\"field_map\": {\"name\": \"payment_schedule\", \"parent\": \"sales_invoice\"},\n\t\t\t\t\"condition\": lambda doc: doc.outstanding > 0 and getdate(doc.due_date) < getdate(),\n\t\t\t},\n\t\t},\n\t\tpostprocess=postprocess_dunning,\n\t\tignore_permissions=ignore_permissions,\n\t)"
+        },
+        "excerpt_sha256": {
+          "create_dunning": "aa50cbd257e48439dcb2b10cda74e2250aa6286706ab79d4efe9be7b3c937742"
+        }
+      }
+    }
+  }
+}
