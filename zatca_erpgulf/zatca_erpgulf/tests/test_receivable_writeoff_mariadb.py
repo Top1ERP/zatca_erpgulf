@@ -32,6 +32,7 @@ def context(monkeypatch, upstream16, connection, major, **options):
     monkeypatch.setattr(service, 'supports_advance_deduction_schema', lambda: True)
     monkeypatch.setattr(service, 'build_qb_match_conditions', lambda dt: [])
     monkeypatch.setattr(service, 'flt', c.flt)
+    monkeypatch.setattr(service, 'erpnext', SimpleNamespace(get_default_cost_center=lambda company: doc.cost_center))
     record = json.loads((Path(__file__).with_name('fixtures')/'receivable_writeoff_native_oracle.json').read_text())[str(major)]
     from .test_advance_financial_pipeline import ROOTS
     assert hashlib.sha256((ROOTS[major]/record['file']).read_bytes()).hexdigest() == record['sha256']
@@ -64,6 +65,7 @@ def context(monkeypatch, upstream16, connection, major, **options):
     journal_scope['erpnext'] = SimpleNamespace(get_company_currency=lambda company: 'SAR')
     journal_scope['get_advance_payment_doctypes'] = lambda: ['Sales Order', 'Purchase Order']
     parent = type('NativeJournal', (Reconciliation,), methods)
+    parent.set_onload = lambda self, key, value: self.setdefault('__onload', frappe._dict()).update({key: value})
     path = Path(__file__).resolve().parents[2]/'overrides/advance_receivables.py'
     node = next(node for node in ast.parse(path.read_bytes()).body if isinstance(node, ast.ClassDef) and node.name == 'ZatcaJournalEntry')
     for method in node.body:
@@ -304,3 +306,133 @@ def test_unknown_native_gl_is_not_partially_relabelled_as_a_company_vector(
     with display_queries(c, monkeypatch), pytest.raises(DeclaredVatError) as caught: service.bind_gl(journal, rows)
     assert caught.value.canonical.endswith('receivable_writeoff_gl_amount')
     assert rows == before
+
+
+def owned_counter_account(c, connection, *, name='WRITEOFF-EXPENSE', company=None, currency='SAR'):
+    with connection.cursor() as cursor:
+        cursor.execute('INSERT INTO `tabAccount` (name,company,account_type,account_currency) VALUES (%s,%s,%s,%s)',
+            [name, company or c.doc.company, 'Expense', currency])
+    c.currencies[name] = currency
+
+
+def source_vector(c, reference='ADVANCE'):
+    return c.runtime.db.sql("SELECT SUM(amount),SUM(amount_in_account_currency) FROM `tabPayment Ledger Entry` WHERE delinked=0 AND against_voucher_type='Sales Invoice' AND against_voucher_no=%s", [reference])[0]
+
+
+@pytest.mark.parametrize('major', [15, 16])
+@pytest.mark.parametrize('currency,party', [('SAR', 'SAR'), ('USD', 'USD'), ('USD', 'SAR')])
+@pytest.mark.parametrize('bridge', [False, True])
+@pytest.mark.parametrize('parts', [2, 3])
+def test_native_partial_writeoffs_and_final_tail_close_actual_base_and_quantity(
+        monkeypatch, upstream16, ledger_connection, major, currency, party, bridge, parts):
+    from .test_advance_ledger_release_mariadb import store_gl
+    c, doc, namespace, parent, journal = context(monkeypatch, upstream16, ledger_connection, major,
+        currency=currency, party=party, bridge=bridge)
+    owned_counter_account(c, ledger_connection)
+    original_base, original_quantity = source_vector(c)
+    final_before = source_vector(c, 'FINAL')
+    original_gl = c.runtime.db.sql('SELECT * FROM `tabGL Entry` ORDER BY name', (), as_dict=True)
+    step_quantity = Decimal(str(c.flt(original_quantity/parts, 2)))
+    observed_base, observed_quantity = [], []
+    for index in range(parts):
+        current_base, current_quantity = source_vector(c)
+        requested = current_quantity if index+1 == parts else step_quantity
+        journal.name = 'PARTIAL-WRITEOFF-'+str(index)
+        with display_queries(c, monkeypatch):
+            journal.get_outstanding_invoices()
+            entry = next(row for row in journal.accounts if row.reference_name == 'ADVANCE')
+            counter = journal.accounts[-1]
+            counter.account = 'WRITEOFF-EXPENSE'
+            journal.accounts = [entry, counter]
+            entry.credit_in_account_currency = float(requested)
+            entry.credit = c.flt(float(requested)*float(entry.exchange_rate), 2)
+            before_balance = c.runtime.db.sql('SELECT * FROM `tabGL Entry` ORDER BY name', (), as_dict=True)
+            assert journal.get_balance() is None
+            assert c.runtime.db.sql('SELECT * FROM `tabGL Entry` ORDER BY name', (), as_dict=True) == before_balance
+            assert counter.account == 'WRITEOFF-EXPENSE' and len(journal.accounts) == 2
+            assert journal.difference == 0
+            # Native validation recalculates through the bound partial rate;
+            # repeated validation does not allocate or round another share.
+            journal.set_exchange_rate(); journal.set_amounts_in_company_currency()
+            journal.set_total_debit_credit(); journal.validate_total_debit_and_credit()
+            rows = journal.build_gl_map()
+        share_base = Decimal(str(entry.credit)); share_quantity = Decimal(str(entry.credit_in_account_currency))
+        assert 0 < share_base <= current_base and share_quantity == requested
+        assert all(row.transaction_currency == 'SAR' for row in rows)
+        assert counter.debit == entry.credit and counter.debit_in_account_currency == entry.credit
+        for row in rows: c.methods['validate_currency'](row)
+        journal.currency = 'SAR'  # Existing owned GL-insert seam only.
+        store_gl(ledger_connection, journal, rows)
+        c.ple_create(rows, update_outstanding='Yes')
+        assert source_vector(c) == (current_base-share_base, current_quantity-requested)
+        observed_base.append(share_base); observed_quantity.append(share_quantity)
+    assert sum(observed_base) == original_base and sum(observed_quantity) == original_quantity
+    assert source_vector(c) == (0, 0) and source_vector(c, 'FINAL') == final_before
+    with ledger_connection.cursor() as cursor:
+        cursor.execute("SELECT SUM(debit-credit),SUM(debit_in_account_currency-credit_in_account_currency) FROM `tabGL Entry` WHERE is_cancelled=0 AND party_type='Customer' AND COALESCE(NULLIF(against_voucher_type,''),voucher_type)='Sales Invoice' AND COALESCE(NULLIF(against_voucher,''),voucher_no)='ADVANCE'")
+        assert cursor.fetchone() == (0, 0)
+        cursor.execute("SELECT outstanding_amount FROM `tabSales Invoice` WHERE name='ADVANCE'")
+        assert cursor.fetchone() == (0,)
+    assert c.runtime.db.sql("SELECT * FROM `tabGL Entry` WHERE voucher_no NOT LIKE 'PARTIAL-WRITEOFF-%%' ORDER BY name", (), as_dict=True) == original_gl
+    if currency == party == 'USD' and parts == 2:
+        assert observed_base == [Decimal('179.59'), Decimal('179.60')]
+
+
+@pytest.mark.parametrize('major', [15, 16])
+@pytest.mark.parametrize('counter_mode', ['present', 'missing', 'blank-account'])
+def test_explicit_balance_reuses_or_creates_only_one_company_counterleg(
+        monkeypatch, upstream16, ledger_connection, major, counter_mode):
+    c, doc, namespace, parent, journal = context(monkeypatch, upstream16, ledger_connection, major,
+        currency='USD', party='USD')
+    owned_counter_account(c, ledger_connection)
+    with display_queries(c, monkeypatch): journal.get_outstanding_invoices()
+    assert journal.get('__onload').zatca_writeoff_supported is True
+    entry, counter = journal.accounts[0], journal.accounts[-1]
+    entry.credit_in_account_currency = 57.5
+    counter.account = 'WRITEOFF-EXPENSE' if counter_mode == 'present' else None
+    counter.cost_center = 'USER-COST'
+    journal.accounts = [entry] if counter_mode == 'missing' else [entry, counter]
+    with display_queries(c, monkeypatch): journal.get_balance(difference_account='WRITEOFF-EXPENSE')
+    assert journal.get('__onload').zatca_writeoff_supported is True
+    assert len(journal.accounts) == 2 and journal.accounts[-1].account == 'WRITEOFF-EXPENSE'
+    assert journal.accounts[-1].debit == entry.credit == 179.59 and journal.difference == 0
+    assert journal.accounts[-1].cost_center == ('COST' if counter_mode == 'missing' else 'USER-COST')
+
+
+@pytest.mark.parametrize('major', [15, 16])
+@pytest.mark.parametrize('fault', ['company', 'currency', 'permission', 'submitted'])
+def test_invalid_counter_or_state_cannot_mutate_the_partial_draft(
+        monkeypatch, upstream16, ledger_connection, major, fault):
+    c, doc, namespace, parent, journal = context(monkeypatch, upstream16, ledger_connection, major,
+        currency='USD', party='USD')
+    owned_counter_account(c, ledger_connection, company='OTHER' if fault == 'company' else None,
+        currency='USD' if fault == 'currency' else 'SAR')
+    with display_queries(c, monkeypatch): journal.get_outstanding_invoices()
+    entry, counter = journal.accounts[0], journal.accounts[-1]
+    entry.credit_in_account_currency = 57.5; counter.account = 'WRITEOFF-EXPENSE'
+    journal.accounts = [entry, counter]
+    if fault == 'submitted': journal.docstatus = 1
+    if fault == 'permission':
+        previous = namespace['frappe'].has_permission
+        def permission(dt, *args, **kw):
+            if dt == 'Account': raise PermissionError('OWNED COUNTER READ DENIAL')
+            return previous(dt, *args, **kw)
+        namespace['frappe'].has_permission = permission
+    before = copy.deepcopy(journal.accounts)
+    with display_queries(c, monkeypatch), pytest.raises(PermissionError if fault == 'permission' else DeclaredVatError):
+        journal.get_balance()
+    assert journal.accounts == before
+
+
+@pytest.mark.parametrize('major', [15, 16])
+def test_native_ordinary_balance_with_default_ar_does_not_enter_the_recorded_route(monkeypatch, upstream16, ledger_connection, major):
+    c, doc, namespace, parent, journal = context(monkeypatch, upstream16, ledger_connection, major)
+    with display_queries(c, monkeypatch): journal.get_outstanding_invoices()
+    journal.voucher_type = 'Journal Entry'  # Native AR default remains set.
+    counter = journal.accounts[-1]
+    counter.debit = counter.debit_in_account_currency = 0
+    journal.set_total_debit_credit()
+    before = len(c.sql_trace)
+    with display_queries(c, monkeypatch): journal.get_balance()
+    assert counter.debit == counter.debit_in_account_currency == 295 and journal.difference == 0
+    assert len(c.sql_trace) == before

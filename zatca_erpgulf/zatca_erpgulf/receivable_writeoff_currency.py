@@ -1,4 +1,4 @@
-"""Exact recorded carrying vectors for a full receivable write-off draft.
+"""Exact recorded carrying vectors for full or partial receivable write-offs.
 
 The effective closing rate is a representation of saved base/account amounts,
 not an invoice, market or tax rate. Native rounding must reproduce both recorded
@@ -12,9 +12,11 @@ from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudg
 from .advance_payment_collection import _amount
 
 
-def plan(debts, *, round_rate, round_quantity, round_base):
+def plan(debts, *, round_rate, round_quantity, round_base, quantities=None):
     """Return complete rows only after every native precision check succeeds."""
     result, identities, company_currency = [], set(), None
+    if quantities is not None and set(quantities) != {row['name'] for row in debts}:
+        raise AdvanceLedgerBudgetError('receivable_writeoff_document_amount')
     with localcontext() as context:
         context.prec = 160
         total = Decimal(0)
@@ -36,6 +38,23 @@ def plan(debts, *, round_rate, round_quantity, round_base):
             if (type(rate) is bool or not Decimal(str(rate)).is_finite() or Decimal(str(rate)) <= 0 or
                     _amount(round_base(float(native_quantity)*float(rate))) != base):
                 raise AdvanceLedgerBudgetError('receivable_writeoff_rate_precision')
+            if quantities is not None:
+                requested = _amount(quantities[debt['name']])
+                if requested <= 0 or requested > quantity or _amount(round_quantity(requested)) != requested:
+                    raise AdvanceLedgerBudgetError('receivable_writeoff_document_amount')
+                if requested < quantity:
+                    # Preserve the native displayed partial amount: quantity
+                    # times the representable current carrying rate. The last
+                    # share consumes the exact saved base, never a new FX guess.
+                    portion = _amount(round_base(float(requested)*float(rate)))
+                    if portion <= 0 or portion >= base:
+                        raise AdvanceLedgerBudgetError('receivable_writeoff_partial_precision')
+                    base, quantity = portion, requested
+                    rate = 1 if key[3] == owner_currency else round_rate(base/quantity)
+                    if (not Decimal(str(rate)).is_finite() or Decimal(str(rate)) <= 0 or
+                            _amount(round_base(float(quantity)*float(rate))) != base):
+                        raise AdvanceLedgerBudgetError('receivable_writeoff_rate_precision')
+                native_quantity = round_quantity(quantity)
             result.append(dict(account=key[0], party=key[2], party_type='Customer',
                 reference_type='Sales Invoice', reference_name=key[1],
                 account_currency=key[3], exchange_rate=rate,

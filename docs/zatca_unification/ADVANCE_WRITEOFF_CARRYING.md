@@ -1,5 +1,12 @@
 # Full write-off at recorded carrying amounts
 
+Follow-up: [ADVANCE_PARTIAL_WRITEOFF.md](ADVANCE_PARTIAL_WRITEOFF.md) extends this
+same planner to requested partial quantities and the native explicit balance
+action. It preserves current native displayed shares and consumes the exact
+remaining last base. The full-only restriction below records package345cddd;
+history/cancellation/repost, funding attribution and the other listed release
+requirements remain unfinished.
+
 Workstream3 remains active. This follow-up replaces the preceding foreign-account
 bulk-write-off hold with a qualified full-debt draft and currency handoff. It
 does not close Dunning conversion, partial/manual write-off editing, original

@@ -30,7 +30,13 @@ PLE update, using company transaction units; ordinary journals retain native
 behavior despite the AR default field. Exact scope and deliberate journal-field
 changes: [ADVANCE_WRITEOFF_CARRYING.md](ADVANCE_WRITEOFF_CARRYING.md).
 The earlier guards/history: [ADVANCE_RECEIVABLE_ACTIONS.md](ADVANCE_RECEIVABLE_ACTIONS.md).
-Dunning conversion, partial/manual write-off and funding attribution, base-only
+The same planner now also binds requested partial quantities and the native
+explicit balance action, preserving the displayed native share and exact saved
+last base. Qualified drafts retain the balance button at zero browser difference,
+while metadata-only capability lookup cannot synchronize stale document data.
+Native metadata/counter dimensions and English diagnostics/Arabic display are
+preserved. Evidence: [ADVANCE_PARTIAL_WRITEOFF.md](ADVANCE_PARTIAL_WRITEOFF.md).
+Dunning conversion, write-off history/cancellation/repost and funding attribution, base-only
 residuals, negative cache recovery/native lifecycle, terms/future/
 revaluation/legacy coverage and other financial requirements remain open. No externally gated acceptance or
 Workstream4 transition is inferred.

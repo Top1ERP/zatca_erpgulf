@@ -6,12 +6,14 @@
     "excerpts": {
       "validate_total_debit_and_credit": "def validate_total_debit_and_credit(self):\n\t\tif not (self.voucher_type == \"Exchange Gain Or Loss\" and self.multi_currency):\n\t\t\tif self.difference:\n\t\t\t\tfrappe.throw(\n\t\t\t\t\t_(\"Total Debit must be equal to Total Credit. The difference is {0}\").format(\n\t\t\t\t\t\tself.difference\n\t\t\t\t\t)\n\t\t\t\t)",
       "get_outstanding_invoices": "def get_outstanding_invoices(self):\n\t\tself.set(\"accounts\", [])\n\t\ttotal = 0\n\t\tfor d in self.get_values():\n\t\t\ttotal += flt(d.outstanding_amount, self.precision(\"credit\", \"accounts\"))\n\t\t\tjd1 = self.append(\"accounts\", {})\n\t\t\tjd1.account = d.account\n\t\t\tjd1.party = d.party\n\n\t\t\tif self.write_off_based_on == \"Accounts Receivable\":\n\t\t\t\tjd1.party_type = \"Customer\"\n\t\t\t\tjd1.credit_in_account_currency = flt(\n\t\t\t\t\td.outstanding_amount, self.precision(\"credit\", \"accounts\")\n\t\t\t\t)\n\t\t\t\tjd1.reference_type = \"Sales Invoice\"\n\t\t\t\tjd1.reference_name = cstr(d.name)\n\t\t\telif self.write_off_based_on == \"Accounts Payable\":\n\t\t\t\tjd1.party_type = \"Supplier\"\n\t\t\t\tjd1.debit_in_account_currency = flt(d.outstanding_amount, self.precision(\"debit\", \"accounts\"))\n\t\t\t\tjd1.reference_type = \"Purchase Invoice\"\n\t\t\t\tjd1.reference_name = cstr(d.name)\n\n\t\tjd2 = self.append(\"accounts\", {})\n\t\tif self.write_off_based_on == \"Accounts Receivable\":\n\t\t\tjd2.debit_in_account_currency = total\n\t\telif self.write_off_based_on == \"Accounts Payable\":\n\t\t\tjd2.credit_in_account_currency = total\n\n\t\tself.validate_total_debit_and_credit()",
-      "get_values": "def get_values(self):\n\t\tcond = f\" and outstanding_amount <= {self.write_off_amount}\" if flt(self.write_off_amount) > 0 else \"\"\n\n\t\tif self.write_off_based_on == \"Accounts Receivable\":\n\t\t\treturn frappe.db.sql(\n\t\t\t\t\"\"\"select name, debit_to as account, customer as party, outstanding_amount\n\t\t\t\tfrom `tabSales Invoice` where docstatus = 1 and company = {}\n\t\t\t\tand outstanding_amount > 0 {}\"\"\".format(\"%s\", cond),\n\t\t\t\tself.company,\n\t\t\t\tas_dict=True,\n\t\t\t)\n\t\telif self.write_off_based_on == \"Accounts Payable\":\n\t\t\treturn frappe.db.sql(\n\t\t\t\t\"\"\"select name, credit_to as account, supplier as party, outstanding_amount\n\t\t\t\tfrom `tabPurchase Invoice` where docstatus = 1 and company = {}\n\t\t\t\tand outstanding_amount > 0 {}\"\"\".format(\"%s\", cond),\n\t\t\t\tself.company,\n\t\t\t\tas_dict=True,\n\t\t\t)"
+      "get_values": "def get_values(self):\n\t\tcond = f\" and outstanding_amount <= {self.write_off_amount}\" if flt(self.write_off_amount) > 0 else \"\"\n\n\t\tif self.write_off_based_on == \"Accounts Receivable\":\n\t\t\treturn frappe.db.sql(\n\t\t\t\t\"\"\"select name, debit_to as account, customer as party, outstanding_amount\n\t\t\t\tfrom `tabSales Invoice` where docstatus = 1 and company = {}\n\t\t\t\tand outstanding_amount > 0 {}\"\"\".format(\"%s\", cond),\n\t\t\t\tself.company,\n\t\t\t\tas_dict=True,\n\t\t\t)\n\t\telif self.write_off_based_on == \"Accounts Payable\":\n\t\t\treturn frappe.db.sql(\n\t\t\t\t\"\"\"select name, credit_to as account, supplier as party, outstanding_amount\n\t\t\t\tfrom `tabPurchase Invoice` where docstatus = 1 and company = {}\n\t\t\t\tand outstanding_amount > 0 {}\"\"\".format(\"%s\", cond),\n\t\t\t\tself.company,\n\t\t\t\tas_dict=True,\n\t\t\t)",
+      "get_balance": "def get_balance(self, difference_account=None):\n\t\tif not self.get(\"accounts\"):\n\t\t\tmsgprint(_(\"'Entries' cannot be empty\"), raise_exception=True)\n\t\telse:\n\t\t\tself.total_debit, self.total_credit = 0, 0\n\t\t\tdiff = flt(self.difference, self.precision(\"difference\"))\n\n\t\t\t# If any row without amount, set the diff on that row\n\t\t\tif diff:\n\t\t\t\tblank_row = None\n\t\t\t\tfor d in self.get(\"accounts\"):\n\t\t\t\t\tif not d.credit_in_account_currency and not d.debit_in_account_currency and diff != 0:\n\t\t\t\t\t\tblank_row = d\n\n\t\t\t\tif not blank_row:\n\t\t\t\t\tblank_row = self.append(\n\t\t\t\t\t\t\"accounts\",\n\t\t\t\t\t\t{\n\t\t\t\t\t\t\t\"account\": difference_account,\n\t\t\t\t\t\t\t\"cost_center\": erpnext.get_default_cost_center(self.company),\n\t\t\t\t\t\t},\n\t\t\t\t\t)\n\n\t\t\t\tblank_row.exchange_rate = 1\n\t\t\t\tif diff > 0:\n\t\t\t\t\tblank_row.credit_in_account_currency = diff\n\t\t\t\t\tblank_row.credit = diff\n\t\t\t\telif diff < 0:\n\t\t\t\t\tblank_row.debit_in_account_currency = abs(diff)\n\t\t\t\t\tblank_row.debit = abs(diff)\n\n\t\t\tself.set_total_debit_credit()\n\t\t\tself.validate_total_debit_and_credit()"
     },
     "excerpt_sha256": {
       "validate_total_debit_and_credit": "ca2fff49e6635fc9bb5148e2ec84eafc076d83199ef328beef7db9c3aec6f5db",
       "get_outstanding_invoices": "f43abe7b551c7f6f72fa17b08969b06b640541f0d581a55a800ef07c608cf8a4",
-      "get_values": "fb8fa9698f68fc0457f66e660a026e28f8719f3659ea65542d1c1d4a791200ca"
+      "get_values": "fb8fa9698f68fc0457f66e660a026e28f8719f3659ea65542d1c1d4a791200ca",
+      "get_balance": "426f5a584a79c1c102c629bde3c76b844a856753ffdb73d050c7d2defa562da9"
     },
     "account_metadata": {
       "file": "accounts/doctype/journal_entry_account/journal_entry_account.json",
@@ -55,7 +57,24 @@
           "default": null,
           "depends_on": "eval:doc.voucher_type == 'Write Off Entry'",
           "options": "Company:company:default_currency"
+        },
+        "get_balance": {
+          "fieldtype": "Button",
+          "label": "Make Difference Entry",
+          "depends_on": "difference"
         }
+      }
+    },
+    "journal_ui": {
+      "file": "accounts/doctype/journal_entry/journal_entry.js",
+      "sha256": "cfccb0a7bef4df465d78faf5a09019da325f420bc649c886a37cdad2e641f91e",
+      "excerpts": {
+        "set_debit_credit_in_company_currency": "function (frm, cdt, cdn) {\n\t\tvar row = locals[cdt][cdn];\n\n\t\tfrappe.model.set_value(\n\t\t\tcdt,\n\t\t\tcdn,\n\t\t\t\"debit\",\n\t\t\tflt(flt(row.debit_in_account_currency) * row.exchange_rate, precision(\"debit\", row))\n\t\t);\n\n\t\tfrappe.model.set_value(\n\t\t\tcdt,\n\t\t\tcdn,\n\t\t\t\"credit\",\n\t\t\tflt(flt(row.credit_in_account_currency) * row.exchange_rate, precision(\"credit\", row))\n\t\t);\n\n\t\tcur_frm.cscript.update_totals(frm.doc);\n\t}",
+        "get_balance": "function (doc, dt, dn) {\n\tcur_frm.cscript.update_totals(doc);\n\tcur_frm.call(\"get_balance\", null, () => {\n\t\tcur_frm.refresh();\n\t});\n}"
+      },
+      "excerpt_sha256": {
+        "set_debit_credit_in_company_currency": "8f9a7360f75c378c5969a45d1ba8739200902f7ca9b486724fecf44c1e18059a",
+        "get_balance": "00e59ac22e69516b7d0e669d39bc4f634b33665d6641fc2b8b3ebbd8f5132408"
       }
     }
   },
@@ -66,12 +85,14 @@
     "excerpts": {
       "validate_total_debit_and_credit": "def validate_total_debit_and_credit(self):\n\t\tif not (self.voucher_type == \"Exchange Gain Or Loss\" and self.multi_currency):\n\t\t\tif self.difference:\n\t\t\t\tfrappe.throw(\n\t\t\t\t\t_(\"Total Debit must be equal to Total Credit. The difference is {0}\").format(\n\t\t\t\t\t\tself.difference\n\t\t\t\t\t)\n\t\t\t\t)",
       "get_outstanding_invoices": "def get_outstanding_invoices(self):\n\t\tself.set(\"accounts\", [])\n\t\ttotal = 0\n\t\tfor d in self.get_values():\n\t\t\ttotal += flt(d.outstanding_amount, self.precision(\"credit\", \"accounts\"))\n\t\t\tjd1 = self.append(\"accounts\", {})\n\t\t\tjd1.account = d.account\n\t\t\tjd1.party = d.party\n\n\t\t\tif self.write_off_based_on == \"Accounts Receivable\":\n\t\t\t\tjd1.party_type = \"Customer\"\n\t\t\t\tjd1.credit_in_account_currency = flt(\n\t\t\t\t\td.outstanding_amount, self.precision(\"credit\", \"accounts\")\n\t\t\t\t)\n\t\t\t\tjd1.reference_type = \"Sales Invoice\"\n\t\t\t\tjd1.reference_name = cstr(d.name)\n\t\t\telif self.write_off_based_on == \"Accounts Payable\":\n\t\t\t\tjd1.party_type = \"Supplier\"\n\t\t\t\tjd1.debit_in_account_currency = flt(d.outstanding_amount, self.precision(\"debit\", \"accounts\"))\n\t\t\t\tjd1.reference_type = \"Purchase Invoice\"\n\t\t\t\tjd1.reference_name = cstr(d.name)\n\n\t\tjd2 = self.append(\"accounts\", {})\n\t\tif self.write_off_based_on == \"Accounts Receivable\":\n\t\t\tjd2.debit_in_account_currency = total\n\t\telif self.write_off_based_on == \"Accounts Payable\":\n\t\t\tjd2.credit_in_account_currency = total\n\n\t\tself.validate_total_debit_and_credit()",
-      "get_values": "def get_values(self):\n\t\tcond = (\n\t\t\tf\" and outstanding_amount <= {flt(self.write_off_amount)}\"\n\t\t\tif flt(self.write_off_amount) > 0\n\t\t\telse \"\"\n\t\t)\n\n\t\tif self.write_off_based_on == \"Accounts Receivable\":\n\t\t\treturn frappe.db.sql(\n\t\t\t\t\"\"\"select name, debit_to as account, customer as party, outstanding_amount\n\t\t\t\tfrom `tabSales Invoice` where docstatus = 1 and company = {}\n\t\t\t\tand outstanding_amount > 0 {}\"\"\".format(\"%s\", cond),\n\t\t\t\tself.company,\n\t\t\t\tas_dict=True,\n\t\t\t)\n\t\telif self.write_off_based_on == \"Accounts Payable\":\n\t\t\treturn frappe.db.sql(\n\t\t\t\t\"\"\"select name, credit_to as account, supplier as party, outstanding_amount\n\t\t\t\tfrom `tabPurchase Invoice` where docstatus = 1 and company = {}\n\t\t\t\tand outstanding_amount > 0 {}\"\"\".format(\"%s\", cond),\n\t\t\t\tself.company,\n\t\t\t\tas_dict=True,\n\t\t\t)"
+      "get_values": "def get_values(self):\n\t\tcond = (\n\t\t\tf\" and outstanding_amount <= {flt(self.write_off_amount)}\"\n\t\t\tif flt(self.write_off_amount) > 0\n\t\t\telse \"\"\n\t\t)\n\n\t\tif self.write_off_based_on == \"Accounts Receivable\":\n\t\t\treturn frappe.db.sql(\n\t\t\t\t\"\"\"select name, debit_to as account, customer as party, outstanding_amount\n\t\t\t\tfrom `tabSales Invoice` where docstatus = 1 and company = {}\n\t\t\t\tand outstanding_amount > 0 {}\"\"\".format(\"%s\", cond),\n\t\t\t\tself.company,\n\t\t\t\tas_dict=True,\n\t\t\t)\n\t\telif self.write_off_based_on == \"Accounts Payable\":\n\t\t\treturn frappe.db.sql(\n\t\t\t\t\"\"\"select name, credit_to as account, supplier as party, outstanding_amount\n\t\t\t\tfrom `tabPurchase Invoice` where docstatus = 1 and company = {}\n\t\t\t\tand outstanding_amount > 0 {}\"\"\".format(\"%s\", cond),\n\t\t\t\tself.company,\n\t\t\t\tas_dict=True,\n\t\t\t)",
+      "get_balance": "def get_balance(self, difference_account=None):\n\t\tif not self.get(\"accounts\"):\n\t\t\tmsgprint(_(\"'Entries' cannot be empty\"), raise_exception=True)\n\t\telse:\n\t\t\tself.total_debit, self.total_credit = 0, 0\n\t\t\tdiff = flt(self.difference, self.precision(\"difference\"))\n\n\t\t\t# If any row without amount, set the diff on that row\n\t\t\tif diff:\n\t\t\t\tblank_row = None\n\t\t\t\tfor d in self.get(\"accounts\"):\n\t\t\t\t\tif not d.credit_in_account_currency and not d.debit_in_account_currency and diff != 0:\n\t\t\t\t\t\tblank_row = d\n\n\t\t\t\tif not blank_row:\n\t\t\t\t\tblank_row = self.append(\n\t\t\t\t\t\t\"accounts\",\n\t\t\t\t\t\t{\n\t\t\t\t\t\t\t\"account\": difference_account,\n\t\t\t\t\t\t\t\"cost_center\": erpnext.get_default_cost_center(self.company),\n\t\t\t\t\t\t},\n\t\t\t\t\t)\n\n\t\t\t\tblank_row.exchange_rate = 1\n\t\t\t\tif diff > 0:\n\t\t\t\t\tblank_row.credit_in_account_currency = diff\n\t\t\t\t\tblank_row.credit = diff\n\t\t\t\telif diff < 0:\n\t\t\t\t\tblank_row.debit_in_account_currency = abs(diff)\n\t\t\t\t\tblank_row.debit = abs(diff)\n\n\t\t\tself.set_total_debit_credit()\n\t\t\tself.validate_total_debit_and_credit()"
     },
     "excerpt_sha256": {
       "validate_total_debit_and_credit": "ca2fff49e6635fc9bb5148e2ec84eafc076d83199ef328beef7db9c3aec6f5db",
       "get_outstanding_invoices": "f43abe7b551c7f6f72fa17b08969b06b640541f0d581a55a800ef07c608cf8a4",
-      "get_values": "d8d0d1b4d1d2e158908e5f595a0da07ae22c3a095a35b53bda3c1144dba6ef55"
+      "get_values": "d8d0d1b4d1d2e158908e5f595a0da07ae22c3a095a35b53bda3c1144dba6ef55",
+      "get_balance": "426f5a584a79c1c102c629bde3c76b844a856753ffdb73d050c7d2defa562da9"
     },
     "account_metadata": {
       "file": "accounts/doctype/journal_entry_account/journal_entry_account.json",
@@ -115,7 +136,24 @@
           "default": null,
           "depends_on": "eval:doc.voucher_type == 'Write Off Entry'",
           "options": "Company:company:default_currency"
+        },
+        "get_balance": {
+          "fieldtype": "Button",
+          "label": "Make Difference Entry",
+          "depends_on": "difference"
         }
+      }
+    },
+    "journal_ui": {
+      "file": "accounts/doctype/journal_entry/journal_entry.js",
+      "sha256": "4f9f0d49c0ab81dd48e41ae0dd87067fcf0eaceadb938388c7344c32f4d98c81",
+      "excerpts": {
+        "set_debit_credit_in_company_currency": "function (frm, cdt, cdn) {\n\t\tvar row = locals[cdt][cdn];\n\n\t\tfrappe.model.set_value(\n\t\t\tcdt,\n\t\t\tcdn,\n\t\t\t\"debit\",\n\t\t\tflt(flt(row.debit_in_account_currency) * row.exchange_rate, precision(\"debit\", row))\n\t\t);\n\n\t\tfrappe.model.set_value(\n\t\t\tcdt,\n\t\t\tcdn,\n\t\t\t\"credit\",\n\t\t\tflt(flt(row.credit_in_account_currency) * row.exchange_rate, precision(\"credit\", row))\n\t\t);\n\n\t\tfrm.cscript.update_totals(frm.doc);\n\t}",
+        "get_balance": "function (doc, dt, dn) {\n\tcur_frm.cscript.update_totals(doc);\n\tcur_frm.call(\"get_balance\", null, () => {\n\t\tcur_frm.refresh();\n\t});\n}"
+      },
+      "excerpt_sha256": {
+        "set_debit_credit_in_company_currency": "3afd4a49711981c9af7cae4e37c221e9b89eaa754c1a3ecb15cf13e1fe7c97d9",
+        "get_balance": "00e59ac22e69516b7d0e669d39bc4f634b33665d6641fc2b8b3ebbd8f5132408"
       }
     }
   }

@@ -16,7 +16,7 @@ from zatca_erpgulf.zatca_erpgulf.tests import offline_rehearsal_plugin as plugin
 from zatca_erpgulf.zatca_erpgulf.tests.rehearsal_guard import (
     OfflineRehearsalGuard, RehearsalBlocked, private_server_commands,
 )
-from zatca_erpgulf.zatca_erpgulf.tests.rehearsal_selection import selected_paths, LOCAL_SUITES, PRIVATE_SUITES
+from zatca_erpgulf.zatca_erpgulf.tests.rehearsal_selection import selected_paths, LOCAL_SUITES, PRIVATE_SUITES, UI_SUITES, TEST_DIRECTORY
 
 
 class SocketStub:
@@ -248,6 +248,34 @@ def test_runner_uses_fixed_manifest_and_clears_inherited_pytest_and_sql_options(
     assert keywords["env"]["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] == "1"
     assert ("ZATCA_RUN_ISOLATED_MARIADB" in keywords["env"]) is private
     assert not any("PRIVATE-SECRET" in argument for argument in command)
+
+
+def test_ui_runner_uses_only_registered_vm_contracts_and_no_sql_option(monkeypatch):
+    monkeypatch.setattr(runner.sys, 'argv', ['rehearsal', '--ui'])
+    monkeypatch.setenv('ZATCA_RUN_ISOLATED_MARIADB', '1')
+    monkeypatch.setenv('NODE_OPTIONS', '--require unsafe_preload')
+    monkeypatch.setenv('NODE_PATH', '/untrusted')
+    monkeypatch.setattr(runner.shutil, 'which', lambda name: '/usr/bin/node' if name == 'node' else None)
+    invoked = Mock(return_value=SimpleNamespace(returncode=0))
+    monkeypatch.setattr(runner.subprocess, 'run', invoked)
+    assert runner.main() == 0
+    assert len(set(UI_SUITES)) == len(UI_SUITES) == invoked.call_count
+    for call, name in zip(invoked.call_args_list, UI_SUITES):
+        command = call.args[0]
+        assert command == ['/usr/bin/node', str(call.kwargs['cwd']/TEST_DIRECTORY/('test_'+name+'.js'))]
+        assert Path(command[1]).is_file()
+        assert 'ZATCA_RUN_ISOLATED_MARIADB' not in call.kwargs['env']
+        assert 'NODE_OPTIONS' not in call.kwargs['env'] and 'NODE_PATH' not in call.kwargs['env']
+
+
+@pytest.mark.parametrize('arguments', [['--ui', '--private-sql'], ['--ui', '--profile', 'issuer-binding']])
+def test_ui_runner_cannot_select_sql_or_another_profile(monkeypatch, arguments):
+    monkeypatch.setattr(runner.sys, 'argv', ['rehearsal', *arguments])
+    invoked = Mock()
+    monkeypatch.setattr(runner.subprocess, 'run', invoked)
+    with pytest.raises(SystemExit) as caught: runner.main()
+    assert caught.value.code != 0
+    invoked.assert_not_called()
 
 
 @pytest.mark.parametrize("option", ["--site", "--url", "--socket", "--otp", "--deploy", "--basetemp"])

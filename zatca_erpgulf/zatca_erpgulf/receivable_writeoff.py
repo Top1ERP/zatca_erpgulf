@@ -7,6 +7,7 @@ and GL projection remain native before an independently checked currency handoff
 """
 
 import frappe
+import erpnext
 from frappe import _
 from frappe.utils import flt
 from frappe.query_builder import Criterion
@@ -20,6 +21,26 @@ from .receivable_selector import read_invoice_reference_vectors
 from .receivable_writeoff_currency import plan
 from .template_vat_source import fail_declared_vat
 from .zatca_runtime import supports_advance_deduction_schema
+
+
+BALANCE_REVIEW = 'Review the write-off counter-account and use Make Difference Entry to refresh the draft amounts before saving.'
+
+
+def _review(error):
+    message = BALANCE_REVIEW if error.code.startswith('receivable_writeoff_counterleg') else REVIEW
+    fail_declared_vat(frappe, _, 'receivable_writeoff', message, error.code)
+
+
+def set_onload(document):
+    # Transport-only capability, not a stored field or permission grant.
+    document.set_onload('zatca_writeoff_supported', supports_advance_deduction_schema())
+
+
+@frappe.whitelist()
+def get_support():
+    """Metadata-only capability for an unsaved form without server onload data."""
+    frappe.has_permission('Journal Entry', 'read', throw=True)
+    return bool(supports_advance_deduction_schema())
 
 
 def _candidates(company, maximum, names=None):
@@ -110,18 +131,18 @@ def _enabled(document):
         document.get('voucher_type') == 'Write Off Entry' and supports_advance_deduction_schema())
 
 
-def _plan(document, debts):
+def _plan(document, debts, quantities=None):
     def rounded(field):
         precision = document.precision(field, 'accounts')
         if type(precision) is not int or not 0 <= precision <= 15:
             raise AdvanceLedgerBudgetError('receivable_writeoff_field_precision')
         return lambda value: flt(value, precision)
     return plan(debts, round_rate=rounded('exchange_rate'),
-        round_quantity=rounded('credit_in_account_currency'), round_base=rounded('credit'))
+        round_quantity=rounded('credit_in_account_currency'), round_base=rounded('credit'), quantities=quantities)
 
 
-def _document_plan(document):
-    """Rebind full selected debt before native rates or a new GL map can use it."""
+def _document_plan(document, *, rebalance=False):
+    """Bind requested quantities to current debt before rates or GL can use it."""
     entries, counters = [], []
     for row in document.get('accounts') or ():
         if row.get('reference_type') == 'Sales Invoice' and row.get('party_type') == 'Customer':
@@ -129,10 +150,12 @@ def _document_plan(document):
         else:
             counters.append(row)
     names = [row.get('reference_name') for row in entries]
-    if (not entries or len(counters) != 1 or any(type(name) is not str or not name for name in names)
+    if (not entries or len(counters) > 1 or (not rebalance and not counters) or
+            any(type(name) is not str or not name for name in names)
             or len(set(names)) != len(names)):
         raise AdvanceLedgerBudgetError('receivable_writeoff_document_shape')
-    planned = _plan(document, _recorded_debts(document, names))
+    planned = _plan(document, _recorded_debts(document, names),
+        quantities={row.reference_name: row.get('credit_in_account_currency') for row in entries})
     by_name = {row['reference_name']: row for row in planned[:-1]}
     ordered = []
     for row in entries:
@@ -142,14 +165,59 @@ def _document_plan(document):
                 _amount(row.get('credit_in_account_currency')) != _amount(expected['credit_in_account_currency'])):
             raise AdvanceLedgerBudgetError('receivable_writeoff_document_amount')
         ordered.append((row, expected))
-    counter, expected = counters[0], planned[-1]
-    if (counter.get('party') or counter.get('party_type') or counter.get('reference_type') or counter.get('reference_name') or
-            counter.get('account_currency') != expected['account_currency'] or
-            _amount(counter.get('debit_in_account_currency')) != _amount(expected['debit_in_account_currency']) or
-            _amount(counter.get('credit_in_account_currency')) != 0):
-        raise AdvanceLedgerBudgetError('receivable_writeoff_counterleg')
+    counter, expected = (counters[0] if counters else None), planned[-1]
+    if counter is not None:
+        allowed_currency = (None, '', expected['account_currency']) if rebalance else (expected['account_currency'],)
+        if (counter.get('party') or counter.get('party_type') or counter.get('reference_type') or counter.get('reference_name') or
+                counter.get('account_currency') not in allowed_currency or _amount(counter.get('debit_in_account_currency')) < 0 or
+                (not rebalance and _amount(counter.get('debit_in_account_currency')) != _amount(expected['debit_in_account_currency'])) or
+                _amount(counter.get('credit_in_account_currency')) != 0):
+            raise AdvanceLedgerBudgetError('receivable_writeoff_counterleg')
     ordered.append((counter, expected))
     return ordered
+
+
+def balance_accounts(document, native, difference_account=None):
+    """Refresh only the in-memory draft after the explicit native balance action."""
+    if not _enabled(document):
+        return native(difference_account=difference_account)
+    try:
+        if document.get('docstatus') != 0:
+            raise AdvanceLedgerBudgetError('receivable_writeoff_document_state')
+        ordered = _document_plan(document, rebalance=True)
+        counter, expected = ordered[-1]
+        account_name = (counter.get('account') if counter is not None else None) or difference_account
+        if account_name:
+            if type(account_name) is not str:
+                raise AdvanceLedgerBudgetError('receivable_writeoff_counterleg_account')
+            frappe.has_permission('Account', 'read', account_name, throw=True)
+            account = frappe.qb.DocType('Account')
+            owners = (frappe.qb.from_(account).select(account.company, account.account_currency)
+                .where(account.name == account_name).run(as_dict=True))
+            if (len(owners) != 1 or owners[0].company != document.company or
+                    owners[0].account_currency != expected['account_currency']):
+                raise AdvanceLedgerBudgetError('receivable_writeoff_counterleg_account')
+        # No identity or money is changed until every source and account check
+        # has succeeded. Preserve the user's selected counter-account.
+        if counter is None:
+            # Keep the native new-counter metadata; existing dimensions belong
+            # to the user and must not be overwritten when rebalancing.
+            cost_center = erpnext.get_default_cost_center(document.company)
+            counter = document.append('accounts', dict(account=account_name, cost_center=cost_center))
+            ordered[-1] = (counter, expected)
+        elif not counter.get('account') and account_name:
+            counter.account = account_name
+        fields = ('account_currency', 'exchange_rate', 'debit', 'credit',
+            'debit_in_account_currency', 'credit_in_account_currency')
+        for row, values in ordered:
+            row.update({field: values[field] for field in fields})
+        if any(values['account_currency'] != expected['account_currency'] for row, values in ordered):
+            document.multi_currency = 1
+        document.set_total_debit_credit()
+        document.validate_total_debit_and_credit()
+        set_onload(document)
+    except AdvanceLedgerBudgetError as error:
+        _review(error)
 
 
 def populate_accounts(document, native):
@@ -164,8 +232,9 @@ def populate_accounts(document, native):
             document.multi_currency = 1
         document.set_total_debit_credit()
         document.validate_total_debit_and_credit()
+        set_onload(document)
     except AdvanceLedgerBudgetError as error:
-        fail_declared_vat(frappe, _, 'receivable_writeoff', REVIEW, error.code)
+        _review(error)
 
 
 def bind_exchange_rates(document):
@@ -176,7 +245,7 @@ def bind_exchange_rates(document):
         for row, expected in ordered:
             row.exchange_rate = expected['exchange_rate']
     except AdvanceLedgerBudgetError as error:
-        fail_declared_vat(frappe, _, 'receivable_writeoff', REVIEW, error.code)
+        _review(error)
 
 
 def bind_gl(document, rows):
@@ -204,7 +273,7 @@ def bind_gl(document, rows):
         document.transaction_currency, document.transaction_exchange_rate = currency, 1
         return rows
     except AdvanceLedgerBudgetError as error:
-        fail_declared_vat(frappe, _, 'receivable_writeoff', REVIEW, error.code)
+        _review(error)
 
 
 def get_values(document, native):
@@ -214,4 +283,4 @@ def get_values(document, native):
     try:
         return _recorded_values(document)
     except AdvanceLedgerBudgetError as error:
-        fail_declared_vat(frappe, _, 'receivable_writeoff', REVIEW, error.code)
+        _review(error)

@@ -1,6 +1,31 @@
 # Implementation status — 2026-12-28
 
-## Current integration — full write-off at recorded carrying base/account values
+## Current integration — partial write-off and explicit native balance action
+
+The same carrying planner now handles positive requested quantities bounded by
+current debt. Partial shares use native displayed rate/amount rounding; the last
+share consumes exact remaining base. The existing balance action updates only
+the draft, preserving or creating one checked Company counterleg and retaining
+user dimensions/native new-leg cost center. No automatic money update/save occurs
+on form open or field change. The qualified draft balance button remains available
+at zero UI difference; custom visibility/native other-mode behavior is preserved.
+An authenticated read-only schema capability cannot synchronize a stale document
+over edits made while waiting. Scope and deliberate money/UX changes:
+[ADVANCE_PARTIAL_WRITEOFF.md](ADVANCE_PARTIAL_WRITEOFF.md).
+
+Checks:491 broad private cases pass, followed by130 complete write-off cases for
+transport changes and six overlapping native counter-metadata checks. Local280
+pass, with15 overlapping endpoint/translation checks after the button-label key.
+UI44 VM contracts pass. Registration307/158/1 UI; fixed81 not rerun. Immutable/
+native/source and live HEAD/address/signature/dirty witnesses match. No live,
+installed Company or authority action occurred.
+
+Write-off history/cancellation/repost remains a release blocker and next native
+lifecycle task. Future advance funding attribution, Dunning conversion, zero-base
+residuals, installed precision/hooks/permissions and the other Workstream3 work
+remain open. No Workstream4 transition or externally gated acceptance.
+
+## Previous integration — full write-off at recorded carrying base/account values
 
 Qualified Customer Write Off Entry drafts now retain actual base/account debt
 instead of adding unlike account quantities or reapplying an invoice rate to a

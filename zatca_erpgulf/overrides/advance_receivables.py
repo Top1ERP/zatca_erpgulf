@@ -95,6 +95,15 @@ class ZatcaPaymentReconciliation(PaymentReconciliation):
 
 
 class ZatcaJournalEntry(JournalEntry):
+    def onload(self):
+        result = super().onload()
+        receivable_writeoff.set_onload(self)
+        return result
+
+    @frappe.whitelist()
+    def get_balance(self, difference_account=None):
+        return receivable_writeoff.balance_accounts(self, super().get_balance, difference_account)
+
     @frappe.whitelist()
     def get_outstanding_invoices(self):
         return receivable_writeoff.populate_accounts(self, super().get_outstanding_invoices)

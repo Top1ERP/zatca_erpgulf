@@ -335,6 +335,7 @@ jinja = {
 
 
 doctype_js = {
+    "Journal Entry": "public/js/zatca_writeoff_balance.js",
     "Sales Invoice": [
         # "public/js/draft.js",
         "public/js/our_sales_invoice.js",
