@@ -1,12 +1,14 @@
 """Pinned full native constructor and monetary/reference helpers.
 
 New-document metadata/contact/bank services and unsaved ORM assignments are
-explicit seams. Native payment/FX/allocation/difference arithmetic is retained;
-this is not an installed Document save/submit or Payment Request qualification.
+explicit seams. Native payment/FX/allocation/difference arithmetic and Payment
+Request SQL/splitting are retained. Reference-child copying is a declared ORM
+seam; no installed Document or Payment Request lifecycle is qualified here.
 """
 
 import __future__
 import ast
+from copy import deepcopy
 from datetime import date
 import hashlib
 import json
@@ -15,7 +17,9 @@ from types import MethodType, SimpleNamespace
 from unittest.mock import Mock
 
 import frappe
+from frappe.query_builder import Tuple
 from frappe.utils import getdate
+from pypika.functions import Coalesce
 
 from .test_advance_financial_pipeline import ROOTS
 from .test_receivable_selector_mariadb import Reconciliation
@@ -54,14 +58,18 @@ def constructor(monkeypatch, c, target, runtime, major):
         return original_value(dt, name, field, **options)
     runtime.db.get_value = value
     runtime.get_lazy_doc = runtime.get_doc
+    # Unsaved reference-child copy is an explicit ORM seam. Dunning references
+    # here have no stored identity; native allocator owns every new amount,
+    # idx and Payment Request assignment after this private copy.
+    runtime.copy_doc = lambda row: Row(deepcopy(row))
     target.check_permission = Mock(return_value=True)
     bank = frappe._dict(account='BANK', account_currency='SAR')
-    scope = dict(__name__='pinned_dunning_payment', frappe=runtime, _=str, date=date, flt=c.flt,
+    scope = dict(__name__='pinned_dunning_payment', frappe=runtime, _=str, date=date, flt=c.flt, Tuple=Tuple, Coalesce=Coalesce,
         erpnext=SimpleNamespace(get_company_currency=lambda company: 'SAR'),
         getdate=lambda value=None: getdate('2026-10-10' if value is None else value), nowdate=lambda: '2026-10-10',
         scrub=frappe.scrub, get_party_account=lambda *args: 'AR', get_bank_cash_account=lambda *args: bank,
         get_party_bank_account=lambda *args: None, complete_contact_details=Mock(),
-        update_accounting_dimensions=Mock(), allocate_open_payment_requests_to_references=Mock(),
+        update_accounting_dimensions=Mock(),
         get_account_currency=lambda account: c.currencies[account],
         get_advance_payment_doctypes=lambda: ['Sales Order', 'Purchase Order'],
         get_exchange_rate=lambda source, dest, *args: 1 if source == dest else target.conversion_rate)

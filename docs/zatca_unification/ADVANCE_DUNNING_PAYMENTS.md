@@ -60,6 +60,9 @@ Postconditions refuse changed Company, Customer/type/direction, AR account/unit,
 Customer amount and grouped invoice/term allocations, including changes introduced
 by a custom native service. Native Payment Request splitting can retain several
 rows for one invoice/term provided their grouped allocation is unchanged.
+The subsequent actual native request-query/splitting qualification, including
+foreign recalculation differences, is in
+[ADVANCE_DUNNING_PAYMENT_REQUESTS.md](ADVANCE_DUNNING_PAYMENT_REQUESTS.md).
 
 Full native controls establish that both versions already append the fee
 outside the overdue-row loop. Several selected terms and unresolved fee-only

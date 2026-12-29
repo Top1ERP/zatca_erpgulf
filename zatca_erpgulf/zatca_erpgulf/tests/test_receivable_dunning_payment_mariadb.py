@@ -69,6 +69,10 @@ def owned_fee_sources(owned_status_tables, ledger_connection):
             'ADD COLUMN account varchar(140),ADD COLUMN cost_center varchar(140),ADD COLUMN custom_zatca_dunning varchar(140),ADD COLUMN idx int')
         cursor.execute('DROP TABLE IF EXISTS `tabPayment Entry Reference`')
         cursor.execute('CREATE TABLE `tabPayment Entry Reference` (parent varchar(140),reference_doctype varchar(140),reference_name varchar(140)) ENGINE=InnoDB')
+        cursor.execute('DROP TABLE IF EXISTS `tabPayment Request`')
+        cursor.execute('CREATE TABLE `tabPayment Request` (name varchar(140) primary key,reference_doctype varchar(140),'
+            'reference_name varchar(140),outstanding_amount decimal(21,9),status varchar(30),docstatus int,'
+            'transaction_date date,creation datetime) ENGINE=InnoDB')
     ledger_connection.commit()
 
 
@@ -638,3 +642,90 @@ def test_fee_guard_preserves_representable_overpayment_without_rounding_foreign_
             with pytest.raises(DeclaredVatError) as caught: service.validate_fees(payment, lock=True)
             assert caught.value.canonical.endswith('receivable_dunning_payment_unallocated_precision')
     assert payment == original
+
+
+@pytest.mark.parametrize('major', [15, 16])
+@pytest.mark.parametrize('requests,terms,expected', [
+    ([3, 4], 1, [('PR-1', 3), ('PR-2', 4), (None, 3)]),
+    ([10], 1, [('PR-1', 10)]),
+    ([20], 1, [('PR-1', 10)]),
+    ([3, 20], 1, [('PR-1', 3), ('PR-2', 7)]),
+    ([5, 3], 2, [('PR-1', 5), ('PR-2', 3), (None, 2)]),
+    ([], 1, [(None, 10)]),
+])
+def test_actual_native_payment_request_discovery_and_split_preserve_current_claim_and_one_fee(
+        monkeypatch, upstream16, ledger_connection, owned_fee_sources, major, requests, terms, expected):
+    from .dunning_payment_native_fixture import constructor
+    c, target, runtime = fee_context(monkeypatch, upstream16, ledger_connection, major, terms=terms)
+    records = [(f'PR-{index}', 'Sales Invoice', 'ADVANCE', amount, 'Requested', 1,
+        f'2026-10-0{index}', f'2026-10-0{index} 09:00:00') for index, amount in enumerate(requests, 1)]
+    # Earlier irrelevant/draft/paid/empty/negative requests must not consume
+    # a current claim or make a smaller valid request disappear.
+    records.extend((name, dt, invoice, amount, status, state, '2026-09-01', '2026-09-01 09:00:00')
+        for name, dt, invoice, amount, status, state in (
+            ('UNRELATED', 'Sales Invoice', 'FINAL', 100, 'Requested', 1),
+            ('WRONG-TYPE', 'Sales Order', 'ADVANCE', 100, 'Requested', 1),
+            ('DRAFT', 'Sales Invoice', 'ADVANCE', 100, 'Requested', 0),
+            ('PAID', 'Sales Invoice', 'ADVANCE', 100, 'Paid', 1),
+            ('EMPTY', 'Sales Invoice', 'ADVANCE', 0, 'Requested', 1),
+            ('NEGATIVE', 'Sales Invoice', 'ADVANCE', -1, 'Requested', 1)))
+    with ledger_connection.cursor() as cursor:
+        # Reverse insertion proves the native date/creation ordering rather
+        # than relying on fixture insertion order for ownership of a split.
+        cursor.executemany('INSERT INTO `tabPayment Request` VALUES (%s,%s,%s,%s,%s,%s,%s,%s)', records[::-1])
+    before = c.runtime.db.sql('SELECT * FROM `tabPayment Request` ORDER BY name', (), as_dict=True)
+    with display_queries(c, monkeypatch):
+        partial(c, ledger_connection)
+        if terms == 2:
+            with ledger_connection.cursor() as cursor:
+                cursor.execute("UPDATE `tabPayment Schedule` SET outstanding=5 WHERE parent='ADVANCE'")
+        constructor(monkeypatch, c, target, runtime, major)
+        control = service.get_payment_entry('Dunning', target.name, reference_date='2026-10-10',
+            created_from_payment_request=True)
+        start = len(c.sql_trace)
+        result = service.get_payment_entry('Dunning', target.name, reference_date='2026-10-10')
+    assert sum('`tabPayment Request`' in sql for sql, unused in c.sql_trace[start:]) == 1
+    assert [(row.payment_request, row.allocated_amount) for row in result.references] == expected
+    assert all(row.reference_doctype == 'Sales Invoice' and row.reference_name == 'ADVANCE' for row in result.references)
+    assert sum(D(str(row.allocated_amount)) for row in result.references) == 10
+    assert len(result.deductions) == 1 and fees.reference(result.deductions[0]) == target.name
+    for field in ('paid_amount', 'received_amount', 'base_paid_amount', 'base_received_amount',
+            'total_allocated_amount', 'base_total_allocated_amount', 'unallocated_amount',
+            'source_exchange_rate', 'target_exchange_rate', 'difference_amount'):
+        assert result.get(field) == control.get(field)
+    assert c.runtime.db.sql('SELECT * FROM `tabPayment Request` ORDER BY name', (), as_dict=True) == before
+
+
+@pytest.mark.parametrize('major', [15, 16])
+@pytest.mark.parametrize('split,base,valid', [((57.5, 57.5), '359.20', True), ((1, 114), '359.19', False)])
+def test_native_recalculation_after_foreign_request_split_exposes_or_preserves_the_base_cent(
+        monkeypatch, upstream16, ledger_connection, owned_fee_sources, major, split, base, valid):
+    from .dunning_payment_native_fixture import constructor
+    c, target, runtime = fee_context(monkeypatch, upstream16, ledger_connection, major, currency='USD')
+    with ledger_connection.cursor() as cursor:
+        for index, amount in enumerate(split, 1):
+            cursor.execute('INSERT INTO `tabPayment Request` VALUES (%s,%s,%s,%s,%s,%s,%s,%s)',
+                [f'PR-{index}', 'Sales Invoice', 'ADVANCE', amount, 'Requested', 1,
+                    f'2026-10-0{index}', f'2026-10-0{index} 09:00:00'])
+    source = [stored(c, table) for table in ('GL Entry', 'Payment Ledger Entry', 'Dunning')]
+    with display_queries(c, monkeypatch):
+        constructor(monkeypatch, c, target, runtime, major)
+        result = service.get_payment_entry('Dunning', target.name, reference_date='2026-10-10')
+        assert [row.allocated_amount for row in result.references] == list(split)
+        assert result.paid_amount == 125 and D(str(result.base_total_allocated_amount)) == D('359.20')
+        assert result.difference_amount == result.unallocated_amount == 0
+        # Native construction splits after its first amount calculation. Run
+        # the original complete amount method again, as native validation does;
+        # do not inject a desired base amount or a compensating journal leg.
+        result.set_amounts()
+        assert D(str(result.base_total_allocated_amount)) == D(base)
+        assert result.paid_amount == 125 and result.difference_amount == 0
+        assert D(str(result.deductions[0].amount)) == D('-31.23')
+        if valid:
+            assert result.unallocated_amount == 0
+            service.validate_fees(result, lock=True)
+        else:
+            assert 0 < result.unallocated_amount < .01
+            with pytest.raises(DeclaredVatError) as caught: service.validate_fees(result, lock=True)
+            assert caught.value.canonical.endswith('receivable_dunning_payment_unallocated_precision')
+    assert [stored(c, table) for table in ('GL Entry', 'Payment Ledger Entry', 'Dunning')] == source

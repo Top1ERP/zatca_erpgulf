@@ -12,6 +12,10 @@ open: [ADVANCE_DUNNING_FOREIGN_TAIL.md](ADVANCE_DUNNING_FOREIGN_TAIL.md).
 Mixed-unit Dunning and all
 wider financial requirements below remain active. This does not close
 Workstream3 or authorize installed/live/dummy/authority operations.
+Actual native Payment Request SQL discovery and reference splitting now replace
+their earlier fixture stub. Bank/fee/current-principal controls and native
+foreign recalculation expose the retained cent-disposition hold:
+[ADVANCE_DUNNING_PAYMENT_REQUESTS.md](ADVANCE_DUNNING_PAYMENT_REQUESTS.md).
 
 The public detailed Accounts Receivable report now uses a pure recorded-role
 observer and one native permission-scoped read-only snapshot before native
