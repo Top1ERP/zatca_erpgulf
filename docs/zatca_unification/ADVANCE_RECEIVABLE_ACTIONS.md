@@ -1,5 +1,11 @@
 # Recorded debt for write-off and Dunning
 
+Follow-up: [ADVANCE_DUNNING_STATUS.md](ADVANCE_DUNNING_STATUS.md) qualifies native
+linked status/fee readers, submitted-history preservation and the joined SAR
+receipt/PLE callback with caller rollback. Mixed-unit conversion and schedule
+repair remain open; the earlier linked-Dunning requirement below is narrowed,
+not removed wholesale.
+
 Follow-up: [ADVANCE_WRITEOFF_CARRYING.md](ADVANCE_WRITEOFF_CARRYING.md) replaces
 the company-account-only draft/foreign hold described below with a qualified
 full-debt carrying plan, native monetary/GL checks and company transaction units.

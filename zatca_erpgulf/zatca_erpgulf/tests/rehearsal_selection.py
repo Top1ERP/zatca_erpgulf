@@ -280,6 +280,7 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    "receivable_dunning_status_mariadb",
     "receivable_writeoff_identity_mariadb",
     "receivable_writeoff_distribution_mariadb",
     "receivable_repost_mariadb",
