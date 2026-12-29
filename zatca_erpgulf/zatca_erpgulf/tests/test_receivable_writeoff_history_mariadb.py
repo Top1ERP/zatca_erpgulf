@@ -23,6 +23,7 @@ from .test_receivable_writeoff_mariadb import (
     owned_counter_account, source_vector,
 )
 from .test_advance_financial_pipeline import ROOTS
+from .test_advance_ledger_release_mariadb import GL
 from .advance_receivable_native_fixture import display_queries
 from zatca_erpgulf.zatca_erpgulf import receivable_writeoff as writeoff
 from zatca_erpgulf.zatca_erpgulf import receivable_writeoff_history as history
@@ -34,6 +35,8 @@ def owned_history_columns(owned_selector_headers, ledger_connection):
     with ledger_connection.cursor() as cursor:
         cursor.execute('ALTER TABLE `tabGL Entry` ADD COLUMN transaction_exchange_rate decimal(21,9), ADD COLUMN modified datetime, ADD COLUMN modified_by varchar(140), ADD COLUMN remarks text')
         cursor.execute('ALTER TABLE `tabPayment Ledger Entry` ADD COLUMN modified datetime, ADD COLUMN modified_by varchar(140)')
+        cursor.execute('DROP TABLE IF EXISTS `tabAccounting Dimension`')
+        cursor.execute('CREATE TABLE `tabAccounting Dimension` (name varchar(140),fieldname varchar(140),disabled int) ENGINE=InnoDB')
     ledger_connection.commit()  # DDL precedes all fixture vouchers.
 
 
@@ -62,6 +65,17 @@ def setup_history(monkeypatch, upstream16, connection, major, *, immutable=False
     runtime.form_dict = c.runtime.form_dict = frappe._dict()
     runtime.session = c.runtime.session = frappe._dict(user='OWNED-TEST')
     runtime._dict = frappe._dict
+    original_meta = runtime.get_meta
+    def get_meta(doctype):
+        metadata = original_meta(doctype)
+        if doctype == 'GL Entry':
+            def valid_columns():
+                custom = runtime.db.sql('SELECT fieldname FROM `tabAccounting Dimension`', ())
+                return [*(field for field in GL if field != 'region'), 'posting_date', 'due_date',
+                    'transaction_exchange_rate', 'modified', 'modified_by', 'remarks', *(row[0] for row in custom)]
+            metadata.get_valid_columns = valid_columns
+        return metadata
+    runtime.get_meta = get_meta
     runtime.db.get_single_value = runtime.get_single_value = lambda *args: False
     for module in (history,):
         monkeypatch.setattr(module, 'frappe', runtime)

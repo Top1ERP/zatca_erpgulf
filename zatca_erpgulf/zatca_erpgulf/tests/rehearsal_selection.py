@@ -4,6 +4,7 @@ UI_SUITES = ("receivable_writeoff_ui",)
 
 
 LOCAL_SUITES = (
+    "receivable_writeoff_distribution",
     "native_callables",
     "receivable_repost",
     "receivable_writeoff_history",
@@ -278,6 +279,7 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    "receivable_writeoff_distribution_mariadb",
     "receivable_repost_mariadb",
     "receivable_writeoff_history_mariadb",
     "receivable_dunning_mariadb",

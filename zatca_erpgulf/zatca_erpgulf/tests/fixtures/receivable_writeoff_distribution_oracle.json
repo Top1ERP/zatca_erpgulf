@@ -1,0 +1,38 @@
+{
+  "15": {
+    "file": "accounts/general_ledger.py",
+    "sha256": "38dbe49e4e9fff0bfa9f8bfbf3e00d28817caebf5fddc91643d0580e4f96b40e",
+    "excerpts": {
+      "make_acc_dimensions_offsetting_entry": {
+        "source": "def make_acc_dimensions_offsetting_entry(gl_map):\n\taccounting_dimensions_to_offset = get_accounting_dimensions_for_offsetting_entry(\n\t\tgl_map, gl_map[0].company\n\t)\n\tno_of_dimensions = len(accounting_dimensions_to_offset)\n\tif no_of_dimensions == 0:\n\t\treturn\n\n\toffsetting_entries = []\n\n\tfor gle in gl_map:\n\t\tfor dimension in accounting_dimensions_to_offset:\n\t\t\toffsetting_entry = gle.copy()\n\t\t\tdebit = flt(gle.credit) / no_of_dimensions if gle.credit != 0 else 0\n\t\t\tcredit = flt(gle.debit) / no_of_dimensions if gle.debit != 0 else 0\n\t\t\toffsetting_entry.update(\n\t\t\t\t{\n\t\t\t\t\t\"account\": dimension.offsetting_account,\n\t\t\t\t\t\"debit\": debit,\n\t\t\t\t\t\"credit\": credit,\n\t\t\t\t\t\"debit_in_account_currency\": debit,\n\t\t\t\t\t\"credit_in_account_currency\": credit,\n\t\t\t\t\t\"remarks\": _(\"Offsetting for Accounting Dimension\") + f\" - {dimension.name}\",\n\t\t\t\t\t\"against_voucher\": None,\n\t\t\t\t\t\"account_currency\": dimension.account_currency,\n\t\t\t\t\t# Party Type and Party are restricted to Receivable and Payable accounts\n\t\t\t\t\t\"party_type\": None,\n\t\t\t\t\t\"party\": None,\n\t\t\t\t}\n\t\t\t)\n\t\t\toffsetting_entry[\"against_voucher_type\"] = None\n\t\t\toffsetting_entries.append(offsetting_entry)\n\n\tgl_map += offsetting_entries",
+        "sha256": "6fe90aae0c77d5a86ae086f97df524b7f73fa9f15ade833f5141332ea8731918"
+      },
+      "get_accounting_dimensions_for_offsetting_entry": {
+        "source": "def get_accounting_dimensions_for_offsetting_entry(gl_map, company):\n\tacc_dimension = frappe.qb.DocType(\"Accounting Dimension\")\n\tdimension_detail = frappe.qb.DocType(\"Accounting Dimension Detail\")\n\n\tacc_dimensions = (\n\t\tfrappe.qb.from_(acc_dimension)\n\t\t.inner_join(dimension_detail)\n\t\t.on(acc_dimension.name == dimension_detail.parent)\n\t\t.select(acc_dimension.fieldname, acc_dimension.name, dimension_detail.offsetting_account)\n\t\t.where(\n\t\t\t(acc_dimension.disabled == 0)\n\t\t\t& (dimension_detail.company == company)\n\t\t\t& (dimension_detail.automatically_post_balancing_accounting_entry == 1)\n\t\t)\n\t).run(as_dict=True)\n\n\taccounting_dimensions_to_offset = []\n\tfor acc_dimension in acc_dimensions:\n\t\tvalues = set([entry.get(acc_dimension.fieldname) for entry in gl_map])\n\t\tacc_dimension.account_currency = frappe.get_cached_value(\n\t\t\t\"Account\", acc_dimension.offsetting_account, \"account_currency\"\n\t\t)\n\t\tif len(values) > 1:\n\t\t\taccounting_dimensions_to_offset.append(acc_dimension)\n\n\treturn accounting_dimensions_to_offset",
+        "sha256": "3a16f9978eefaf9599364d4b063d07d23f78cc4e93802d13afb8dbb12073a6c2"
+      },
+      "get_cost_center_allocation_data": {
+        "source": "def get_cost_center_allocation_data(company, posting_date, cost_center):\n\tcost_center_allocation = frappe.db.get_value(\n\t\t\"Cost Center Allocation\",\n\t\t{\n\t\t\t\"docstatus\": 1,\n\t\t\t\"company\": company,\n\t\t\t\"valid_from\": (\"<=\", posting_date),\n\t\t\t\"main_cost_center\": cost_center,\n\t\t},\n\t\tpluck=\"name\",\n\t\torder_by=\"valid_from desc\",\n\t)\n\n\tif not cost_center_allocation:\n\t\treturn []\n\n\trecords = frappe.db.get_all(\n\t\t\"Cost Center Allocation Percentage\",\n\t\t{\"parent\": cost_center_allocation},\n\t\t[\"cost_center\", \"percentage\"],\n\t\tas_list=True,\n\t)\n\n\treturn records",
+        "sha256": "9d102ff92a32332d2c5593fc1c5b88f0d934ac757d3c8aa5e0ccc67196efba0f"
+      }
+    }
+  },
+  "16": {
+    "file": "accounts/general_ledger.py",
+    "sha256": "11781f49c8e9e57722adf507a8a8f69c351076817273abf87f08fa023811e8c2",
+    "excerpts": {
+      "make_acc_dimensions_offsetting_entry": {
+        "source": "def make_acc_dimensions_offsetting_entry(gl_map):\n\taccounting_dimensions_to_offset = get_accounting_dimensions_for_offsetting_entry(\n\t\tgl_map, gl_map[0].company\n\t)\n\tno_of_dimensions = len(accounting_dimensions_to_offset)\n\tif no_of_dimensions == 0:\n\t\treturn\n\n\toffsetting_entries = []\n\n\tfor gle in gl_map:\n\t\tfor dimension in accounting_dimensions_to_offset:\n\t\t\toffsetting_entry = gle.copy()\n\t\t\tdebit = flt(gle.credit) / no_of_dimensions if gle.credit != 0 else 0\n\t\t\tcredit = flt(gle.debit) / no_of_dimensions if gle.debit != 0 else 0\n\t\t\toffsetting_entry.update(\n\t\t\t\t{\n\t\t\t\t\t\"account\": dimension.offsetting_account,\n\t\t\t\t\t\"debit\": debit,\n\t\t\t\t\t\"credit\": credit,\n\t\t\t\t\t\"debit_in_account_currency\": debit,\n\t\t\t\t\t\"credit_in_account_currency\": credit,\n\t\t\t\t\t\"remarks\": _(\"Offsetting for Accounting Dimension\") + f\" - {dimension.name}\",\n\t\t\t\t\t\"against_voucher\": None,\n\t\t\t\t\t\"account_currency\": dimension.account_currency,\n\t\t\t\t\t# Party Type and Party are restricted to Receivable and Payable accounts\n\t\t\t\t\t\"party_type\": None,\n\t\t\t\t\t\"party\": None,\n\t\t\t\t}\n\t\t\t)\n\t\t\toffsetting_entry[\"against_voucher_type\"] = None\n\t\t\toffsetting_entries.append(offsetting_entry)\n\n\tgl_map += offsetting_entries",
+        "sha256": "6fe90aae0c77d5a86ae086f97df524b7f73fa9f15ade833f5141332ea8731918"
+      },
+      "get_accounting_dimensions_for_offsetting_entry": {
+        "source": "def get_accounting_dimensions_for_offsetting_entry(gl_map, company):\n\tacc_dimension = frappe.qb.DocType(\"Accounting Dimension\")\n\tdimension_detail = frappe.qb.DocType(\"Accounting Dimension Detail\")\n\n\tacc_dimensions = (\n\t\tfrappe.qb.from_(acc_dimension)\n\t\t.inner_join(dimension_detail)\n\t\t.on(acc_dimension.name == dimension_detail.parent)\n\t\t.select(acc_dimension.fieldname, acc_dimension.name, dimension_detail.offsetting_account)\n\t\t.where(\n\t\t\t(acc_dimension.disabled == 0)\n\t\t\t& (dimension_detail.company == company)\n\t\t\t& (dimension_detail.automatically_post_balancing_accounting_entry == 1)\n\t\t)\n\t).run(as_dict=True)\n\n\taccounting_dimensions_to_offset = []\n\tfor acc_dimension in acc_dimensions:\n\t\tvalues = set([entry.get(acc_dimension.fieldname) for entry in gl_map])\n\t\tacc_dimension.account_currency = frappe.get_cached_value(\n\t\t\t\"Account\", acc_dimension.offsetting_account, \"account_currency\"\n\t\t)\n\t\tif len(values) > 1:\n\t\t\taccounting_dimensions_to_offset.append(acc_dimension)\n\n\treturn accounting_dimensions_to_offset",
+        "sha256": "3a16f9978eefaf9599364d4b063d07d23f78cc4e93802d13afb8dbb12073a6c2"
+      },
+      "get_cost_center_allocation_data": {
+        "source": "def get_cost_center_allocation_data(company, posting_date, cost_center):\n\tcost_center_allocation = frappe.db.get_value(\n\t\t\"Cost Center Allocation\",\n\t\t{\n\t\t\t\"docstatus\": 1,\n\t\t\t\"company\": company,\n\t\t\t\"valid_from\": (\"<=\", posting_date),\n\t\t\t\"main_cost_center\": cost_center,\n\t\t},\n\t\tpluck=True,\n\t\torder_by=\"valid_from desc\",\n\t)\n\n\tif not cost_center_allocation:\n\t\treturn []\n\n\trecords = frappe.db.get_all(\n\t\t\"Cost Center Allocation Percentage\",\n\t\t{\"parent\": cost_center_allocation},\n\t\t[\"cost_center\", \"percentage\"],\n\t\tas_list=True,\n\t)\n\n\treturn records",
+        "sha256": "fa1490a45e3d6b9b1f641e472d8b1d1cc20da758e6205b6959041ab1e170f8fa"
+      }
+    }
+  }
+}

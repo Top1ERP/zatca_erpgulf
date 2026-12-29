@@ -1,5 +1,10 @@
 # Native repost workers and capture immediately before deletion
 
+Follow-up: [ADVANCE_WRITEOFF_DISTRIBUTION.md](ADVANCE_WRITEOFF_DISTRIBUTION.md)
+qualifies native CC/offset transaction conservation, precision and historical
+dimension custody. The initial worker evidence below remains valid; complete
+settings/custom-history and installed lifecycle acceptance stay open.
+
 Workstream3 remains active. This package implements the pre-delete seam required
 by the recorded-history package. It preserves native ERP15/16 scheduling and
 worker business logic, and adds no historical-money archive, document field,

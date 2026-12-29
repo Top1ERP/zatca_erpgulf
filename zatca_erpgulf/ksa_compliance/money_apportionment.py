@@ -1,4 +1,4 @@
-"""Exact cent apportionment, independent of framework, VAT roles or posting."""
+"""Exact monetary apportionment, independent of framework, VAT roles or posting."""
 
 from decimal import Decimal, ROUND_DOWN, localcontext
 from fractions import Fraction
@@ -24,13 +24,18 @@ def round_cent_shares(shares: list[Fraction]) -> list[int]:
     return result
 
 
-def apportion_money(total: Decimal, weights: list[Decimal]) -> list[Decimal]:
+def apportion_money(total: Decimal, weights: list[Decimal], *, quantum: Decimal = CENT) -> list[Decimal]:
     """Allocate saved nonnegative money by largest remainders in source order.
 
-    Floors cannot overspend the total; distribute the remaining cents to the
+    Floors cannot overspend the total; distribute the remaining native units to the
     largest fractional shares, breaking ties by original input order. Rates and
-    account/category choices belong to callers. This never repairs the total.
+    account/category choices belong to callers. Default units remain cents;
+    an explicit field quantum must be a power of ten from one through1e-9.
+    This never repairs the total.
     """
+    if (type(quantum) is not Decimal or not quantum.is_finite() or quantum <= 0 or
+            quantum.as_tuple().digits != (1,) or not -9 <= quantum.as_tuple().exponent <= 0):
+        raise ValueError('money_apportionment_quantum')
     values = (total, *weights)
     if any(not isinstance(value, Decimal) or not value.is_finite() or value < 0
            or len(value.as_tuple().digits) > 64 or abs(value.as_tuple().exponent) > 64
@@ -38,17 +43,17 @@ def apportion_money(total: Decimal, weights: list[Decimal]) -> list[Decimal]:
         raise ValueError('money_apportionment_input')
     with localcontext() as context:
         context.prec = 160
-        if total != total.quantize(CENT):
+        if total != total.quantize(quantum):
             raise ValueError('money_apportionment_scale')
         source_total = sum(weights, Decimal(0))
         if not source_total:
             if total:
                 raise ValueError('money_apportionment_weights')
-            return [Decimal('0.00') for _ in weights]
+            return [Decimal(0).quantize(quantum) for _ in weights]
         shares = [total * weight / source_total for weight in weights]
-        result = [share.quantize(CENT, rounding=ROUND_DOWN) for share in shares]
-        cents = int((total - sum(result, Decimal(0))) * 100)
+        result = [share.quantize(quantum, rounding=ROUND_DOWN) for share in shares]
+        remaining_units = int((total - sum(result, Decimal(0))) / quantum)
         order = sorted(range(len(weights)), key=lambda index: (-(shares[index] - result[index]), index))
-        for index in order[:cents]:
-            result[index] += CENT
+        for index in order[:remaining_units]:
+            result[index] += quantum
         return result

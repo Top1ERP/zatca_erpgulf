@@ -46,6 +46,13 @@ Deletion-mode capture now occurs immediately before native GL deletion inside
 the voucher transaction. Native controller scheduling, the full v16 worker
 savepoint/commit/status/retry flow and real Frappe15 validation wrappers are
 qualified in [ADVANCE_REPOST_WORKERS.md](ADVANCE_REPOST_WORKERS.md).
+Fresh/reposted write-offs now conserve transaction units through native CC and
+local dimension offsets, retaining native Company/account slices. Exact native
+before/after controls expose the copied-transaction defect; populated disabled/
+unknown dimensions, stale cache and unrepresentable precision require review.
+Intentional transaction-field/detail changes and unfinished fractional native
+offset/multiple-counterleg work:
+[ADVANCE_WRITEOFF_DISTRIBUTION.md](ADVANCE_WRITEOFF_DISTRIBUTION.md).
 Dunning conversion, complete write-off history/settings/installed-worker
 lifecycle and funding attribution, base-only
 residuals, negative cache recovery/native lifecycle, terms/future/

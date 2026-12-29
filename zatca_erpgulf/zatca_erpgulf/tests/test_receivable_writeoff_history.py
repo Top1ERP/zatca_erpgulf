@@ -99,6 +99,12 @@ def test_repost_consumes_frame_only_after_materialized_money_matches(runtime, mo
     history._frames()[id(doc)] = history.RepostFrame(doc, doc.company, doc.name, tuple(old))
     monkeypatch.setattr(history, '_stored', Mock(return_value=deepcopy(old)))
     native = Mock(return_value=object())
+    def invoke(doc, method, **options):
+        assert options.pop('expected') == history._groups(old)
+        assert options.pop('historical') == tuple(old)
+        assert options.pop('read_stored') is history._stored
+        return method(**options)
+    monkeypatch.setattr(history.posting, 'invoke', invoke)
     assert history.make_gl_entries(doc, native, adv_adj=1) is native.return_value
     native.assert_called_once_with(cancel=0, adv_adj=1)
     assert not history._frames()
@@ -110,6 +116,10 @@ def test_materialization_failure_does_not_consume_history_or_control_transaction
     frame = history.RepostFrame(doc, doc.company, doc.name, tuple(old))
     history._frames()[id(doc)] = frame
     monkeypatch.setattr(history, '_stored', Mock(return_value=stored))
+    from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudgetError
+    def failure(*args, **kw):
+        raise AdvanceLedgerBudgetError('receivable_writeoff_repost_materialization')
+    monkeypatch.setattr(history.posting, 'invoke', failure)
     with pytest.raises(DeclaredVatError): history.make_gl_entries(doc, Mock())
     assert history._frames()[id(doc)] is frame
 

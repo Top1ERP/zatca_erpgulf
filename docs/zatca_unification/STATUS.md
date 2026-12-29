@@ -1,6 +1,38 @@
 # Implementation status — 2026-12-29
 
-## Current integration — native repost workers and immediate pre-delete capture
+## Current integration — native write-off distribution and settings custody
+
+Fresh write-off and historical replay now retain native Company/account CC and
+dimension slices while correcting copied transaction amounts. Recorded totals
+survive cost-center distribution and native local dimension offsets. A private
+source ordinal is removed before persistence; one pure shared apportionment
+kernel supplies explicit0..9 precision while preserving default cents. Native
+four-field drift/scale loss holds before PLE creation, and materialized GL must
+match the distributed plan as well as recorded totals. Populated disabled or
+unknown historical dimension fields and stale dimension cache require review.
+Scope and deliberate monetary/detail changes:
+[ADVANCE_WRITEOFF_DISTRIBUTION.md](ADVANCE_WRITEOFF_DISTRIBUTION.md).
+
+The independent native control reproduces718.38 copied transaction total for a
+359.19 source; DEV retains359.19 with identical Company/account fields. Native
+40%/60% detail can change143.68/215.51 to143.676/215.514 when precision increases,
+while source totals stay fixed. These changes remain unapproved for adoption;
+the immutable original240-case baseline/review is unchanged.
+
+Checks:145 private cases pass (64 distribution/settings,44 history,37 jobs).
+Local394 pass, followed by95 overlapping focused cases for the final one-way
+stored-reader binding; the final145 private cases also cover that cleanup.
+Registration311 local/161 private/1 UI. Fixed81 and unchanged UI VM were not
+rerun. All immutable financial and live source/dirty witnesses match. No live
+source/site/schema/worker, installed Company or authority action occurred.
+
+Fractional native Company/account offsets, multiple-counterleg/custom history,
+changed account/reference/finance-book policy and concurrent settings custody
+remain engineering work, along with funding/FX/Dunning and other financial
+requirements. Installed ERP16/Frappe16 and actual lifecycle acceptance remain
+separate gates. Workstream3 stays active; no next-axis or live adoption.
+
+## Previous integration — native repost workers and immediate pre-delete capture
 
 The DEV Repost Accounting Ledger controller selects history-aware entry points
 while retaining native15 inline/background scheduling and native16 permission,
