@@ -1,0 +1,95 @@
+{
+  "15": {
+    "commit": "572d8530b6258231e31f294474cc1818f693d10b",
+    "files": {
+      "accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py": {
+        "sha256": "373431e66f32784db53ec8aa5399b391a30357da64fa70a0f97e67a3fd590698",
+        "excerpts": {
+          "RepostAccountingLedger.on_submit": {
+            "source": "def on_submit(self):\n\t\tif len(self.vouchers) > 5:\n\t\t\tjob_name = \"repost_accounting_ledger_\" + self.name\n\t\t\tfrappe.enqueue(\n\t\t\t\tmethod=\"erpnext.accounts.doctype.repost_accounting_ledger.repost_accounting_ledger.start_repost\",\n\t\t\t\taccount_repost_doc=self.name,\n\t\t\t\tis_async=True,\n\t\t\t\tjob_name=job_name,\n\t\t\t\tenqueue_after_commit=True,\n\t\t\t)\n\t\t\tfrappe.msgprint(_(\"Repost has started in the background\"))\n\t\telse:\n\t\t\tstart_repost(self.name)",
+            "sha256": "cf152b92fc05b33ea8e28376fa34c649f4beef36ba2fe3feefc122a931a642f5"
+          },
+          "start_repost": {
+            "source": "def start_repost(account_repost_doc=str) -> None:\n\tfrom erpnext.accounts.general_ledger import make_reverse_gl_entries\n\n\tfrappe.flags.through_repost_accounting_ledger = True\n\tif account_repost_doc:\n\t\trepost_doc = frappe.get_doc(\"Repost Accounting Ledger\", account_repost_doc)\n\n\t\tif repost_doc.docstatus == 1:\n\t\t\t# Prevent repost on invoices with deferred accounting\n\t\t\trepost_doc.validate_for_deferred_accounting()\n\n\t\t\tfor x in repost_doc.vouchers:\n\t\t\t\tdoc = frappe.get_doc(x.voucher_type, x.voucher_no)\n\n\t\t\t\tif repost_doc.delete_cancelled_entries:\n\t\t\t\t\tfrappe.db.delete(\n\t\t\t\t\t\t\"GL Entry\", filters={\"voucher_type\": doc.doctype, \"voucher_no\": doc.name}\n\t\t\t\t\t)\n\t\t\t\t\tfrappe.db.delete(\n\t\t\t\t\t\t\"Payment Ledger Entry\", filters={\"voucher_type\": doc.doctype, \"voucher_no\": doc.name}\n\t\t\t\t\t)\n\t\t\t\t\tfrappe.db.delete(\n\t\t\t\t\t\t\"Advance Payment Ledger Entry\",\n\t\t\t\t\t\tfilters={\"voucher_type\": doc.doctype, \"voucher_no\": doc.name},\n\t\t\t\t\t)\n\n\t\t\t\tif doc.doctype in [\"Sales Invoice\", \"Purchase Invoice\"]:\n\t\t\t\t\tif not repost_doc.delete_cancelled_entries:\n\t\t\t\t\t\tdoc.docstatus = 2\n\t\t\t\t\t\tdoc.make_gl_entries_on_cancel(from_repost=True)\n\n\t\t\t\t\tdoc.docstatus = 1\n\t\t\t\t\tif doc.doctype == \"Sales Invoice\":\n\t\t\t\t\t\tdoc.force_set_against_income_account()\n\t\t\t\t\telse:\n\t\t\t\t\t\tdoc.force_set_against_expense_account()\n\t\t\t\t\tdoc.make_gl_entries()\n\n\t\t\t\telif doc.doctype == \"Purchase Receipt\":\n\t\t\t\t\tif not repost_doc.delete_cancelled_entries:\n\t\t\t\t\t\tdoc.docstatus = 2\n\t\t\t\t\t\tdoc.make_gl_entries_on_cancel(from_repost=True)\n\n\t\t\t\t\tdoc.docstatus = 1\n\t\t\t\t\tdoc.make_gl_entries(from_repost=True)\n\n\t\t\t\telif doc.doctype in [\"Payment Entry\", \"Journal Entry\", \"Expense Claim\"]:\n\t\t\t\t\tif not repost_doc.delete_cancelled_entries:\n\t\t\t\t\t\tdoc.make_gl_entries(1)\n\t\t\t\t\tdoc.make_gl_entries()\n\t\t\t\telif doc.doctype in frappe.get_hooks(\"repost_allowed_doctypes\"):\n\t\t\t\t\tif hasattr(doc, \"make_gl_entries\") and callable(doc.make_gl_entries):\n\t\t\t\t\t\tif not repost_doc.delete_cancelled_entries:\n\t\t\t\t\t\t\tif \"cancel\" in inspect.getfullargspec(doc.make_gl_entries):\n\t\t\t\t\t\t\t\tdoc.make_gl_entries(cancel=1)\n\t\t\t\t\t\t\telse:\n\t\t\t\t\t\t\t\tmake_reverse_gl_entries(voucher_type=doc.doctype, voucher_no=doc.name)\n\t\t\t\t\t\tdoc.make_gl_entries()",
+            "sha256": "aee32b7bfb3bfd5c4b80a81d1a92528a08aeac11d58a5a9ef719744c1fabbd95"
+          }
+        }
+      }
+    }
+  },
+  "16": {
+    "commit": "ade850bbd6a7412e9994a9637d2c5c713771632a",
+    "files": {
+      "accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py": {
+        "sha256": "dc3dd2c16fa3833f70e2d89a333576f208beae3c02686ca1906de24e9e4836b7",
+        "excerpts": {
+          "RepostAccountingLedger.on_submit": {
+            "source": "def on_submit(self):\n\t\tself.start_repost()",
+            "sha256": "034004ec52105d9f9a123e9f88180cfc0cb3fe6aa1069f65bebded326f00cfb2"
+          },
+          "RepostAccountingLedger.start_repost": {
+            "source": "def start_repost(self):\n\t\tif self.docstatus != 1:\n\t\t\tfrappe.throw(_(\"Reposting can be started only for submitted document.\"))\n\n\t\t# under a row lock, so two concurrent starts cannot both get past here\n\t\tstatus = frappe.db.get_value(self.doctype, self.name, \"status\", for_update=True)\n\t\tif status in (\"Completed\", \"Cancelled\"):\n\t\t\tfrappe.throw(_(\"Reposting cannot be started when status is {0}.\").format(status))\n\n\t\t# `Queued` and `In Progress` are held back by the job, not by the status: a worker that\n\t\t# died leaves the status behind and the document has to stay restartable\n\t\tself._raise_error_if_reposting_in_progress()\n\n\t\tself.check_permission(\"write\")\n\n\t\t# workers pick up enqueued jobs whether or not the scheduler runs, so this is a warning\n\t\tif is_scheduler_inactive():\n\t\t\tfrappe.msgprint(\n\t\t\t\t_(\"Scheduler is inactive. Reposting will only run once background jobs are processed.\"),\n\t\t\t\talert=True,\n\t\t\t\tindicator=\"orange\",\n\t\t\t)\n\n\t\tself.db_set({\"status\": \"Queued\", \"scheduled_job\": create_job_id(_repost_job_id(self.name))})\n\t\t_enqueue_repost(self.name)\n\t\tfrappe.msgprint(_(\"Repost has started in the background\"), alert=True, indicator=\"blue\")",
+            "sha256": "b9567708cfa6885701d58164a6634889bbdca64ecbc41d27fc54838f938cd09e"
+          },
+          "RepostAccountingLedger.validate_repost_preconditions": {
+            "source": "def validate_repost_preconditions(self):\n\t\t\"\"\"The checks a repost queued days ago could have outlived, re-run before it touches\n\t\tthe ledger. Vouchers cancelled since are skipped one by one while reposting.\"\"\"\n\t\tself.validate_for_closed_fiscal_year()\n\t\tself.validate_for_deferred_accounting()",
+            "sha256": "422bc9fffe5c366c3ba4dac9701cbe58f51dfcb750806a8a695ee951bc64eb1c"
+          },
+          "_enqueue_repost": {
+            "source": "def _enqueue_repost(repost_doc_name: str) -> None:\n\t\"\"\"Hand the repost to a background worker.\n\n\tTests run it in the foreground, inside their own transaction: documents edited after submit\n\trepost themselves through `repost_accounting_entries`, and tests across apps assert on the\n\tledger right after doing so.\n\t\"\"\"\n\tfrappe.enqueue(\n\t\tmethod=\"erpnext.accounts.doctype.repost_accounting_ledger.repost_accounting_ledger.repost\",\n\t\trepost_doc_name=repost_doc_name,\n\t\tcommit=not frappe.in_test,\n\t\tqueue=\"long\",\n\t\ttimeout=1500,\n\t\tjob_id=_repost_job_id(repost_doc_name),\n\t\tdeduplicate=True,\n\t\tenqueue_after_commit=True,\n\t\tnow=frappe.in_test,\n\t)",
+            "sha256": "65927172a0cda3d20682a9739f765a191518595e1248adfaac099dfdeb0886e3"
+          },
+          "_repost_job_id": {
+            "source": "def _repost_job_id(repost_doc_name: str) -> str:\n\t\"\"\"Derived from the document, so a repost can only ever have one job.\"\"\"\n\treturn f\"repost_accounting_ledger::{repost_doc_name}\"",
+            "sha256": "724d5515a2cb4c29ac3486a657abb862b46ba4fb06e3e9907743cb53bbe10672"
+          },
+          "_lock_vouchers": {
+            "source": "def _lock_vouchers(vouchers) -> dict:\n\t\"\"\"Lock every voucher up front so a concurrent repost cannot touch the same GL entries.\n\n\tReturns them keyed by voucher, so reposting does not load them again. These are file locks\n\tunder the site directory: they serialise nothing across hosts that do not share it, and a\n\tworker killed outright leaves them behind until they expire.\n\t\"\"\"\n\tlocked_docs = {}\n\ttry:\n\t\tfor x in vouchers:\n\t\t\tdoc = frappe.get_doc(x.voucher_type, x.voucher_no)\n\t\t\tdoc.lock()\n\t\t\tlocked_docs[(x.voucher_type, x.voucher_no)] = doc\n\texcept Exception:\n\t\tfor doc in locked_docs.values():\n\t\t\tdoc.unlock()\n\t\traise\n\treturn locked_docs",
+            "sha256": "c6fe0fe1a8102fa87d0b3337f72da954a56d792616facf3b8a9b39f9269a7a09"
+          },
+          "repost": {
+            "source": "def repost(repost_doc_name: str, commit: bool = True):\n\t\"\"\"Repost every voucher of the document, one transaction at a time.\n\n\t`commit` says whether this call owns the transaction. The background job does, and commits\n\tafter every voucher so progress survives a crash; a caller inside its own passes `False`.\n\t\"\"\"\n\tfrom erpnext.accounts.utils import _delete_accounting_ledger_entries, _delete_adv_pl_entries\n\n\tfrappe.flags.through_repost_accounting_ledger = True\n\n\trepost_doc = frappe.get_doc(\"Repost Accounting Ledger\", repost_doc_name)\n\tlocked_docs = {}\n\n\ttry:\n\t\trepost_doc.validate_repost_preconditions()\n\n\t\t# a retry leaves the vouchers it is done with alone: they are not locked, not loaded\n\t\t# and not reposted again\n\t\tpending = [x for x in repost_doc.vouchers if x.status not in HANDLED_VOUCHER_STATUSES]\n\t\tlocked_docs = _lock_vouchers(pending)\n\n\t\trepost_doc.db_set(\"status\", \"In Progress\", commit=commit)\n\n\t\tfor position, x in enumerate(pending, start=1):\n\t\t\tfrappe.publish_progress(\n\t\t\t\tposition * 100 / len(pending),\n\t\t\t\tdoctype=repost_doc.doctype,\n\t\t\t\tdocname=repost_doc.name,\n\t\t\t\tdescription=_(\"Reposting {0} {1}\").format(x.voucher_type, x.voucher_no),\n\t\t\t)\n\n\t\t\tsave_point = \"reposting\"\n\t\t\tfrappe.db.savepoint(save_point=save_point)\n\t\t\ttry:\n\t\t\t\tdoc = locked_docs[(x.voucher_type, x.voucher_no)]\n\n\t\t\t\tif doc.docstatus == 2:\n\t\t\t\t\tx.db_set({\"status\": \"Skipped\", \"traceback\": \"\"})\n\t\t\t\t\tcontinue\n\n\t\t\t\tif repost_doc.delete_cancelled_entries:\n\t\t\t\t\t_delete_accounting_ledger_entries(doc.doctype, doc.name)\n\t\t\t\t\t_delete_adv_pl_entries(doc.doctype, doc.name)\n\n\t\t\t\t_repost_vouchers(doc, repost_doc.delete_cancelled_entries)\n\t\t\texcept Exception:\n\t\t\t\tfrappe.db.rollback(save_point=save_point)\n\n\t\t\t\tx.db_set({\"status\": \"Failed\", \"traceback\": frappe.get_traceback()})\n\t\t\telse:\n\t\t\t\tx.db_set({\"status\": \"Reposted\", \"traceback\": \"\"})\n\t\t\tfinally:\n\t\t\t\tif commit:\n\t\t\t\t\tfrappe.db.commit()  # nosemgrep\n\n\texcept Exception:\n\t\tif commit:\n\t\t\tfrappe.db.rollback()\n\n\t\t_record_repost_failure(repost_doc, commit=commit)\n\t\traise\n\telse:\n\t\trepost_doc.db_set({\"status\": _derive_status(repost_doc), \"error_log\": \"\"}, notify=True)\n\tfinally:\n\t\tfor doc in locked_docs.values():\n\t\t\tdoc.unlock()\n\t\tif commit:\n\t\t\tfrappe.db.commit()",
+            "sha256": "c188e9402389d9b85f203d79361d98cd3b7ef40dba5648249f97748902c73add"
+          },
+          "_derive_status": {
+            "source": "def _derive_status(repost_doc) -> str:\n\t\"\"\"Vouchers are committed one by one, so the status follows what was actually handled.\"\"\"\n\thandled = sum(1 for voucher in repost_doc.vouchers if voucher.status in HANDLED_VOUCHER_STATUSES)\n\n\tif handled == len(repost_doc.vouchers):\n\t\treturn \"Completed\"\n\telif handled == 0:\n\t\treturn \"Failed\"\n\n\treturn \"Partially Reposted\"",
+            "sha256": "38a98b1f91cb70baf3172936c5ee2338d6c1c95be1c278a16fe47c0b85472faf"
+          },
+          "_record_repost_failure": {
+            "source": "def _record_repost_failure(repost_doc, commit=False) -> None:\n\t\"\"\"Persist the traceback of a run that could not finish, without discarding its progress.\"\"\"\n\t# the traceback with frame locals goes to the Error Log, which is permissioned separately\n\ttraceback = frappe.get_traceback()\n\n\tfrappe.log_error(\n\t\ttitle=_(\"Unable to Repost Accounting Ledger\"),\n\t\treference_doctype=repost_doc.doctype,\n\t\treference_name=repost_doc.name,\n\t)\n\n\tfrappe.db.set_value(\n\t\trepost_doc.doctype, repost_doc.name, {\"error_log\": traceback, \"status\": _derive_status(repost_doc)}\n\t)\n\n\tif commit:\n\t\tfrappe.db.commit()",
+            "sha256": "4fea9b28ba95d500c7c2533921413cad65846cd75c6f06a53c445fcb45eeb1f6"
+          },
+          "_repost_vouchers": {
+            "source": "def _repost_vouchers(doc, delete_cancelled_entries: bool | int | None):\n\tif doc.doctype in [\"Sales Invoice\", \"Purchase Invoice\"]:\n\t\t_repost_invoices(doc, delete_cancelled_entries)\n\n\telif doc.doctype == \"Purchase Receipt\":\n\t\t_repost_purchase_receipt(doc, delete_cancelled_entries)\n\n\telif doc.doctype in [\"Payment Entry\", \"Journal Entry\"]:\n\t\t_repost_pe_je(doc, delete_cancelled_entries)\n\n\telif doc.doctype in frappe.get_hooks(\"repost_allowed_doctypes\"):\n\t\t_repost_allowed_hook_doctypes(doc, delete_cancelled_entries)",
+            "sha256": "86baa68a9c87cdd3e927354413fceb64c074f5275b3d7d179c0e37fe7bdf1b63"
+          },
+          "_repost_pe_je": {
+            "source": "def _repost_pe_je(entry_doc, delete_cancelled_entries):\n\tif not delete_cancelled_entries:\n\t\tentry_doc.make_gl_entries(cancel=1)\n\tentry_doc.make_gl_entries()",
+            "sha256": "5bfd8637fbe1c14ef452a711f0e6e9f313aa6b208f44e8ce1918a524fc140888"
+          }
+        }
+      },
+      "accounts/utils.py": {
+        "sha256": "814e71ad03ef4f5bbd5608d1eec966ab2129436d3e1af564f7427c3a36875aa4",
+        "excerpts": {
+          "_delete_accounting_ledger_entries": {
+            "source": "def _delete_accounting_ledger_entries(voucher_type, voucher_no):\n\t\"\"\"\n\tRemove entries from both General and Payment Ledger for specified Voucher\n\t\"\"\"\n\t_delete_gl_entries(voucher_type, voucher_no)\n\t_delete_pl_entries(voucher_type, voucher_no)",
+            "sha256": "0f9a23db9b6319ec0d31cdede0c4068ac2e61943da7b1fec27d59e96a4cdedc5"
+          },
+          "_delete_gl_entries": {
+            "source": "def _delete_gl_entries(voucher_type, voucher_no):\n\tgle = qb.DocType(\"GL Entry\")\n\tqb.from_(gle).delete().where((gle.voucher_type == voucher_type) & (gle.voucher_no == voucher_no)).run()",
+            "sha256": "7534e26fc093e86c6296dcb5ddcc4458bc6929386d112567fce5cc07e009993a"
+          },
+          "_delete_pl_entries": {
+            "source": "def _delete_pl_entries(voucher_type, voucher_no):\n\tple = qb.DocType(\"Payment Ledger Entry\")\n\tqb.from_(ple).delete().where((ple.voucher_type == voucher_type) & (ple.voucher_no == voucher_no)).run()",
+            "sha256": "9ee881e9613bee647790c7fb61c9af2f95a2049b9e0d4d608e42c7d51abff371"
+          },
+          "_delete_adv_pl_entries": {
+            "source": "def _delete_adv_pl_entries(voucher_type, voucher_no):\n\tadv = qb.DocType(\"Advance Payment Ledger Entry\")\n\tqb.from_(adv).delete().where((adv.voucher_type == voucher_type) & (adv.voucher_no == voucher_no)).run()",
+            "sha256": "2ac3c10a4c98d546fe6fde0689cb8003226662a205a56badf3052666003760e8"
+          }
+        }
+      }
+    }
+  }
+}

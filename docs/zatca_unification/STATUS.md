@@ -1,6 +1,37 @@
 # Implementation status — 2026-12-29
 
-## Current integration — recorded write-off history
+## Current integration — native repost workers and immediate pre-delete capture
+
+The DEV Repost Accounting Ledger controller selects history-aware entry points
+while retaining native15 inline/background scheduling and native16 permission,
+status/job locking and all queue options. Actual GL is locked/captured immediately
+before deletion inside the voucher transaction. The native16 early document-lock
+stage captures no money because a status commit follows it. Queued payloads have
+no snapshots. Native job code owns savepoints, status, commits, rollback, retry
+filtering and unlocks. Scope and externally gated limits:
+[ADVANCE_REPOST_WORKERS.md](ADVANCE_REPOST_WORKERS.md).
+
+The shared callable binder now retains real Frappe argument-validation closures
+and supports private local-import dependencies without mutating module/process
+imports. Earlier unwrapped-only oracle coverage hid that compatibility gap.
+Payment reference qualification now also retains the actual validation wrapper.
+One actual Arabic review translation is used for display with English canonical
+diagnostics. No live source, installed worker, Company or authority action occurs.
+
+Checks:219 private cases pass (37 repost jobs,44 recorded history,138 selectors),
+including actual per-voucher commits/rollback and two-connection isolation
+controls. Local168 pass with native validation wrappers, real controller dispatch,
+queue/permission checks and Arabic display/English diagnostics. Registration310
+local/160 private/1 UI; fixed81 and unchanged UI VM were not rerun. Immutable
+financial and live source/dirty witnesses match.
+
+Changed references/accounts/finance books, dimension offsets/redistribution,
+precision/settings, legacy/custom data, linked FX/funding attribution and the
+other financial requirements remain open. Real process recovery, installed
+Frappe16/dependency matrices, old queued jobs and hook coexistence remain later
+gates. Workstream3 remains active; no next-axis or adoption acceptance.
+
+## Previous integration — recorded write-off history
 
 Write Off Entry + Accounts Receivable cancellation now passes actual locked GL
 to the native six-amount reversal instead of recalculating current invoice debt.

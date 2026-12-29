@@ -42,8 +42,12 @@ server-request/document replay frame. Native preview is read-only and the
 Native reversal/GL/PLE bodies and caller rollback are exercised; the exact
 version-specific excerpt and policy/ORM seams are documented in
 [ADVANCE_WRITEOFF_HISTORY.md](ADVANCE_WRITEOFF_HISTORY.md).
-Dunning conversion, deletion-mode historical capture, complete write-off
-history/settings/worker lifecycle and funding attribution, base-only
+Deletion-mode capture now occurs immediately before native GL deletion inside
+the voucher transaction. Native controller scheduling, the full v16 worker
+savepoint/commit/status/retry flow and real Frappe15 validation wrappers are
+qualified in [ADVANCE_REPOST_WORKERS.md](ADVANCE_REPOST_WORKERS.md).
+Dunning conversion, complete write-off history/settings/installed-worker
+lifecycle and funding attribution, base-only
 residuals, negative cache recovery/native lifecycle, terms/future/
 revaluation/legacy coverage and other financial requirements remain open. No externally gated acceptance or
 Workstream4 transition is inferred.

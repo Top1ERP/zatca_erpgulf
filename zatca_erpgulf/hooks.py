@@ -122,9 +122,11 @@ override_doctype_class = {
     "Payment Reconciliation": "zatca_erpgulf.overrides.advance_receivables.ZatcaPaymentReconciliation",
     "Journal Entry": "zatca_erpgulf.overrides.advance_receivables.ZatcaJournalEntry",
     "Dunning": "zatca_erpgulf.overrides.advance_receivables.ZatcaDunning",
+    "Repost Accounting Ledger": "zatca_erpgulf.overrides.repost_accounting_ledger.ZatcaRepostAccountingLedger",
 }
 
 override_whitelisted_methods = {
+    "erpnext.accounts.doctype.repost_accounting_ledger.repost_accounting_ledger.start_repost": "zatca_erpgulf.zatca_erpgulf.receivable_repost.start_repost",
     "erpnext.accounts.doctype.payment_entry.payment_entry.get_outstanding_reference_documents": "zatca_erpgulf.overrides.advance_receivables.get_outstanding_reference_documents",
     "erpnext.accounts.doctype.sales_invoice.sales_invoice.create_dunning": "zatca_erpgulf.overrides.advance_receivables.create_dunning",
     "frappe.desk.query_report.run": "zatca_erpgulf.overrides.advance_receivables.run_query_report",

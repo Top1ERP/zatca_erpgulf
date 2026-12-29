@@ -29,6 +29,7 @@ def owned_selector_headers(owned_snapshot_masters, ledger_connection):
 
 
 def provider(c, namespace, monkeypatch, major, *, schema=True):
+    monkeypatch.setattr(frappe.local, 'flags', frappe._dict(in_test=True), raising=False)
     runtime = namespace['frappe']
     for module in (selector, api): monkeypatch.setattr(module, 'frappe', runtime)
     monkeypatch.setattr(api, '_', str)
@@ -51,7 +52,9 @@ def provider(c, namespace, monkeypatch, major, *, schema=True):
     monkeypatch.setattr(selector, 'RecordedQueryPaymentLedger', scope['RecordedQueryPaymentLedger'])
     monkeypatch.setattr(api, '_native_invoices', namespace['get_outstanding_invoices'])
     monkeypatch.setattr(api, '_native_references', SimpleNamespace(
-        get_outstanding_reference_documents=namespace['get_outstanding_reference_documents']))
+        # Production PE entry points carry Frappe's validation closure. Keep
+        # that real wrapper in the source-oracle fixture as well as its body.
+        get_outstanding_reference_documents=frappe.whitelist()(namespace['get_outstanding_reference_documents'])))
     with c.connection.cursor() as cursor:
         for doc in c.documents.values():
             cursor.execute('UPDATE `tabSales Invoice` SET posting_date=%s,due_date=%s,base_grand_total=%s,base_rounded_total=%s,conversion_rate=%s,cost_center=%s WHERE name=%s',

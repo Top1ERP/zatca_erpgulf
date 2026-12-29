@@ -1,5 +1,10 @@
 # Recorded write-off cancellation and nondeleting repost
 
+Follow-up: [ADVANCE_REPOST_WORKERS.md](ADVANCE_REPOST_WORKERS.md) implements
+capture immediately before native deletion and qualifies the native16 worker
+status/savepoint/commit/retry flow. The initial evidence below describes package
+f7a8a77; installed lifecycle and the remaining historical/settings work stay open.
+
 Workstream3 remains active. This package implements the stored-ledger handoff
 for Customer Write Off Entry cancellation and nondeleting native repost. It
 does not close the complete cancellation/repost requirement or authorize any
@@ -45,7 +50,7 @@ account/account currency, party, invoice reference and finance book. It does
 not invent a new allocation for several fresh rows sharing one key, rewrite
 historical fiscal amounts, choose a current FX rate or repair old malformed GL.
 
-## Qualified evidence and exact limits
+## Initial qualified evidence and exact limits
 
 `receivable_writeoff_history_native_oracle.json` pins complete source hashes and
 unchanged function excerpts from ERPNext15 commit
@@ -86,15 +91,14 @@ and the address/signature hashes remain unchanged.
 
 ## Required continuation before full lifecycle closure
 
-- Native **delete-cancelled-entries** repost deletes GL/PLE before the Journal
-  Entry hook. No before-delete archive/capture is implemented here. Missing
-  history deliberately fails and the caller must roll back; a private SQL
-  control verifies that rollback, not successful deletion-mode repost.
+- The pre-delete and native worker requirements are addressed by
+  [ADVANCE_REPOST_WORKERS.md](ADVANCE_REPOST_WORKERS.md). The initial missing-
+  history rollback control remains a negative guard, not a success simulation.
 - Changed source references/accounts/finance books, dimension redistribution,
   offsetting dimensions and changed precision/settings still require explicit
   lifecycle qualification. Aggregate post-insertion verification is not proof
   that every such setting combination can replay successfully.
-- Whole ERP15/16 installed cancellation, native v16 worker/status/retry behavior,
+- Whole ERP15/16 installed cancellation, native v16 installed worker/status/retry behavior,
   saved custom/legacy write-offs and original linked FX documents require their
   own complete evidence. No installed lifecycle is inferred from excerpts.
 - External write-off funding attribution for future advance deductions, base-only
