@@ -22,10 +22,16 @@ from .template_vat_source import fail_declared_vat
 from .zatca_runtime import supports_advance_deduction_schema
 
 
-def _validate(document):
+def current_source(document, *, allow_zero=False):
+    """Share access/header/ledger/schedule custody for new and existing claims.
+
+    The historical-payment caller may observe zero current debt. Creation still
+    requires a positive current claim and exact saved requested amounts below.
+    Neither route rewrites the saved schedule or the original Dunning.
+    """
     requested = document.get('overdue_payments') or []
     if not requested:
-        return
+        return {}, {}, {}
     names = {row.get('sales_invoice') for row in requested}
     if any(type(name) is not str or not name for name in names):
         raise AdvanceLedgerBudgetError('receivable_dunning_identity')
@@ -47,7 +53,8 @@ def _validate(document):
     for row in headers:
         value = actual.get((row.account, row.name, row.party, row.account_currency))
         if (row.account_company != document.company or row.account_type != 'Receivable' or value is None
-                or _amount(value) != _amount(row.outstanding_amount) or _amount(value) <= 0):
+                or _amount(value) != _amount(row.outstanding_amount) or _amount(value) < 0
+                or not allow_zero and _amount(value) == 0):
             raise AdvanceLedgerBudgetError('receivable_dunning_balance')
         if row.account_currency != row.currency or row.currency != document.currency:
             # Native overdue rows carry invoice-currency labels but use saved
@@ -66,10 +73,18 @@ def _validate(document):
         by_invoice[row.parent][row.name] = row
     with localcontext() as context:
         context.prec = 160
-        totals, seen = defaultdict(Decimal), set()
         for name, saved in by_invoice.items():
             if len(saved) > 1 and sum((_amount(item.outstanding) for item in saved.values()), Decimal(0)) != due[name]:
                 raise AdvanceLedgerBudgetError('receivable_dunning_schedule_balance')
+    return {row.name: row for row in headers}, due, by_invoice
+
+
+def _validate(document):
+    headers, due, by_invoice = current_source(document)
+    with localcontext() as context:
+        context.prec = 160
+        totals, seen = defaultdict(Decimal), set()
+        requested = document.get('overdue_payments') or []
         for row in requested:
             key = (row.sales_invoice, row.get('payment_schedule'))
             term = by_invoice[row.sales_invoice].get(key[1])

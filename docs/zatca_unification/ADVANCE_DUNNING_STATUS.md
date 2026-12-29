@@ -1,5 +1,10 @@
 # Native linked-Dunning status, historical money and fee semantics
 
+The subsequent current-payment implementation and remaining foreign-cash
+boundaries are documented in
+[ADVANCE_DUNNING_PAYMENTS.md](ADVANCE_DUNNING_PAYMENTS.md). The constructor
+finding below is retained as its original diagnostic evidence.
+
 Workstream3 remains active. This package qualifies the existing application
 Dunning guard against the actual version-specific linked-status consumers.
 It introduces no new runtime writer or validation bypass. Invoice/account unit

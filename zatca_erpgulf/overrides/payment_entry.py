@@ -10,9 +10,22 @@ from zatca_erpgulf.zatca_erpgulf.payment_ledger_currency import (
     bind_native_payment_currency, clear_copied_advance_transaction_side,
 )
 from zatca_erpgulf.zatca_erpgulf.template_vat_source import fail_declared_vat
+from zatca_erpgulf.zatca_erpgulf import receivable_dunning_payment
 
 
 class ZatcaPaymentEntry(PaymentEntry):
+    def validate(self):
+        receivable_dunning_payment.restore_fee_links(self)
+        result = super().validate()
+        receivable_dunning_payment.validate_fees(self)
+        return result
+
+    def before_submit(self):
+        native_before_submit = getattr(super(), 'before_submit', None)
+        result = native_before_submit() if callable(native_before_submit) else None
+        receivable_dunning_payment.validate_fees(self, lock=True)
+        return result
+
     def get_gl_dict(self, args, account_currency=None, item=None):
         entry = super().get_gl_dict(args, account_currency=account_currency, item=item)
         try:

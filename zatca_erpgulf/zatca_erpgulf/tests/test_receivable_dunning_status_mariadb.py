@@ -70,11 +70,12 @@ def pinned(major, runtime, flt):
     return scope, record['methods']
 
 
-def status_context(monkeypatch, upstream16, connection, major, *, currency='SAR', terms=1, fees=False):
+def status_context(monkeypatch, upstream16, connection, major, *, currency='SAR', terms=1, fees=False, interest=None):
     c, invoice, runtime, parent, target, metadata, unused = context(monkeypatch, upstream16, connection,
         major, currency=currency, party=currency, term_count=terms)
     target.overdue_payments = [row for row in target.overdue_payments if row.sales_invoice == 'ADVANCE']
     if not fees: target.rate_of_interest = target.dunning_fee = 0
+    elif interest is not None: target.rate_of_interest = interest
     with display_queries(c, monkeypatch): target.validate()
     target.name, target.doctype, target.docstatus, target.status = 'OWNED-DUNNING', 'Dunning', 1, 'Unresolved'
     target.flags = frappe._dict()
@@ -85,7 +86,11 @@ def status_context(monkeypatch, upstream16, connection, major, *, currency='SAR'
     scope, methods = pinned(major, runtime, c.flt)
     for name in methods: target[name] = MethodType(scope[name], target)
     events = []
-    def get_all(doctype, *, filters, fields, as_list):
+    original_get_all = runtime.get_all
+    def get_all(doctype, **options):
+        if doctype not in ('Sales Invoice', 'Payment Schedule'):
+            return original_get_all(doctype, **options)
+        filters, fields, as_list = (options[key] for key in ('filters', 'fields', 'as_list'))
         assert as_list and fields == ['name', 'outstanding_amount' if doctype == 'Sales Invoice' else 'outstanding']
         assert doctype in ('Sales Invoice', 'Payment Schedule')
         names = filters['name'][1]
@@ -125,7 +130,7 @@ def status_context(monkeypatch, upstream16, connection, major, *, currency='SAR'
         write_status(value)
     target.save, target.db_set = save, db_set
     with connection.cursor() as cursor:
-        cursor.execute('INSERT INTO `tabDunning` VALUES ('+','.join(['%s']*8)+')',
+        cursor.execute('INSERT INTO `tabDunning` (name,docstatus,status,'+','.join(MONEY)+') VALUES ('+','.join(['%s']*8)+')',
             [target.name, target.docstatus, target.status, *(target[field] for field in MONEY)])
         for index, row in enumerate(target.overdue_payments):
             cursor.execute('INSERT INTO `tabOverdue Payment` VALUES (%s,%s,%s,%s,%s)',

@@ -1217,3 +1217,4 @@ Advance receivable amounts could not be reconciled with the recorded ledger. Rev
 Review the write-off counter-account and use Make Difference Entry to refresh the draft amounts before saving.,راجع الحساب المقابل للشطب، ثم استخدم زر «إنشاء قيد الفرق» لتحديث مبالغ المسودة قبل الحفظ.
 Make Difference Entry,إنشاء قيد الفرق
 Recorded ledger amounts could not be reconciled for this operation. Review the affected vouchers before retrying.,تعذرت مطابقة المبالغ مع القيود المحاسبية المحفوظة. راجع المستندات المتأثرة قبل إعادة المحاولة.
+Review the current Dunning invoice balances and fee payments before creating or submitting a Payment Entry.,راجع أرصدة فواتير مطالبة السداد الحالية والرسوم المسددة قبل إنشاء سند القبض أو اعتماده.

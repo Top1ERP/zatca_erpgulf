@@ -1,5 +1,15 @@
 # Workstream3 — financial compatibility and advances
 
+Current Dunning payment construction now uses actual remaining principal,
+recorded Company-unit fee capacity and the original invoice AR account through
+the pinned native constructor. A shared Account identity reader replaces its
+duplicate write-off query. Fee ownership, submit locks/current reads, no-copy
+amendment recovery, multiple-term/fee-only constructors and native SAR receipt
+rollback are qualified in [ADVANCE_DUNNING_PAYMENTS.md](ADVANCE_DUNNING_PAYMENTS.md).
+The observed native foreign unallocated0.01 tail, mixed-unit Dunning and all
+wider financial requirements below remain active. This does not close
+Workstream3 or authorize installed/live/dummy/authority operations.
+
 The public detailed Accounts Receivable report now uses a pure recorded-role
 observer and one native permission-scoped read-only snapshot before native
 classification, ageing and layout. Its old blanket advance exclusion is removed;

@@ -126,6 +126,7 @@ override_doctype_class = {
 }
 
 override_whitelisted_methods = {
+    "erpnext.accounts.doctype.payment_entry.payment_entry.get_payment_entry": "zatca_erpgulf.zatca_erpgulf.receivable_dunning_payment.get_payment_entry",
     "erpnext.accounts.doctype.repost_accounting_ledger.repost_accounting_ledger.start_repost": "zatca_erpgulf.zatca_erpgulf.receivable_repost.start_repost",
     "erpnext.accounts.doctype.payment_entry.payment_entry.get_outstanding_reference_documents": "zatca_erpgulf.overrides.advance_receivables.get_outstanding_reference_documents",
     "erpnext.accounts.doctype.sales_invoice.sales_invoice.create_dunning": "zatca_erpgulf.overrides.advance_receivables.create_dunning",

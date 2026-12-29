@@ -483,6 +483,24 @@ CRITICAL_CUSTOM_FIELDS: dict[str, list[dict[str, Any]]] = {
             ],
         }
     ],
+    "Payment Entry Deduction": [
+        {
+            "fieldname": "custom_zatca_dunning",
+            "label": "Dunning",
+            "fieldtype": "Link",
+            "options": "Dunning",
+            "insert_after": "description",
+            "module": MODULE_NAME,
+            "read_only": 1,
+            "no_copy": 1,
+            "search_index": 1,
+            "print_hide": 1,
+            "description": "Recorded Dunning fee ownership. Uses the standard Dunning field when available.",
+            "_alternatives": ["dunning", "custom_zatca_dunning"],
+            "_preserve_existing": True,
+            "_fallback_insert_after": ["description", "amount"],
+        },
+    ],
     "ZATCA Multiple Setting": [
         {
             "fieldname": "custom_zatca_icv_counter",
