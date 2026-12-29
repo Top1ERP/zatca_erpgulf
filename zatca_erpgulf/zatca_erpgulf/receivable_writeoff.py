@@ -18,7 +18,7 @@ from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudg
 from .advance_payment_collection import _amount
 from .receivable_report import REVIEW
 from .receivable_selector import read_invoice_reference_vectors
-from .receivable_writeoff_currency import plan
+from .receivable_writeoff_currency import plan, is_receivable_writeoff
 from .template_vat_source import fail_declared_vat
 from .zatca_runtime import supports_advance_deduction_schema
 
@@ -127,8 +127,7 @@ def _recorded_values(document):
 
 
 def _enabled(document):
-    return (document.get('write_off_based_on') == 'Accounts Receivable' and
-        document.get('voucher_type') == 'Write Off Entry' and supports_advance_deduction_schema())
+    return is_receivable_writeoff(document) and supports_advance_deduction_schema()
 
 
 def _plan(document, debts, quantities=None):

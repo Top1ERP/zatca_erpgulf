@@ -18,6 +18,7 @@ from zatca_erpgulf.zatca_erpgulf import journal_exchange_currency
 from zatca_erpgulf.zatca_erpgulf import receivable_selection_api
 from zatca_erpgulf.zatca_erpgulf import receivable_writeoff
 from zatca_erpgulf.zatca_erpgulf import receivable_dunning
+from zatca_erpgulf.zatca_erpgulf import receivable_writeoff_history
 from zatca_erpgulf.zatca_erpgulf.template_vat_source import fail_declared_vat
 # Preserve the earlier import path without another summary implementation.
 from zatca_erpgulf.overrides.receivable_report import ZatcaAccountsReceivableSummary
@@ -95,6 +96,9 @@ class ZatcaPaymentReconciliation(PaymentReconciliation):
 
 
 class ZatcaJournalEntry(JournalEntry):
+    def make_gl_entries(self, cancel=0, adv_adj=0):
+        return receivable_writeoff_history.make_gl_entries(self, super().make_gl_entries, cancel, adv_adj)
+
     def onload(self):
         result = super().onload()
         receivable_writeoff.set_onload(self)
@@ -126,6 +130,8 @@ class ZatcaJournalEntry(JournalEntry):
         rows = super().build_gl_map()
         try:
             rows = journal_exchange_currency.bind_exchange_gl(self, rows, self.company_currency)
+            if receivable_writeoff_history.is_repost(self):
+                return receivable_writeoff_history.bind_gl(self, rows)
             return receivable_writeoff.bind_gl(self, rows)
         except AdvanceLedgerBudgetError as error:
             fail_declared_vat(frappe, _, 'exchange_journal_currency', journal_exchange_currency.REVIEW, error.code)

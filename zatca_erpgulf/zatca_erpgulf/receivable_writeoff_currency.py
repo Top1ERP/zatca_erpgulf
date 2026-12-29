@@ -12,6 +12,11 @@ from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudg
 from .advance_payment_collection import _amount
 
 
+def is_receivable_writeoff(document):
+    return (document.get('write_off_based_on') == 'Accounts Receivable' and
+        document.get('voucher_type') == 'Write Off Entry')
+
+
 def plan(debts, *, round_rate, round_quantity, round_base, quantities=None):
     """Return complete rows only after every native precision check succeeds."""
     result, identities, company_currency = [], set(), None

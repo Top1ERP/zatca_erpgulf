@@ -4,8 +4,11 @@ Follow-up: [ADVANCE_PARTIAL_WRITEOFF.md](ADVANCE_PARTIAL_WRITEOFF.md) extends th
 same planner to requested partial quantities and the native explicit balance
 action. It preserves current native displayed shares and consumes the exact
 remaining last base. The full-only restriction below records package345cddd;
-history/cancellation/repost, funding attribution and the other listed release
-requirements remain unfinished.
+the recorded-history follow-up in
+[ADVANCE_WRITEOFF_HISTORY.md](ADVANCE_WRITEOFF_HISTORY.md) qualifies stored-GL
+cancellation and nondeleting native repost/preview. Deletion-mode capture,
+complete history/settings/worker lifecycle, funding attribution and the other
+listed release requirements remain unfinished.
 
 Workstream3 remains active. This follow-up replaces the preceding foreign-account
 bulk-write-off hold with a qualified full-debt draft and currency handoff. It

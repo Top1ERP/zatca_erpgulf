@@ -40,6 +40,7 @@ def qualified_journal(c, document, namespace):
     from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudgetError
     from zatca_erpgulf.zatca_erpgulf import journal_exchange_currency
     from zatca_erpgulf.zatca_erpgulf import receivable_writeoff
+    from zatca_erpgulf.zatca_erpgulf import receivable_writeoff_history
     from zatca_erpgulf.zatca_erpgulf.template_vat_source import fail_declared_vat
     names = ('set_exchange_rate', 'set_amounts_in_company_currency', 'set_total_debit_credit', 'build_gl_map')
     parent = type('PinnedJournalEntry', (NativeRecord,), {name: namespace[name] for name in names} |
@@ -51,7 +52,8 @@ def qualified_journal(c, document, namespace):
     environment = dict(JournalEntry=parent, frappe=c.runtime, _=str,
         flt=c.flt,
         AdvanceLedgerBudgetError=AdvanceLedgerBudgetError, journal_exchange_currency=journal_exchange_currency,
-        fail_declared_vat=fail_declared_vat, receivable_writeoff=receivable_writeoff)
+        fail_declared_vat=fail_declared_vat, receivable_writeoff=receivable_writeoff,
+        receivable_writeoff_history=receivable_writeoff_history)
     exec(compile(ast.fix_missing_locations(ast.Module(body=[cls], type_ignores=[])), str(path), 'exec'), environment)
     result = environment[cls.name].__new__(environment[cls.name])
     result.__dict__.update({name: value for name, value in vars(document).items()

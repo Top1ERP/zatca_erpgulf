@@ -18,6 +18,7 @@ from .test_receivable_selector_mariadb import (
 from .test_calculation_precision import upstream16
 from .advance_receivable_native_fixture import display_queries
 from zatca_erpgulf.zatca_erpgulf import receivable_writeoff as service
+from zatca_erpgulf.zatca_erpgulf import receivable_writeoff_history
 from zatca_erpgulf.zatca_erpgulf.template_vat_source import DeclaredVatError
 from zatca_erpgulf.zatca_erpgulf import journal_exchange_currency
 from zatca_erpgulf.zatca_erpgulf.template_vat_source import fail_declared_vat
@@ -70,7 +71,8 @@ def context(monkeypatch, upstream16, connection, major, **options):
     node = next(node for node in ast.parse(path.read_bytes()).body if isinstance(node, ast.ClassDef) and node.name == 'ZatcaJournalEntry')
     for method in node.body:
         if isinstance(method, ast.FunctionDef): method.decorator_list = []
-    child_scope = dict(JournalEntry=parent, receivable_writeoff=service, flt=c.flt, frappe=namespace['frappe'], _=str,
+    child_scope = dict(JournalEntry=parent, receivable_writeoff=service,
+        receivable_writeoff_history=receivable_writeoff_history, flt=c.flt, frappe=namespace['frappe'], _=str,
         AdvanceLedgerBudgetError=AdvanceLedgerBudgetError, journal_exchange_currency=journal_exchange_currency,
         fail_declared_vat=fail_declared_vat)
     exec(compile(ast.fix_missing_locations(ast.Module(body=[node], type_ignores=[])), str(path), 'exec'), child_scope)

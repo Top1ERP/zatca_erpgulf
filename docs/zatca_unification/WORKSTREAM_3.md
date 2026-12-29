@@ -36,7 +36,14 @@ last base. Qualified drafts retain the balance button at zero browser difference
 while metadata-only capability lookup cannot synchronize stale document data.
 Native metadata/counter dimensions and English diagnostics/Arabic display are
 preserved. Evidence: [ADVANCE_PARTIAL_WRITEOFF.md](ADVANCE_PARTIAL_WRITEOFF.md).
-Dunning conversion, write-off history/cancellation/repost and funding attribution, base-only
+Recorded cancellation and nondeleting repost now use actual stored GL and a
+server-request/document replay frame. Native preview is read-only and the
+179.59/179.60 partial tail retains each earlier share after current debt closes.
+Native reversal/GL/PLE bodies and caller rollback are exercised; the exact
+version-specific excerpt and policy/ORM seams are documented in
+[ADVANCE_WRITEOFF_HISTORY.md](ADVANCE_WRITEOFF_HISTORY.md).
+Dunning conversion, deletion-mode historical capture, complete write-off
+history/settings/worker lifecycle and funding attribution, base-only
 residuals, negative cache recovery/native lifecycle, terms/future/
 revaluation/legacy coverage and other financial requirements remain open. No externally gated acceptance or
 Workstream4 transition is inferred.

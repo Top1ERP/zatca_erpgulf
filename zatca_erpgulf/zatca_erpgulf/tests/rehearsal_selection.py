@@ -4,6 +4,7 @@ UI_SUITES = ("receivable_writeoff_ui",)
 
 
 LOCAL_SUITES = (
+    "receivable_writeoff_history",
     "receivable_writeoff_currency",
     "receivable_dunning",
     "receivable_writeoff",
@@ -275,6 +276,7 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    "receivable_writeoff_history_mariadb",
     "receivable_dunning_mariadb",
     "receivable_writeoff_mariadb",
     "receivable_selector_mariadb",

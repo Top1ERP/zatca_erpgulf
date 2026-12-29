@@ -1,5 +1,9 @@
 # Partial write-off from current recorded carrying values
 
+Follow-up: [ADVANCE_WRITEOFF_HISTORY.md](ADVANCE_WRITEOFF_HISTORY.md) adds actual
+stored-GL cancellation and nondeleting native repost/preview. Deletion-mode
+capture and the complete historical/settings/worker lifecycle remain open.
+
 Workstream3 remains active. This package extends the same full-write-off planner
 and native Journal Entry balance action to partial quantities. No second posting
 engine, stored allocation field, market rate, invoice or authority path is added.

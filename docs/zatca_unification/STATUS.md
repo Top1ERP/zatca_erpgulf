@@ -1,6 +1,36 @@
-# Implementation status — 2026-12-28
+# Implementation status — 2026-12-29
 
-## Current integration — partial write-off and explicit native balance action
+## Current integration — recorded write-off history
+
+Write Off Entry + Accounts Receivable cancellation now passes actual locked GL
+to the native six-amount reversal instead of recalculating current invoice debt.
+Nondeleting native repost binds a server-request/document frame to historical
+base/account/reference vectors, restores the stored transaction unit and verifies
+materialized GL before consuming that frame. Native preview reads without locks
+or posting. Other Journal Entry routes remain native; fresh drafts retain their
+current-debt guard. Exact scope and source/fixture boundaries:
+[ADVANCE_WRITEOFF_HISTORY.md](ADVANCE_WRITEOFF_HISTORY.md).
+
+The recorded179.59/179.60 SAR partial tail is preserved when the earlier write-off
+is cancelled or reposted after the later share closes debt. Original invoice/tax
+GL is unchanged in the owned controls. Caller rollback restores GL/PLE/headers
+after a native policy denial; no transaction control is added to the wrapper.
+
+Checks:170 private current/history write-off cases pass. The final history and
+receipt-FX run passes209 cases, including44 history cases; these runs overlap.
+Local242 pass before the final numeric-boundary case; the final focused history
+run passes33, including that added case. UI44 VM checks pass. Registration is
+308 local/159 private/1 UI; fixed81 was not rerun. Immutable financial witnesses
+and live HEAD/address/signature/dirty witnesses match. No live, installed Company
+or authority operation occurred.
+
+Deletion-mode repost still needs before-delete historical capture. Changed
+references/accounts/dimension offsets/precision, complete v16 worker/status/retry,
+installed lifecycle, external write-off funding attribution, Dunning conversion
+and the other financial work remain open. Workstream3 remains active; no
+Workstream4 transition, installed acceptance or financial adoption is implied.
+
+## Previous integration — partial write-off and explicit native balance action
 
 The same carrying planner now handles positive requested quantities bounded by
 current debt. Partial shares use native displayed rate/amount rounding; the last
