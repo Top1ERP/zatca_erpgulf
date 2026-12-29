@@ -1,5 +1,11 @@
 # Native repost workers and capture immediately before deletion
 
+Follow-up: [ADVANCE_WRITEOFF_IDENTITY.md](ADVANCE_WRITEOFF_IDENTITY.md) qualifies
+the unchanged ordinary financial identity before deletion/reversal and current
+Account/Company custody. Legitimate reconciliation/reference migrations remain
+separate from ordinary replay; the earlier open requirement below is narrowed,
+not silently removed.
+
 Follow-up: [ADVANCE_WRITEOFF_DISTRIBUTION.md](ADVANCE_WRITEOFF_DISTRIBUTION.md)
 qualifies native CC/offset transaction conservation, precision and historical
 dimension custody. The initial worker evidence below remains valid; complete

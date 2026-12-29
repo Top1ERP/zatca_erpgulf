@@ -19,6 +19,8 @@ from .receivable_writeoff_currency import is_receivable_writeoff
 from .receivable_writeoff_vectors import KEY, PAIRS, groups as _groups
 from . import receivable_writeoff_posting as posting
 from . import receivable_writeoff as current
+from . import receivable_writeoff_admission as admission
+from . import receivable_writeoff_identity as identity
 from .template_vat_source import fail_declared_vat
 
 
@@ -84,7 +86,9 @@ def capture_before_delete(document):
     try:
         if not is_repost(document):
             raise AdvanceLedgerBudgetError('receivable_writeoff_repost_state')
-        _capture(document, _stored(document, lock=True))
+        rows = _stored(document, lock=True)
+        admission.before_reversal(document, rows, frappe)
+        _capture(document, rows)
     except AdvanceLedgerBudgetError as error:
         fail_declared_vat(frappe, _, 'receivable_writeoff_history', REVIEW, error.code)
 
@@ -103,27 +107,11 @@ def bind_gl(document, rows):
     try:
         frame = _frames().get(id(document))
         previous = _frame(document).entries if frame is not None else _stored(document)
-        historical, current = _groups(previous), _groups(rows, projected=True)
-        if not historical or set(historical) != set(current):
-            raise AdvanceLedgerBudgetError('receivable_writeoff_repost_shape')
-        if any(historical[key][0][:2] != current[key][0][:2] for key in historical):
-            raise AdvanceLedgerBudgetError('receivable_writeoff_repost_amount')
-        # Native write-off drafts have one row per reference and one counterleg.
-        # Do not invent a distribution for several new rows sharing one key.
-        if len(current) != len(rows):
-            raise AdvanceLedgerBudgetError('receivable_writeoff_repost_distribution')
-        units = {(currency, rate) for values, currency, rate in historical.values()}
-        if len(units) != 1:
-            raise AdvanceLedgerBudgetError('receivable_writeoff_history_units')
-        changed = []
-        for row in rows:
-            key = tuple(row.get(field) or None for field in KEY)
-            values, currency, rate = historical[key]
-            changed.append((row, currency, rate, max(values[2], 0), max(-values[2], 0)))
-        for row, currency, rate, debit, credit in changed:
-            row.update(transaction_currency=currency, transaction_exchange_rate=float(rate),
-                debit_in_transaction_currency=float(debit), credit_in_transaction_currency=float(credit))
-        document.transaction_currency, rate = next(iter(units))
+        precision = posting.field_precision(document)
+        currency, rate = identity.bind(previous, rows, company_currency=document.company_currency, precision=precision)
+        if frame is None:
+            admission.accounts(document, rows, frappe)
+        document.transaction_currency = currency
         document.transaction_exchange_rate = float(rate)
         return rows
     except AdvanceLedgerBudgetError as error:
@@ -137,6 +125,7 @@ def make_gl_entries(document, native, cancel=0, adv_adj=0):
         if cancel:
             rows = _stored(document, lock=True)
             if is_repost(document):
+                admission.before_reversal(document, rows, frappe)
                 _capture(document, rows)
             if rows:
                 ledger.make_reverse_gl_entries(gl_entries=rows, adv_adj=adv_adj, update_outstanding='Yes')

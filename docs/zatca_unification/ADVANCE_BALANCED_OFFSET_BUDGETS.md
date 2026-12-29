@@ -1,5 +1,10 @@
 # Balanced fractional offsets and verified CC rounding residues
 
+Follow-up: [ADVANCE_WRITEOFF_IDENTITY.md](ADVANCE_WRITEOFF_IDENTITY.md) adds
+pre-destructive financial identity checks, uncached shared Account/Company
+locks and repeated-reference historical rebinding. Remaining custom reference
+migration and settings serialization are explicitly separate.
+
 Workstream3 remains active. This package addresses fractional offset slices and
 recorded multiple-counterleg replay left open by20ae148. It deliberately changes
 some generated dimension/CC detail amounts, with the original source budgets

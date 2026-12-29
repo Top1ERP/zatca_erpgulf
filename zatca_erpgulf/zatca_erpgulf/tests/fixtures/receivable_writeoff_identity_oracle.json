@@ -1,0 +1,98 @@
+{
+  "15": {
+    "accounts/doctype/journal_entry/journal_entry.json": {
+      "sha256": "664aace9af96eda91c365adfbff7f6b1cc3d5741ea470899a482f617cf79a4c9",
+      "fields": {
+        "finance_book": {
+          "allow_on_submit": null,
+          "read_only": 1
+        }
+      }
+    },
+    "accounts/doctype/journal_entry_account/journal_entry_account.json": {
+      "sha256": "a2d5b571aedb535699dfdb6b939f3f4338c5a644c3c20acaf7e6161276758c34",
+      "fields": {
+        "account": {
+          "allow_on_submit": null,
+          "read_only": null
+        },
+        "cost_center": {
+          "allow_on_submit": 1,
+          "read_only": null
+        },
+        "party_type": {
+          "allow_on_submit": null,
+          "read_only": null
+        },
+        "party": {
+          "allow_on_submit": null,
+          "read_only": null
+        },
+        "account_currency": {
+          "allow_on_submit": null,
+          "read_only": 1
+        },
+        "reference_type": {
+          "allow_on_submit": null,
+          "read_only": null
+        },
+        "reference_name": {
+          "allow_on_submit": null,
+          "read_only": null
+        },
+        "project": {
+          "allow_on_submit": 1,
+          "read_only": null
+        }
+      }
+    }
+  },
+  "16": {
+    "accounts/doctype/journal_entry/journal_entry.json": {
+      "sha256": "b39f1ecd2cc9efe0d07533c3a972042c58c455ba686c2c316168bb70f41c6f65",
+      "fields": {
+        "finance_book": {
+          "allow_on_submit": null,
+          "read_only": 1
+        }
+      }
+    },
+    "accounts/doctype/journal_entry_account/journal_entry_account.json": {
+      "sha256": "d3abcfaea902140cd746af056e36c7cdea9bdd171775ff4c6c5941ca6cb4ae66",
+      "fields": {
+        "account": {
+          "allow_on_submit": null,
+          "read_only": null
+        },
+        "cost_center": {
+          "allow_on_submit": 1,
+          "read_only": null
+        },
+        "party_type": {
+          "allow_on_submit": null,
+          "read_only": null
+        },
+        "party": {
+          "allow_on_submit": null,
+          "read_only": null
+        },
+        "account_currency": {
+          "allow_on_submit": null,
+          "read_only": 1
+        },
+        "reference_type": {
+          "allow_on_submit": null,
+          "read_only": null
+        },
+        "reference_name": {
+          "allow_on_submit": null,
+          "read_only": null
+        },
+        "project": {
+          "allow_on_submit": 1,
+          "read_only": null
+        }
+      }
+    }
+  }
+}

@@ -65,6 +65,7 @@ def setup_history(monkeypatch, upstream16, connection, major, *, immutable=False
     runtime.form_dict = c.runtime.form_dict = frappe._dict()
     runtime.session = c.runtime.session = frappe._dict(user='OWNED-TEST')
     runtime._dict = frappe._dict
+    runtime.db.db_type = 'mariadb'
     original_meta = runtime.get_meta
     def get_meta(doctype):
         metadata = original_meta(doctype)

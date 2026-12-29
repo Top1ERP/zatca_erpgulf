@@ -161,6 +161,7 @@ def test_history_capture_reads_under_lock_then_owns_a_deep_copied_frame(monkeypa
     old, doc = entries(), document()
     reader = Mock(return_value=old)
     monkeypatch.setattr(history, '_stored', reader)
+    monkeypatch.setattr(history.admission, 'before_reversal', Mock())
     history.capture_before_delete(doc)
     reader.assert_called_once_with(doc, lock=True)
     frame = history._frame(doc)

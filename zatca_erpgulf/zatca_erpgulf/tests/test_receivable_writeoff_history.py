@@ -12,7 +12,7 @@ from zatca_erpgulf.zatca_erpgulf.template_vat_source import DeclaredVatError
 
 
 def document():
-    return frappe._dict(doctype='Journal Entry', name='WRITE', company='OWNED', docstatus=1,
+    return frappe._dict(doctype='Journal Entry', name='WRITE', company='OWNED', company_currency='SAR', docstatus=1,
         voucher_type='Write Off Entry', write_off_based_on='Accounts Receivable')
 
 
@@ -33,6 +33,8 @@ def runtime(monkeypatch):
         throw=throw, log_error=Mock(), _dict=frappe._dict)
     monkeypatch.setattr(history, 'frappe', runtime)
     monkeypatch.setattr(history, '_', str)
+    monkeypatch.setattr(history.posting, 'field_precision', lambda document: 2)
+    monkeypatch.setattr(history.admission, 'accounts', Mock())
     return runtime
 
 

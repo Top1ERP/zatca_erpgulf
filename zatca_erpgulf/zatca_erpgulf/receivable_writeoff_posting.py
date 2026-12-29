@@ -11,6 +11,7 @@ from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudg
 from .native_callables import bind_native_callable, bind_native_imports
 from . import receivable_writeoff_distribution as distribution
 from .receivable_writeoff_vectors import groups, number
+from . import receivable_writeoff_admission as admission
 
 
 TAG = '_zatca_writeoff_distribution_source'
@@ -64,6 +65,13 @@ def _historical_metadata(runtime, historical, dimensions):
         raise AdvanceLedgerBudgetError('receivable_writeoff_distribution_dimension_cache')
 
 
+def field_precision(document):
+    process = ledger.make_gl_entries.__globals__['process_gl_map']
+    scope = process.__globals__['distribute_gl_based_on_cost_center_allocation'].__globals__
+    return scope['get_field_precision'](scope['frappe'].get_meta('GL Entry').get_field('debit'),
+        currency=document.company_currency)
+
+
 def invoke(document, native, *, read_stored, cancel=0, adv_adj=0, expected=None, historical=()):
     """Keep native posting/policies; verify exact distributed GL before return."""
     state = {}
@@ -72,8 +80,7 @@ def invoke(document, native, *, read_stored, cancel=0, adv_adj=0, expected=None,
     native_offsets = core.__globals__['make_acc_dimensions_offsetting_entry']
     native_distribute = native_process.__globals__['distribute_gl_based_on_cost_center_allocation']
     scope = native_distribute.__globals__
-    precision = scope['get_field_precision'](scope['frappe'].get_meta('GL Entry').get_field('debit'),
-        currency=document.company_currency)
+    precision = field_precision(document)
     distribution.quantum(precision)
     settings = dict(company_currency=document.company_currency, precision=precision)
     round_off_account, company_currency = scope['frappe'].get_cached_value('Company', document.company,
@@ -115,6 +122,7 @@ def invoke(document, native, *, read_stored, cancel=0, adv_adj=0, expected=None,
             distribution.offsets(before, slices, **settings)
         _tagged(rows, native_append, reconcile)
         rows[:] = _movements(rows)
+        admission.accounts(document, rows, scope['frappe'], lock=True)
 
     def process(rows, *args, **options):
         function = bind_native_callable(native_process,

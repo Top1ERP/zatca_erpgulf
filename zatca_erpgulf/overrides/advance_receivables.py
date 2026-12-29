@@ -96,6 +96,10 @@ class ZatcaPaymentReconciliation(PaymentReconciliation):
 
 
 class ZatcaJournalEntry(JournalEntry):
+    def _native_gl_map(self):
+        """Saved native amounts/identity, without current-debt or replay binding."""
+        return super().build_gl_map()
+
     def make_gl_entries(self, cancel=0, adv_adj=0):
         return receivable_writeoff_history.make_gl_entries(self, super().make_gl_entries, cancel, adv_adj)
 
@@ -127,7 +131,7 @@ class ZatcaJournalEntry(JournalEntry):
         return result
 
     def build_gl_map(self):
-        rows = super().build_gl_map()
+        rows = self._native_gl_map()
         try:
             rows = journal_exchange_currency.bind_exchange_gl(self, rows, self.company_currency)
             if receivable_writeoff_history.is_repost(self):
