@@ -1,6 +1,34 @@
 # Implementation status — 2026-12-29
 
-## Current integration — native write-off distribution and settings custody
+## Current integration — balanced fractional native offset/CC budgets
+
+Verified native fractional offsets now use exact source and aggregate axis
+margins through the shared scalar/matrix allocator. Multiple debit/credit
+counterparts and many tiny rows retain each row budget and balance each axis.
+The native CC metadata is observed in the actual distribution call; already-
+conserved fields stay intact, while only proved native rounding residues receive
+exact source shares. Zero movements are removed before native merge/validation.
+Bounded monetary changes and exact qualified historical scope:
+[ADVANCE_BALANCED_OFFSET_BUDGETS.md](ADVANCE_BALANCED_OFFSET_BUDGETS.md).
+
+The359.19 two-axis intermediate179.595/179.595 now becomes179.60/179.59. A native
+Commercial50%/50% CC overspend179.60/179.60 receives the same exact correction.
+Original issued totals and fiscal/principal/tax GL plus the immutable baseline remain fixed;
+these generated detail changes remain pending financial/adoption review.
+
+Checks:169 private cases pass (88 distribution/rounding/history-counterpart,
+44 recorded history,37 jobs), including corrected one-cent merge-on/off controls.
+Local412 pass. Registration311 local/161 private/1 UI; fixed81 and unchanged UI
+VM were not rerun. Immutable financial and live source/dirty witnesses match.
+No live source/site/schema/worker, installed Company or authority action occurred.
+
+Foreign offset-account policy, contaminated/unknown custom historical journals,
+changed account/reference/finance-book policy, concurrent settings custody and
+the wider funding/FX/Dunning/financial requirements remain open. Installed
+ERP16/Frappe16, actual lifecycle and other external acceptance are separate gates.
+Workstream3 remains active; no next-axis or live adoption.
+
+## Previous integration — native write-off distribution and settings custody
 
 Fresh write-off and historical replay now retain native Company/account CC and
 dimension slices while correcting copied transaction amounts. Recorded totals

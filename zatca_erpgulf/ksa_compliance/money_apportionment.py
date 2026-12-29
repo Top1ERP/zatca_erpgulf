@@ -57,3 +57,29 @@ def apportion_money(total: Decimal, weights: list[Decimal], *, quantum: Decimal 
         for index in order[:remaining_units]:
             result[index] += quantum
         return result
+
+
+def apportion_rows(totals: list[Decimal], targets: list[Decimal], *, quantum: Decimal = CENT) -> list[list[Decimal]]:
+    """Conserve row budgets and prescribed column budgets in native units.
+
+    Each row consumes only remaining column capacity. Equal column targets stay
+    balanced across many small rows instead of sending every tie to column one.
+    Row order and target order break ties; this never changes either margin.
+    """
+    # Reuse the scalar allocator's amount/quantum admission before arithmetic.
+    apportion_money(Decimal(0), [*totals, *targets], quantum=quantum)
+    with localcontext() as context:
+        context.prec = 160
+        if (any(value != value.quantize(quantum) for value in (*totals, *targets)) or
+                sum(totals, Decimal(0)) != sum(targets, Decimal(0))):
+            raise ValueError('money_apportionment_margins')
+        remaining, result = list(targets), []
+        for total in totals:
+            shares = apportion_money(total, remaining, quantum=quantum)
+            remaining = [capacity-share for capacity, share in zip(remaining, shares)]
+            if any(value < 0 for value in remaining):
+                raise ValueError('money_apportionment_capacity')
+            result.append(shares)
+        if any(remaining):
+            raise ValueError('money_apportionment_capacity')
+        return result

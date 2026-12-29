@@ -1,5 +1,10 @@
 # Write-off distribution, dimension custody and native precision
 
+Follow-up: [ADVANCE_BALANCED_OFFSET_BUDGETS.md](ADVANCE_BALANCED_OFFSET_BUDGETS.md)
+implements bounded fractional offset/CC residue conservation and recorded
+multiple-counterleg replay. The initial20ae148 evidence below remains valid;
+its unrepresentable-offset hold is replaced only for the newly proved sources.
+
 Workstream3 remains active. This package joins fresh write-offs and historical
 repost to the native cost-center/dimension pipeline, preserving recorded money
 and actual native Company/account slices. It adds no invoice/QR/XML change,

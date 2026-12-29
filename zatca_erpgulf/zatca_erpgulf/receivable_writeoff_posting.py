@@ -10,7 +10,7 @@ from frappe.model import optional_fields
 from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudgetError
 from .native_callables import bind_native_callable, bind_native_imports
 from . import receivable_writeoff_distribution as distribution
-from .receivable_writeoff_vectors import groups
+from .receivable_writeoff_vectors import groups, number
 
 
 TAG = '_zatca_writeoff_distribution_source'
@@ -20,6 +20,10 @@ def _metadata(before, children, excluded):
     expected = {key: value for key, value in before.items() if key not in excluded}
     if any({key: value for key, value in row.items() if key not in excluded} != expected for row in children):
         raise AdvanceLedgerBudgetError('receivable_writeoff_distribution_identity')
+
+
+def _movements(rows):
+    return [row for row in rows if any(number(row.get(field)) for field in distribution.MONEY)]
 
 
 def _tagged(rows, function, reconcile):
@@ -72,6 +76,10 @@ def invoke(document, native, *, read_stored, cancel=0, adv_adj=0, expected=None,
         currency=document.company_currency)
     distribution.quantum(precision)
     settings = dict(company_currency=document.company_currency, precision=precision)
+    round_off_account, company_currency = scope['frappe'].get_cached_value('Company', document.company,
+        ['round_off_account', 'default_currency'])
+    if company_currency != document.company_currency:
+        raise AdvanceLedgerBudgetError('receivable_writeoff_distribution_company_currency')
     dimensions = tuple(native_process.__globals__['get_accounting_dimensions']())
     if (len(set(dimensions)) != len(dimensions) or
             any(type(name) is not str or re.fullmatch('[a-z][a-z0-9_]{0,139}', name) is None for name in dimensions)):
@@ -80,12 +88,19 @@ def invoke(document, native, *, read_stored, cancel=0, adv_adj=0, expected=None,
     physical_dimensions = tuple(dict.fromkeys(('cost_center', 'project', 'voucher_detail_no', *dimensions)))
 
     def distribute(rows, precision=None, from_repost=False):
+        allocations = []
+        def allocation(company, posting_date, cost_center):
+            result = scope['get_cost_center_allocation_data'](company, posting_date, cost_center)
+            allocations.append(deepcopy(result))
+            return result
         def reconcile(before, slices):
             excluded = {*distribution.MONEY, 'cost_center', TAG}
             for source, children in zip(before, slices):
                 _metadata(source, children, excluded)
-            distribution.distribute(before, slices, **settings)
-        return _tagged(rows, partial(native_distribute, precision=precision, from_repost=from_repost), reconcile)
+            distribution.distribute(before, slices, allocations=allocations, round_field=scope['flt'],
+                round_off_account=round_off_account, **settings)
+        function = bind_native_callable(native_distribute, get_cost_center_allocation_data=allocation)
+        return _movements(_tagged(rows, partial(function, precision=precision, from_repost=from_repost), reconcile))
 
     def offsets(rows):
         count = len(rows)
@@ -99,11 +114,15 @@ def invoke(document, native, *, read_stored, cancel=0, adv_adj=0, expected=None,
                 _metadata(source, children, excluded)
             distribution.offsets(before, slices, **settings)
         _tagged(rows, native_append, reconcile)
+        rows[:] = _movements(rows)
 
     def process(rows, *args, **options):
         function = bind_native_callable(native_process,
             distribute_gl_based_on_cost_center_allocation=distribute)
         result = function(rows, *args, **options)
+        # A balanced fractional offset may legitimately receive no native unit.
+        # Zero movements need no GL row, including when native merge is off.
+        result = _movements(result)
         if groups(result) != state['expected']:
             raise AdvanceLedgerBudgetError('receivable_writeoff_distribution_native_amount')
         state['plan'] = deepcopy(result)

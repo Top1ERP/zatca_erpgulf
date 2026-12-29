@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from zatca_erpgulf.ksa_compliance.advance_ledger_budget import AdvanceLedgerBudgetError
-from zatca_erpgulf.ksa_compliance.money_apportionment import apportion_money
+from zatca_erpgulf.ksa_compliance.money_apportionment import apportion_money, apportion_rows
 from zatca_erpgulf.zatca_erpgulf import receivable_writeoff_distribution as projection
 from zatca_erpgulf.zatca_erpgulf.receivable_writeoff_posting import _tagged, TAG
 
@@ -80,7 +80,7 @@ def test_native_offset_axes_each_balance_without_residual_transaction_cents():
         additions.append([dict(row(-base/2, -base/2, transaction, currency='EUR', account_currency='SAR'),
             account='OFFSET-'+str(axis), remarks='NATIVE-AXIS-'+str(axis)) for axis in range(2)])
     projection.offsets(sources, additions, company_currency='SAR', precision=2)
-    assert [[projection.vector(item)[2] for item in rows] for rows in additions] == [[D('.01'), D(0)], [D('.01'), D(0)], [D('-.02'), D(0)]]
+    assert [[projection.vector(item)[2] for item in rows] for rows in additions] == [[D('.01'), D(0)], [D(0), D('.01')], [D('-.01'), D('-.01')]]
     assert all(sum(projection.vector(rows[axis])[2] for rows in additions) == 0 for axis in range(2))
 
 
@@ -104,3 +104,92 @@ def test_same_currency_cannot_represent_different_recorded_amounts(currency, tra
     with pytest.raises(AdvanceLedgerBudgetError):
         projection.distribute([source], [children], company_currency='SAR', precision=2)
     assert children == before
+
+
+@pytest.mark.parametrize('precision', range(10))
+def test_matrix_keeps_each_source_and_each_axis_without_many_small_row_bias(precision):
+    unit = D(1).scaleb(-precision)
+    totals = [unit]*99
+    result = apportion_rows(totals, [unit*33]*3, quantum=unit)
+    assert [sum(values) for values in result] == totals
+    assert [sum(values[axis] for values in result) for axis in range(3)] == [unit*33]*3
+    assert all(value in (0, unit) for values in result for value in values)
+
+
+@pytest.mark.parametrize('totals,targets', [([D(1)], [D('.99')]),
+    ([D('.001')], [D('.001')]), ([D(-1)], [D(-1)])])
+def test_invalid_matrix_margins_never_change_input_budgets(totals, targets):
+    before = deepcopy((totals, targets))
+    with pytest.raises(ValueError): apportion_rows(totals, targets)
+    assert (totals, targets) == before
+
+
+def test_fractional_offsets_conserve_multiple_positive_and_negative_sources_and_axes():
+    sources = [row(-D('359.19'), -115, -D('359.19')),
+        row(-D('562.22'), -180, -D('562.22')), row(300, 300, 300, account_currency='SAR'),
+        row(D('621.41'), D('621.41'), D('621.41'), account_currency='SAR')]
+    additions = []
+    for source in sources:
+        base, account, transaction = projection.vector(source)
+        native = -float(base)/2
+        additions.append([dict(row(native, native, transaction, account_currency='SAR'),
+            account='OFFSET-'+str(axis), remarks='NATIVE-AXIS-'+str(axis)) for axis in range(2)])
+    projection.offsets(sources, additions, company_currency='SAR', precision=2)
+    assert [[projection.vector(item)[0] for item in rows] for rows in additions] == [
+        [D('179.60'), D('179.59')], [D('281.11'), D('281.11')],
+        [D('-150.00'), D('-150.00')], [D('-310.71'), D('-310.70')]]
+    assert all(sum(projection.vector(rows[axis])[0] for rows in additions) == 0 for axis in range(2))
+    assert [sum(projection.vector(item)[0] for item in rows) for rows in additions] == [
+        -projection.vector(source)[0] for source in sources]
+
+
+def test_declared_native_rounding_residue_is_conserved_without_changing_unknown_slices():
+    def native_round(value, precision=None):
+        from decimal import ROUND_HALF_UP
+        result = D(str(value))
+        return float(result.quantize(D(1).scaleb(-precision), rounding=ROUND_HALF_UP)) if precision is not None else float(result)
+    source = row(-359.19, -115, -359.19)
+    children = [dict(row(-179.60, -57.5, -359.19), cost_center='A'),
+        dict(row(-179.60, -57.5, -359.19), cost_center='B')]
+    projection.distribute([source], [children], company_currency='SAR', precision=2,
+        allocations=[[('A', 50.0), ('B', 50.0)]], round_field=native_round)
+    assert [projection.vector(item) for item in children] == [
+        (D('-179.60'), D('-57.5'), D('-179.60')), (D('-179.59'), D('-57.5'), D('-179.59'))]
+
+
+def test_altered_native_slice_is_not_disguised_as_a_rounding_residue():
+    def native_round(value, precision=None):
+        from decimal import ROUND_HALF_UP
+        result = D(str(value))
+        return float(result.quantize(D(1).scaleb(-precision), rounding=ROUND_HALF_UP)) if precision is not None else float(result)
+    source = row(-359.19, -115, -359.19)
+    children = [dict(row(-179.61, -57.5, -359.19), cost_center='A'),
+        dict(row(-179.60, -57.5, -359.19), cost_center='B')]
+    before = deepcopy(children)
+    with pytest.raises(AdvanceLedgerBudgetError):
+        projection.distribute([source], [children], company_currency='SAR', precision=2,
+            allocations=[[('A', 50.0), ('B', 50.0)]], round_field=native_round)
+    assert children == before
+
+
+def test_already_conserved_bankers_slices_keep_their_native_four_fields():
+    def native_round(value, precision=None):
+        from decimal import ROUND_HALF_EVEN
+        result = D(str(value))
+        return float(result.quantize(D(1).scaleb(-precision), rounding=ROUND_HALF_EVEN)) if precision is not None else float(result)
+    source = row(.04, .04, .04, account_currency='SAR')
+    children = [dict(row(.02, .02, .04, account_currency='SAR'), cost_center=name) for name in ('A', 'B')]
+    projection.distribute([source], [children], company_currency='SAR', precision=2,
+        allocations=[[('A', 62.5), ('B', 37.5)]], round_field=native_round)
+    assert [projection.vector(item) for item in children] == [(D('.02'), D('.02'), D('.02'))]*2
+
+
+def test_noncanonical_native_offset_intermediate_is_rejected_without_partial_correction():
+    sources = [row(-359.19, -115, -359.19), row(359.19, 359.19, 359.19, account_currency='SAR')]
+    additions = [[dict(row(-float(projection.vector(source)[0])/2,
+        -float(projection.vector(source)[0])/2, 0, account_currency='SAR'),
+        account='OFFSET-'+str(axis), remarks='AXIS-'+str(axis)) for axis in range(2)] for source in sources]
+    additions[0][0]['debit'] += D('.001')
+    before = deepcopy(additions)
+    with pytest.raises(AdvanceLedgerBudgetError): projection.offsets(sources, additions, company_currency='SAR', precision=2)
+    assert additions == before

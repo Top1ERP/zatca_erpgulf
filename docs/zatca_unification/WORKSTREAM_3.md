@@ -53,6 +53,11 @@ unknown dimensions, stale cache and unrepresentable precision require review.
 Intentional transaction-field/detail changes and unfinished fractional native
 offset/multiple-counterleg work:
 [ADVANCE_WRITEOFF_DISTRIBUTION.md](ADVANCE_WRITEOFF_DISTRIBUTION.md).
+Verified fractional offset and CC rounding residues now conserve exact source
+budgets and balanced axis margins, including multiple recorded counterpart
+accounts. Stable native fields stay intact. The deliberate detail changes,
+one-cent/merge behavior and remaining unknown/custom history policy are recorded
+in [ADVANCE_BALANCED_OFFSET_BUDGETS.md](ADVANCE_BALANCED_OFFSET_BUDGETS.md).
 Dunning conversion, complete write-off history/settings/installed-worker
 lifecycle and funding attribution, base-only
 residuals, negative cache recovery/native lifecycle, terms/future/

@@ -105,12 +105,6 @@ def test_fresh_native_cc_and_dimension_rows_keep_base_account_and_transaction_ve
     configure(c, journal, ledger_connection, major, axes=axes, precision=precision)
     originals = snapshot(c, 'GL Entry')
     with display_queries(c, monkeypatch): before = deepcopy(journal.build_gl_map())
-    if axes == 2 and currency == 'USD' and precision == 2:
-        # Native half-cent Company/account offset slices are not repaired by
-        # a transaction-unit change. They need a separate monetary decision.
-        with display_queries(c, monkeypatch), pytest.raises(DeclaredVatError): journal.make_gl_entries()
-        assert snapshot(c, 'GL Entry') == originals
-        return
     with display_queries(c, monkeypatch): journal.make_gl_entries()
     actual = history._stored(journal)
     assert totals(c, actual) == totals(c, before)
@@ -263,3 +257,91 @@ def test_native_before_after_control_keeps_all_four_monetary_fields_and_exposes_
         for row in actual if row.against_voucher == 'ADVANCE')
     assert old_source == D('718.38') and new_source == D('359.19')
     assert all(row.debit_in_transaction_currency == row.debit and row.credit_in_transaction_currency == row.credit for row in actual)
+
+
+@pytest.mark.parametrize('major', [15, 16])
+@pytest.mark.parametrize('axes', [1, 2])
+@pytest.mark.parametrize('percentages', [(50, 50), (25, 75)])
+@pytest.mark.parametrize('rounding', ['Commercial Rounding', "Banker's Rounding"])
+def test_native_cc_fractional_residue_preserves_every_original_budget_without_rounding_legs(
+        monkeypatch, upstream16, ledger_connection, major, axes, percentages, rounding):
+    c, invoice, journal = setup_history(monkeypatch, upstream16, ledger_connection, major,
+        currency='USD', party='USD', collected=0)
+    scope = configure(c, journal, ledger_connection, major, axes=axes)
+    native_flt = c.flt
+    def selected_flt(value, precision=None, **options):
+        return native_flt(value, precision, rounding_method=rounding)
+    c.methods['flt'] = c.history_core['flt'] = scope['flt'] = selected_flt
+    with ledger_connection.cursor() as cursor:
+        cursor.execute('UPDATE `tabCost Center Allocation Percentage` SET percentage=CASE WHEN cost_center=%s THEN %s ELSE %s END',
+            ['CC-A', *percentages])
+    originals = snapshot(c, 'GL Entry')
+    with display_queries(c, monkeypatch): before = deepcopy(journal.build_gl_map())
+    with display_queries(c, monkeypatch): journal.make_gl_entries()
+    rows = history._stored(journal)
+    assert history._groups(rows) == history._groups(before)
+    assert all(row.account != 'ROUND' for row in rows)
+    assert all(row.debit == row.debit_in_transaction_currency and row.credit == row.credit_in_transaction_currency for row in rows)
+    assert source_vector(c) == (0, 0)
+    assert [row for row in snapshot(c, 'GL Entry') if row.voucher_no != journal.name] == originals
+    if percentages == (50, 50) and rounding == 'Commercial Rounding':
+        assert {row.cost_center: row.credit for row in rows if row.against_voucher == 'ADVANCE'} == {
+            'CC-A': D('179.60'), 'CC-B': D('179.59')}
+
+
+@pytest.mark.parametrize('major', [15, 16])
+@pytest.mark.parametrize('delete', [False, True])
+def test_recorded_multiple_counterlegs_repost_through_fractional_axes_without_current_debt(
+        monkeypatch, upstream16, ledger_connection, major, delete):
+    c, invoice, journal = setup_history(monkeypatch, upstream16, ledger_connection, major,
+        currency='USD', party='USD', collected=0)
+    configure(c, journal, ledger_connection, major, axes=0, allocate=False)
+    counter = journal.accounts[-1]
+    second = deepcopy(counter)
+    total_counter = D(str(counter.debit))
+    counter.debit = counter.debit_in_account_currency = 300
+    second.name, second.account = 'COUNTER-2', 'SECOND-EXPENSE'
+    second.debit = second.debit_in_account_currency = float(total_counter-D(300))
+    journal.accounts.append(second)
+    c.currencies[second.account] = 'SAR'
+    with ledger_connection.cursor() as cursor:
+        cursor.execute('INSERT INTO `tabAccount` (name,company,account_type,account_currency) VALUES (%s,%s,%s,%s)',
+            [second.account, journal.company, 'Expense', 'SAR'])
+    # Historical multi-counter data is posted by the pinned original native
+    # builder/core, not by weakening the current single-counter draft action.
+    parent = journal.__class__.__mro__[1]
+    with display_queries(c, monkeypatch):
+        original_map = parent.build_gl_map(journal)
+        c.history_core['make_gl_entries'](original_map, merge_entries=False)
+    journal.docstatus = 1
+    expected = history._groups(history._stored(journal))
+    assert source_vector(c) == (0, 0)
+    configure(c, journal, ledger_connection, major, axes=2)
+    setup_job(monkeypatch, c, ledger_connection, major, journal, delete=delete)
+    with display_queries(c, monkeypatch): run(c, major)
+    assert history._groups(history._stored(journal)) == expected
+    assert source_vector(c) == (0, 0) and not history._frames()
+    if major == 16: assert c.repost_item.status == 'Reposted'
+
+
+@pytest.mark.parametrize('major', [15, 16])
+@pytest.mark.parametrize('merge', [False, True])
+def test_one_cent_offset_keeps_zero_axes_out_of_native_gl_and_ple(monkeypatch, upstream16, ledger_connection, major, merge):
+    c, invoice, journal = setup_history(monkeypatch, upstream16, ledger_connection, major,
+        currency='SAR', party='SAR', collected=0)
+    source = next(row for row in journal.accounts if row.reference_name == 'ADVANCE')
+    journal.accounts = [source, journal.accounts[-1]]
+    source.credit_in_account_currency = .01
+    with display_queries(c, monkeypatch):
+        journal.get_balance()
+        journal.set_exchange_rate(); journal.set_amounts_in_company_currency(); journal.set_total_debit_credit()
+    configure(c, journal, ledger_connection, major, axes=2)
+    c.history_runtime.db.get_single_value = c.history_runtime.get_single_value = (
+        lambda dt, field: merge if field == 'merge_similar_account_heads' else False)
+    debt = source_vector(c)
+    with display_queries(c, monkeypatch): journal.make_gl_entries()
+    rows = history._stored(journal)
+    assert all(any(row.get(field) for pair in history.PAIRS for field in pair) for row in rows)
+    assert not any(row.account == 'OFFSET-1' for row in rows)
+    assert sum(row.debit-row.credit for row in rows if row.account == 'OFFSET-0') == 0
+    assert source_vector(c) == (debt[0]-D('.01'), debt[1]-D('.01'))
