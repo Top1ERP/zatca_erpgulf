@@ -141,12 +141,25 @@ def validate_fees(payment, *, lock=False):
     Client aliases are references, never capabilities. Native permissions and
     submit/cancel/transaction handling remain with the Payment Entry lifecycle.
     """
+    rows = payment.get('deductions') or ()
+    if not any(row.get(field) not in (None, '') for row in rows for field in fees.ALIASES):
+        return
+    if not supports_advance_deduction_schema():
+        return  # Keep the constructor's native fallback on partial schemas.
     selected = defaultdict(list)
     try:
-        for row in payment.get('deductions') or ():
+        for row in rows:
             name = fees.reference(row)
             if name: selected[name].append(row)
         if not selected: return
+        if any(_amount(row.get('amount')) for rows in selected.values() for row in rows):
+            try:
+                _amount(payment.get('unallocated_amount'))
+            except AdvanceLedgerBudgetError:
+                # Native base/FX division can create an unallocated Customer
+                # fraction below the recorded cent contract even at zero
+                # difference. A fee budget cannot authorize that extra leg.
+                raise AdvanceLedgerBudgetError('receivable_dunning_payment_unallocated_precision') from None
         aliases = fees.fields(frappe)
         for name in sorted(selected):
             source = _source(name, lock=lock)
@@ -182,6 +195,7 @@ def restore_fee_links(payment):
     """
     name = payment.get('amended_from')
     if not name: return
+    if not supports_advance_deduction_schema(): return
     try:
         if type(name) is not str or name == payment.get('name'):
             raise AdvanceLedgerBudgetError('receivable_dunning_fee_amendment')

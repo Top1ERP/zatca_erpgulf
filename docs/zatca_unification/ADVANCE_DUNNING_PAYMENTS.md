@@ -124,6 +124,9 @@ closure. Partial-fee quotes can likewise fail to round-trip one base cent.
 Foreign-cash residue disposition, mixed-unit Dunning, stale multi-term recovery,
 unknown legacy fee attribution, broader custom/internal routing and installed
 save/submit/amend/cancel coexistence remain engineering/acceptance obligations.
+The subsequent actual native GL trace and scoped sub-cent admission guard are
+documented in [ADVANCE_DUNNING_FOREIGN_TAIL.md](ADVANCE_DUNNING_FOREIGN_TAIL.md).
+That guard does not resolve the underlying bank/FX disposition.
 
 All tests use the mandatory offline guard: no external network or site
 initialization; private SQL uses only fixture-owned TCP-disabled MariaDB and

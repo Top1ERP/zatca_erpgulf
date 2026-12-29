@@ -584,3 +584,57 @@ def test_late_native_dunning_failure_rolls_back_new_fee_ownership_with_receipt_a
         c.ple_create(rows)
     with ledger_connection.cursor() as cursor: cursor.execute('ROLLBACK TO SAVEPOINT before_fee_settlement')
     assert snapshots() == before
+
+
+@pytest.mark.parametrize('major', [15, 16])
+def test_native_foreign_dunning_tail_is_an_unallocated_party_leg_not_an_extra_fee(
+        monkeypatch, upstream16, ledger_connection, owned_fee_sources, major):
+    from .dunning_payment_native_fixture import constructor
+    from .payment_entry_native_fixture import native_payment, qualified_payment, native_payment_rows
+    c, target, runtime = fee_context(monkeypatch, upstream16, ledger_connection, major, currency='USD')
+    with display_queries(c, monkeypatch):
+        partial(c, ledger_connection)
+        constructor(monkeypatch, c, target, runtime, major)
+        result = service.get_payment_entry('Dunning', target.name, reference_date='2026-10-10')
+        payment = native_payment(c, allocated=0, amount=0)
+        for field, value in result.items():
+            if not callable(value): setattr(payment, field, deepcopy(value))
+        payment.name, payment.docstatus = 'FOREIGN-FEE-TAIL', 1
+        payment = qualified_payment(c, payment)
+        rows = native_payment_rows(c, payment)
+    original_reference, = [row for row in rows if row.account == 'AR' and row.against_voucher == 'ADVANCE']
+    tail, = [row for row in rows if row.account == 'AR' and not row.against_voucher]
+    assert D(str(original_reference.credit)) == D('31.23') and original_reference.credit_in_account_currency == 10
+    assert D(str(tail.credit)) == D('.01')
+    assert D(0) < D(str(tail.credit_in_account_currency)) < D('.01')
+    assert D(str(result.base_received_amount)) == D('62.47')
+    assert result.paid_amount == 20 and result.difference_amount == 0
+    assert sum(D(str(row.credit)) for row in rows if row.account == target.income_account) == D('31.23')
+    assert sum(D(str(row.debit))-D(str(row.credit)) for row in rows) == 0
+    # This is the actual native pre-insertion map. Zero difference and balanced
+    # base legs cannot prove representable persisted account quantities. No
+    # installed GL validation/precision or cash settlement is inferred here.
+    before = [stored(c, table) for table in ('GL Entry', 'Payment Ledger Entry', 'Dunning')]
+    unchanged = deepcopy({key: value for key, value in result.items() if not callable(value)})
+    with display_queries(c, monkeypatch), pytest.raises(DeclaredVatError) as caught:
+        service.validate_fees(result, lock=True)
+    assert caught.value.canonical.endswith('receivable_dunning_payment_unallocated_precision')
+    runtime.log_error.assert_called_once()
+    assert [stored(c, table) for table in ('GL Entry', 'Payment Ledger Entry', 'Dunning')] == before
+    assert {key: value for key, value in result.items() if not callable(value)} == unchanged
+
+
+@pytest.mark.parametrize('major', [15, 16])
+@pytest.mark.parametrize('unallocated,valid', [('0.01', True), ('1', True), ('0.003', False)])
+def test_fee_guard_preserves_representable_overpayment_without_rounding_foreign_fractions(
+        monkeypatch, upstream16, ledger_connection, owned_fee_sources, major, unallocated, valid):
+    c, target, runtime = fee_context(monkeypatch, upstream16, ledger_connection, major)
+    payment = candidate(target, runtime)
+    payment.unallocated_amount = unallocated
+    original = deepcopy(payment)
+    with display_queries(c, monkeypatch):
+        if valid: service.validate_fees(payment, lock=True)
+        else:
+            with pytest.raises(DeclaredVatError) as caught: service.validate_fees(payment, lock=True)
+            assert caught.value.canonical.endswith('receivable_dunning_payment_unallocated_precision')
+    assert payment == original

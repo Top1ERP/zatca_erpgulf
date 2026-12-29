@@ -6,7 +6,10 @@ the pinned native constructor. A shared Account identity reader replaces its
 duplicate write-off query. Fee ownership, submit locks/current reads, no-copy
 amendment recovery, multiple-term/fee-only constructors and native SAR receipt
 rollback are qualified in [ADVANCE_DUNNING_PAYMENTS.md](ADVANCE_DUNNING_PAYMENTS.md).
-The observed native foreign unallocated0.01 tail, mixed-unit Dunning and all
+The foreign unallocated0.01 tail now has an actual native GL reproduction and
+a scoped representability guard; its underlying bank/FX settlement remains
+open: [ADVANCE_DUNNING_FOREIGN_TAIL.md](ADVANCE_DUNNING_FOREIGN_TAIL.md).
+Mixed-unit Dunning and all
 wider financial requirements below remain active. This does not close
 Workstream3 or authorize installed/live/dummy/authority operations.
 

@@ -141,6 +141,30 @@ def test_payment_create_denial_precedes_supplemental_dunning_source_reads(monkey
     get_doc.assert_not_called()
 
 
+def test_unattributed_native_payment_does_not_acquire_a_dunning_fraction_policy(monkeypatch):
+    payment = frappe._dict(deductions=[frappe._dict(account='BANK-FEES', amount=3)],
+        unallocated_amount='0.003')
+    monkeypatch.setattr(service, 'frappe', SimpleNamespace(get_meta=Mock(side_effect=AssertionError('unexpected metadata')),
+        get_doc=Mock(side_effect=AssertionError('unexpected source read'))))
+    monkeypatch.setattr(service, 'supports_advance_deduction_schema', Mock(side_effect=AssertionError('unexpected schema read')))
+    service.validate_fees(payment, lock=True)
+    assert payment.unallocated_amount == '0.003'
+
+
+@pytest.mark.parametrize('operation', ['validate_fees', 'restore_fee_links'])
+def test_partial_schema_retains_native_validation_and_amendment_without_source_discovery(monkeypatch, operation):
+    payment = frappe._dict(amended_from='CANCELLED', deductions=[frappe._dict(dunning=['INVALID-SHAPE'], amount=-6)],
+        unallocated_amount='0.003')
+    before = deepcopy(payment)
+    monkeypatch.setattr(service, 'supports_advance_deduction_schema', lambda: False)
+    monkeypatch.setattr(service, 'frappe', SimpleNamespace(
+        get_doc=Mock(side_effect=AssertionError('unexpected source read')),
+        has_permission=Mock(side_effect=AssertionError('unexpected supplemental permission')),
+        get_meta=Mock(side_effect=AssertionError('unexpected ownership metadata'))))
+    assert getattr(service, operation)(payment) is None
+    assert payment == before
+
+
 @pytest.mark.parametrize('native_before', [False, True])
 def test_actual_payment_override_preserves_native_validation_then_rechecks_fees_before_submit(native_before):
     events = []
