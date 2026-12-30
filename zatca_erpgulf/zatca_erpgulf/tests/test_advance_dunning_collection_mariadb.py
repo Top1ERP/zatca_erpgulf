@@ -52,7 +52,7 @@ def owned_full_receipts(owned_fee_sources, ledger_connection):
 
 
 def receipt_case(monkeypatch, upstream16, connection, major, currency, *, amount=10, with_fee=True,
-        gross=None, bank_received=None, party_rate=None, separate=False):
+        gross=None, bank_received=None, party_rate=None, separate=False, merge_native=False):
     c, target, runtime = fee_context(monkeypatch, upstream16, connection, major, currency=currency, has_fee=with_fee)
     with connection.cursor() as cursor:
         fields = ('company', 'customer', 'currency', 'income_account', 'conversion_rate', 'posting_date')
@@ -104,6 +104,7 @@ def receipt_case(monkeypatch, upstream16, connection, major, currency, *, amount
             row.name, row.idx = ('PAYMENT-FX' if row.get('is_exchange_gain_loss') else 'CASH-FEE'), index
         payment = qualified_payment(c, payment)
         rows = native_payment_rows(c, payment)
+        if merge_native: rows = c.methods['merge_similar_entries'](rows, precision=2)
         save_receipt(connection, payment)
         alias = 'dunning' if major == 16 else 'custom_zatca_dunning'
         if payment.deductions:

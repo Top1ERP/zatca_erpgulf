@@ -1,5 +1,16 @@
 # Workstream3 — financial compatibility and advances
 
+Current ordinary same-unit Receive receipts now have a source-qualified
+append-only native reconciliation reader. Current PLE discovery, an exact saved
+reference prefix and complete retained GL prove later allocation without
+retargeting historical GL. Funding, final outstanding and the permission-scoped
+report retain the added cash once; later reconciliation after a partial final
+releases only the new cash. Exact intended admission and remaining foreign/
+Pay/removed-reference/separate/write-off contracts:
+[NATIVE_RECONCILED_RECEIPTS.md](NATIVE_RECONCILED_RECEIPTS.md).
+Workstream3 remains active; this initial same-unit proof does not close wider
+reconciliation/history or other financial exit requirements.
+
 Separate advance-account receipts/refunds now use the same native bank/own-
 credit precision and independent fee/receipt-FX roles as ordinary receipts.
 Actual payable PLE and each saved clearing pair are proved first; only original

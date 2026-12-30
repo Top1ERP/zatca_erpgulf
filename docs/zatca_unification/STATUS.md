@@ -1,6 +1,28 @@
 # Implementation status — 2026-12-30
 
-## Current integration — separate native units and shared fee/FX roles
+## Current integration — native later reconciliation attribution
+
+Current native15/16 same-unit Receive reconciliation now joins original-only
+funding through nonzero current PLE/GL discovery and an exact retained reference-
+prefix proof. Original GL is not retargeted. The current outstanding comparison
+uses the same checked attribution; permission-scoped native reporting retains
+the added allocation. Joined/cumulative controls preserve original receipt GL,
+financial XML and the preceding final's settled cash. Exact scope and source/
+ORM boundaries: [NATIVE_RECONCILED_RECEIPTS.md](NATIVE_RECONCILED_RECEIPTS.md).
+
+The focused private selection passes54. The broad regression passes785 with
+two changed diagnostic codes; after preserving the old direct diagnostic and
+quantity-reader precision, the final affected private selection passes270.
+Runs overlap. The final affected local selection passes540. Registration is317
+local/170 private/1 UI; five immutable financial and read-only live witnesses
+match. No adoption action occurs.
+Workstream3 remains active. Foreign and
+missing-vector reconciliation, native own-credit recalc residues, Pay/reverse/
+removed-reference and dimension changes, separate-account and full write-off
+reconciliation plus all wider financial obligations remain open. No live,
+authority, installed/dummy Company, SDK/scanner or adoption action occurs.
+
+## Previous integration — separate native units and shared fee/FX roles
 
 Separate advance-account receipts/refunds now share native bank/own-credit
 checks with the ordinary reader. Internal account quantities retain scale9

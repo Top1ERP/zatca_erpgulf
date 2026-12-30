@@ -1,0 +1,55 @@
+{
+  "license": "Upstream ERPNext: GNU General Public License v3; copyright Frappe Technologies and contributors.",
+  "15": {
+    "commit": "572d8530b6258231e31f294474cc1818f693d10b",
+    "files": {
+      "accounts/utils.py": {
+        "sha256": "936768739f644c878f658ec7da1cf7d53b30e434ec02cac32b08bb61bc0a8542",
+        "class": null,
+        "closures": {
+          "reconcile_against_document": "96bfa6c1a77da0542dfa112d24903a03224a9d8e594b4dc31c52139e143a3b0a",
+          "check_if_advance_entry_modified": "6b3fc4c2916a11ec8a18eeeabc839ae8d0d8148c1f38ec6ab3a0147f8b28ba3d",
+          "validate_allocated_amount": "b39fa36f2836cd6f99391dd0bbbd629cd8d6d0e9e76dcd097d2cfa86db79b7cf",
+          "_build_dimensions_dict_for_exc_gain_loss": "2ff9f16c06d22e2186a1234e89dd1272a521a27124f60910f2fc3972d7667ef2",
+          "update_reference_in_payment_entry": "56287ad99f4909f2fe5d0601657f41477db59d1e9d60a66dfe282e7706717ce3",
+          "get_reconciliation_effect_date": "0d513ad157b2b514c06af5100e82fccd32f304e83fdd71cb0eb94a842c9304eb",
+          "_delete_pl_entries": "9ee881e9613bee647790c7fb61c9af2f95a2049b9e0d4d608e42c7d51abff371",
+          "_delete_adv_pl_entries": "2ac3c10a4c98d546fe6fde0689cb8003226662a205a56badf3052666003760e8"
+        }
+      },
+      "accounts/doctype/payment_entry/payment_entry.py": {
+        "sha256": "70a7aa2343293275e9c46315c3ec107b88aa3fea387d2e3c036e63396e40ab9b",
+        "class": "PaymentEntry",
+        "closures": {
+          "clear_unallocated_reference_document_rows": "fb18cb62a308a11f7650f2c98a8bdd4211bacaa56e9a913425a3de99a2f07543"
+        }
+      }
+    }
+  },
+  "16": {
+    "commit": "ade850bbd6a7412e9994a9637d2c5c713771632a",
+    "files": {
+      "accounts/utils.py": {
+        "sha256": "814e71ad03ef4f5bbd5608d1eec966ab2129436d3e1af564f7427c3a36875aa4",
+        "class": null,
+        "closures": {
+          "reconcile_against_document": "0548ebecb57014b2c2007570ab3e41a1c589690d62c1cd2a37915c03bee513e2",
+          "check_if_advance_entry_modified": "2c99e1cfa0d02fd655d110fc7444e540bf375382d2259a668572ef7abfcf5979",
+          "validate_allocated_amount": "b39fa36f2836cd6f99391dd0bbbd629cd8d6d0e9e76dcd097d2cfa86db79b7cf",
+          "_build_dimensions_dict_for_exc_gain_loss": "2ff9f16c06d22e2186a1234e89dd1272a521a27124f60910f2fc3972d7667ef2",
+          "update_reference_in_payment_entry": "6b2d913990f210dd4f663175d8b35e376f6f2dc5d3355bb9e19f0ac02789a673",
+          "get_reconciliation_effect_date": "0d513ad157b2b514c06af5100e82fccd32f304e83fdd71cb0eb94a842c9304eb",
+          "_delete_pl_entries": "9ee881e9613bee647790c7fb61c9af2f95a2049b9e0d4d608e42c7d51abff371",
+          "_delete_adv_pl_entries": "2ac3c10a4c98d546fe6fde0689cb8003226662a205a56badf3052666003760e8"
+        }
+      },
+      "accounts/doctype/payment_entry/payment_entry.py": {
+        "sha256": "f844d725fa548b4f126503c0c8f231d1040440152819925f2dd7a8656a194c2f",
+        "class": "PaymentEntry",
+        "closures": {
+          "clear_unallocated_reference_document_rows": "fb18cb62a308a11f7650f2c98a8bdd4211bacaa56e9a913425a3de99a2f07543"
+        }
+      }
+    }
+  }
+}

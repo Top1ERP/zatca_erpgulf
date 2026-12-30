@@ -12,6 +12,9 @@ from .test_advance_dunning_collection_mariadb import (
 )
 from .advance_receivable_native_fixture import display_queries
 from zatca_erpgulf.zatca_erpgulf import historical_financial_xml
+from .test_advance_dunning_collection_mariadb import store_native_receipt_gl
+from .test_advance_external_receipt_mariadb import save_receipt
+from .payment_entry_native_fixture import native_payment_rows
 
 
 @pytest.mark.parametrize('major', [15, 16])
@@ -71,3 +74,27 @@ def test_ordinary_native_refund_preserves_raw_bank_and_own_credit_without_fee_ev
     assert sum(row.transaction for item in result for part in item.parts for row in part.movements) == 0
     assert sum(row.base for item in result for part in item.parts for row in part.movements) == 0
     assert all(item.declaration[-1][0] != 'dunning_fees' for item in result)
+
+
+@pytest.mark.parametrize('major', [15, 16])
+def test_coherent_recorded_company_currency_quantity_keeps_its_subcent_own_credit(
+        monkeypatch, upstream16, ledger_connection, major):
+    c, target, payment, rows = receipt_case(monkeypatch, upstream16, ledger_connection,
+        major, 'SAR', with_fee=False, gross=20)
+    # The previously supported saved legacy quantity equation is still valid.
+    # Execute native GL builders and physical SQL storage for its raw credit;
+    # do not change the base/transaction or original fiscal resource precision.
+    payment.paid_amount, payment.unallocated_amount = 20.000000001, 10.000000001
+    rows = native_payment_rows(c, payment)
+    with ledger_connection.cursor() as cursor:
+        for table in ('GL Entry', 'Payment Ledger Entry'):
+            cursor.execute('DELETE FROM `tab'+table+'` WHERE voucher_no=%s', [payment.name])
+    save_receipt(ledger_connection, payment)
+    store_native_receipt_gl(ledger_connection, payment, rows)
+    c.ple_create(rows)
+    with display_queries(c, monkeypatch): result = observations(c)
+    assert len(result) == 1
+    assert -sum(row.transaction for part in result[0].parts for row in part.movements) == 10
+    quantity, = c.runtime.db.sql("SELECT SUM(amount_in_account_currency) FROM `tabPayment Ledger Entry` WHERE voucher_no=%s AND against_voucher_type='Payment Entry'", [payment.name])
+    assert quantity[0] == D('-10.000000001')
+    assert all(part[0] != 'native_reconciliation' for part in result[0].declaration[2:])

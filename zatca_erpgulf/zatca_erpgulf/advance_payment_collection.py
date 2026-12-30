@@ -10,6 +10,7 @@ deductions/taxes remain held. Recorded exchange journals use their own reader.
 """
 
 from collections import defaultdict
+from dataclasses import replace
 from decimal import localcontext
 from datetime import date
 
@@ -311,8 +312,23 @@ def read_external_collections(runtime, source, *, company_currency, dimensions, 
          where company=%s and voucher_type!='Sales Invoice' and is_cancelled=0
            and account=%s and party_type='Customer' and party=%s
            and against_voucher_type='Sales Invoice' and against_voucher=%s
+           and (coalesce(debit,0)!=0 or coalesce(credit,0)!=0
+             or coalesce(debit_in_account_currency,0)!=0 or coalesce(credit_in_account_currency,0)!=0
+             or coalesce(debit_in_transaction_currency,0)!=0 or coalesce(credit_in_transaction_currency,0)!=0)
          order by voucher_type, voucher_no for update
     ''', [source.company, source.debit_to, source.customer, source.name], as_dict=True)
+    current = runtime.db.sql('''
+        select distinct voucher_type, voucher_no from `tabPayment Ledger Entry`
+         where company=%s and voucher_type!='Sales Invoice' and delinked=0
+           and account=%s and party_type='Customer' and party=%s
+           and against_voucher_type='Sales Invoice' and against_voucher_no=%s
+           and (coalesce(amount,0)!=0 or coalesce(amount_in_account_currency,0)!=0)
+         order by voucher_type, voucher_no for update
+    ''', [source.company, source.debit_to, source.customer, source.name], as_dict=True)
+    discovered = {(row.get('voucher_type'), row.get('voucher_no')): row for row in (*external, *current)}
+    if any(type(value) is not str or not value for identity in discovered for value in identity):
+        _fail('discovery_identity')
+    external = [discovered[identity] for identity in sorted(discovered)]
     payment_names = {row.get('voucher_no') for row in external if row.get('voucher_type') == 'Payment Entry'}
     required_journals = {name: set() for name in payment_names}
     for row in external:
@@ -369,5 +385,11 @@ def read_external_collections(runtime, source, *, company_currency, dimensions, 
             from .advance_separate_collection import observe_separate_payment_collection
             observer = observe_separate_payment_collection
             contract['account_type'] = lambda name: runtime.get_cached_value('Account', name, 'account_type')
-        result.append(observer(payment, rows, payment_rows, **contract))
+        from .reconciled_payment_collection import project
+        view = project(payment, rows, payment_rows, source=source, company_currency=company_currency,
+            dimensions=dimensions, payment_dimensions=shared_dimensions)
+        observed = observer(payment, rows if view is None else view.rows, payment_rows, **contract)
+        if view is not None:
+            observed = replace(observed, declaration=observed.declaration+(('native_reconciliation', view.declaration),))
+        result.append(observed)
     return tuple(result)

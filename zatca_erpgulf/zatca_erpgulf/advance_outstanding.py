@@ -36,7 +36,7 @@ def _shape(rows, *, payment, company, account, currency):
     return {key: values for key, values in result.items() if any(values)}
 
 
-def _current_outstanding(runtime, doc, reference, account, currency):
+def _current_outstanding(runtime, doc, reference, account, currency, *, source=None, account_currency=None):
     gl = runtime.db.sql('''
         select entry.* from `tabGL Entry` entry
          where entry.account=%s and entry.party_type='Customer' and entry.party=%s
@@ -51,7 +51,12 @@ def _current_outstanding(runtime, doc, reference, account, currency):
     ''', [account, doc.customer, reference], as_dict=True)
     identities = dict(company=doc.company, account=account, currency=currency)
     actual = _shape(ple, payment=True, **identities)
-    if _shape(gl, payment=False, **identities) != actual:
+    expected = _shape(gl, payment=False, **identities)
+    if expected != actual and source is not None and account_currency is not None:
+        from .reconciled_payment_collection import reconcile_outstanding_shape
+        expected = reconcile_outstanding_shape(runtime, source, expected,
+            company_currency=doc.company_currency, account_currency=account_currency)
+    if expected != actual:
         raise AdvanceLedgerBudgetError('advance_outstanding_projection_changed')
     return sum((values[1] for values in actual.values()), ZERO)
 
@@ -85,7 +90,8 @@ def refresh_verified_outstanding(runtime, doc):
                     or (plan.settlement_target.name, plan.settlement_target.account, plan.settlement_target.currency)
                         != (reference, account, currency) for plan in plans):
                 raise AdvanceLedgerBudgetError('advance_outstanding_account_scope')
-            expected = _current_outstanding(runtime, doc, reference, account, currency)
+            expected = _current_outstanding(runtime, doc, reference, account, currency,
+                source=target, account_currency=get_account_currency)
             previous = target.get('outstanding_amount')
             if expected != _money(previous):
                 prepared.append((target, previous, expected))
