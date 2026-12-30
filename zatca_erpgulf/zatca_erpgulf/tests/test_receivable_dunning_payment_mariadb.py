@@ -620,28 +620,24 @@ def test_native_foreign_dunning_tail_is_an_unallocated_party_leg_not_an_extra_fe
     # installed GL validation/precision or cash settlement is inferred here.
     before = [stored(c, table) for table in ('GL Entry', 'Payment Ledger Entry', 'Dunning')]
     unchanged = deepcopy({key: value for key, value in result.items() if not callable(value)})
-    with display_queries(c, monkeypatch), pytest.raises(DeclaredVatError) as caught:
-        service.validate_fees(result, lock=True)
-    assert caught.value.canonical.endswith('receivable_dunning_payment_unallocated_precision')
-    runtime.log_error.assert_called_once()
+    with display_queries(c, monkeypatch): service.validate_fees(result, lock=True)
+    runtime.log_error.assert_not_called()
     assert [stored(c, table) for table in ('GL Entry', 'Payment Ledger Entry', 'Dunning')] == before
     assert {key: value for key, value in result.items() if not callable(value)} == unchanged
 
 
 @pytest.mark.parametrize('major', [15, 16])
-@pytest.mark.parametrize('unallocated,valid', [('0.01', True), ('1', True), ('0.003', False)])
-def test_fee_guard_preserves_representable_overpayment_without_rounding_foreign_fractions(
-        monkeypatch, upstream16, ledger_connection, owned_fee_sources, major, unallocated, valid):
+@pytest.mark.parametrize('unallocated', ['0.01', '1', '0.003'])
+def test_fee_guard_preserves_native_overpayment_without_rounding_foreign_fractions(
+        monkeypatch, upstream16, ledger_connection, owned_fee_sources, major, unallocated):
     c, target, runtime = fee_context(monkeypatch, upstream16, ledger_connection, major)
     payment = candidate(target, runtime)
     payment.unallocated_amount = unallocated
     original = deepcopy(payment)
     with display_queries(c, monkeypatch):
-        if valid: service.validate_fees(payment, lock=True)
-        else:
-            with pytest.raises(DeclaredVatError) as caught: service.validate_fees(payment, lock=True)
-            assert caught.value.canonical.endswith('receivable_dunning_payment_unallocated_precision')
+        service.validate_fees(payment, lock=True)
     assert payment == original
+    runtime.log_error.assert_not_called()
 
 
 @pytest.mark.parametrize('major', [15, 16])
@@ -697,9 +693,9 @@ def test_actual_native_payment_request_discovery_and_split_preserve_current_clai
 
 
 @pytest.mark.parametrize('major', [15, 16])
-@pytest.mark.parametrize('split,base,valid', [((57.5, 57.5), '359.20', True), ((1, 114), '359.19', False)])
+@pytest.mark.parametrize('split,base,has_tail', [((57.5, 57.5), '359.20', False), ((1, 114), '359.19', True)])
 def test_native_recalculation_after_foreign_request_split_exposes_or_preserves_the_base_cent(
-        monkeypatch, upstream16, ledger_connection, owned_fee_sources, major, split, base, valid):
+        monkeypatch, upstream16, ledger_connection, owned_fee_sources, major, split, base, has_tail):
     from .dunning_payment_native_fixture import constructor
     c, target, runtime = fee_context(monkeypatch, upstream16, ledger_connection, major, currency='USD')
     with ledger_connection.cursor() as cursor:
@@ -721,11 +717,9 @@ def test_native_recalculation_after_foreign_request_split_exposes_or_preserves_t
         assert D(str(result.base_total_allocated_amount)) == D(base)
         assert result.paid_amount == 125 and result.difference_amount == 0
         assert D(str(result.deductions[0].amount)) == D('-31.23')
-        if valid:
-            assert result.unallocated_amount == 0
-            service.validate_fees(result, lock=True)
-        else:
+        if has_tail:
             assert 0 < result.unallocated_amount < .01
-            with pytest.raises(DeclaredVatError) as caught: service.validate_fees(result, lock=True)
-            assert caught.value.canonical.endswith('receivable_dunning_payment_unallocated_precision')
+        else: assert result.unallocated_amount == 0
+        service.validate_fees(result, lock=True)
+        runtime.log_error.assert_not_called()
     assert [stored(c, table) for table in ('GL Entry', 'Payment Ledger Entry', 'Dunning')] == source

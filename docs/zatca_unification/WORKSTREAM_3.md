@@ -6,15 +6,17 @@ the pinned native constructor. A shared Account identity reader replaces its
 duplicate write-off query. Fee ownership, submit locks/current reads, no-copy
 amendment recovery, multiple-term/fee-only constructors and native SAR receipt
 rollback are qualified in [ADVANCE_DUNNING_PAYMENTS.md](ADVANCE_DUNNING_PAYMENTS.md).
-The foreign unallocated0.01 tail now has an actual native GL reproduction and
-a scoped representability guard; its underlying bank/FX settlement remains
-open: [ADVANCE_DUNNING_FOREIGN_TAIL.md](ADVANCE_DUNNING_FOREIGN_TAIL.md).
+Native numeric conversion/validation/serialization/INSERT and actual foreign
+GL/PLE storage now prove that a sub-cent Customer credit retains nine decimals.
+The temporary cent-only unallocated restriction is removed without altering
+bank, fee, fiscal money or the credit itself. Current policy and scope:
+[NATIVE_LEDGER_CURRENCY_PRECISION.md](NATIVE_LEDGER_CURRENCY_PRECISION.md).
 Mixed-unit Dunning and all
 wider financial requirements below remain active. This does not close
 Workstream3 or authorize installed/live/dummy/authority operations.
 Actual native Payment Request SQL discovery and reference splitting now replace
 their earlier fixture stub. Bank/fee/current-principal controls and native
-foreign recalculation expose the retained cent-disposition hold:
+foreign recalculation retain the native unallocated-credit ownership:
 [ADVANCE_DUNNING_PAYMENT_REQUESTS.md](ADVANCE_DUNNING_PAYMENT_REQUESTS.md).
 
 The public detailed Accounts Receivable report now uses a pure recorded-role

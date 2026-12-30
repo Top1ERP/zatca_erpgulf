@@ -1,6 +1,34 @@
-# Implementation status — 2026-12-29
+# Implementation status — 2026-12-30
 
-## Current integration — balanced fractional native offset/CC budgets
+## Current integration — Dunning payments and native ledger precision
+
+Current Dunning receipt construction uses the recorded remaining principal,
+original AR account and Company-unit fee valuation through the original native
+constructor. Owned fee capacity, concurrent current reads, no-copy amendment
+recovery and optional-schema fallback retain native permissions and transaction
+ownership. Actual Payment Request discovery/splitting replaces its earlier
+fixture stub. Scope: [ADVANCE_DUNNING_PAYMENTS.md](ADVANCE_DUNNING_PAYMENTS.md)
+and [ADVANCE_DUNNING_PAYMENT_REQUESTS.md](ADVANCE_DUNNING_PAYMENT_REQUESTS.md).
+
+Native numeric conversion, length checks, serialization, INSERT and GL/PLE
+persistence now establish that internal Currency values retain nine decimals.
+The temporary cent-only unallocated-credit restriction is removed without
+rewriting any bank, fee, fiscal or ledger amount. Current evidence and exact
+boundaries: [NATIVE_LEDGER_CURRENCY_PRECISION.md](NATIVE_LEDGER_CURRENCY_PRECISION.md).
+
+The affected local selection passes 214 cases; the full current-payment/native
+persistence private selection passes 144. Registration is 314 local/165 private/
+1 UI; unchanged fixed81 and UI VM were not rerun. Immutable financial and
+read-only live witnesses match. Development remains isolated/offline; no live,
+installed/dummy Company, schema/service, authority or adoption operation occurs.
+
+Workstream3 remains active. External Dunning-fee/nonfunding-credit attribution,
+full original/final carrying and cash reconciliation, mixed-unit Dunning and all
+other financial requirements in WORKSTREAM_3 remain engineering work. Later
+installed/SDK/dummy/adoption acceptance remains separately gated; no next-axis
+transition or release readiness is inferred.
+
+## Previous integration — balanced fractional native offset/CC budgets
 
 Verified native fractional offsets now use exact source and aggregate axis
 margins through the shared scalar/matrix allocator. Multiple debit/credit

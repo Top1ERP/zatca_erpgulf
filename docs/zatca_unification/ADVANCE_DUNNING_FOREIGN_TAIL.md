@@ -1,4 +1,12 @@
-# Foreign Dunning: a balanced native draft can contain an unrepresentable tail
+# Foreign Dunning: initial sub-cent observation and superseded guard
+
+**Current policy:** the cent-only guard described below was removed after actual
+native15/16 serialization, INSERT and GL/PLE persistence proved that internal
+Currency quantities retain nine decimals. The Customer fraction is an owned
+unallocated credit, not an unrepresentable stored amount or an extra fee. See
+[NATIVE_LEDGER_CURRENCY_PRECISION.md](NATIVE_LEDGER_CURRENCY_PRECISION.md).
+The original diagnostic and historical verification below remain evidence of
+the intermediate implementation; they are not current admission policy.
 
 This follows [ADVANCE_DUNNING_PAYMENTS.md](ADVANCE_DUNNING_PAYMENTS.md).
 Workstream3 remains active. The underlying bank/FX disposition is not solved by
@@ -26,7 +34,7 @@ insertion boundary. They do not prove installed GL validation, numeric field
 precision persistence, account statement reconciliation or an accepted final
 cash disposition.
 
-## Scoped admission
+## Historical scoped admission at68a8825 — superseded
 
 For a Payment Entry carrying a nonzero attributed Dunning fee, validation and
 the before-submit guard require the unallocated Customer amount to be
@@ -54,7 +62,7 @@ No live source/site/config/schema, service, installed or dummy Company, SDK or
 authority endpoint is used. SQL remains fixture-owned and TCP-disabled under
 the mandatory offline guard.
 
-## Verification
+## Historical verification at68a8825
 
 Final affected local selection:200 passed in30.27s, including explicit disabled
 schema/native-amendment no-discovery controls. Final current-payment private

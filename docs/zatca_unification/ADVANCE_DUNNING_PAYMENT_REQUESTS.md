@@ -50,15 +50,16 @@ references for Payment Requests. Calling the original complete native
 | Allocation split | Recalculated principal SAR | Outcome |
 | --- | ---: | --- |
 | 57.50+57.50USD | 359.20 | Bank/fee amounts remain unchanged, unallocated0 and fee admission passes |
-| 1+114USD | 359.19 | Native difference remains0, but a sub-cent USD unallocated leg appears; the existing scoped guard requires review |
+| 1+114USD | 359.19 | Native difference remains0 and a sub-cent USD unallocated credit remains; after native storage qualification the fee guard preserves it |
 
 No desired base value or compensating GL row is supplied by the test. The
 source GL/PLE and Dunning records remain unchanged in both controls. These
 cases demonstrate why a preview's cached totals or zero difference cannot
-establish final receipt closure after reference splitting. They extend the
-foreign disposition requirement in
-[ADVANCE_DUNNING_FOREIGN_TAIL.md](ADVANCE_DUNNING_FOREIGN_TAIL.md); the underlying
-bank/FX/carrying policy still needs engineering and installed acceptance.
+establish final receipt closure after reference splitting. The original cent-only
+hold was superseded by actual native serialization/INSERT/GL/PLE evidence in
+[NATIVE_LEDGER_CURRENCY_PRECISION.md](NATIVE_LEDGER_CURRENCY_PRECISION.md).
+Original/final carrying-budget, external fee-funding and complete bank/account
+statement integration still need engineering and installed acceptance.
 
 All native file/excerpt hashes remain fixed in
 `tests/fixtures/dunning_payment_native_oracle.json`. No live source/site, default
@@ -68,7 +69,7 @@ TCP-disabled/private-Unix SQL boundary remain in force.
 
 ## Verification
 
-Final full current-payment private selection:136 passed in95.49s after removing
+Original full current-payment private selection atf4c7062:136 passed in95.49s after removing
 the allocator stub. This includes the preceding120,12 new native discovery/
 split controls and4 foreign recalculation controls; do not add overlapping
 focused runs. The local current-payment/native-callable selection passes58

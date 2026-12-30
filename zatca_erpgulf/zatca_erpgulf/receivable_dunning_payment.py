@@ -152,14 +152,9 @@ def validate_fees(payment, *, lock=False):
             name = fees.reference(row)
             if name: selected[name].append(row)
         if not selected: return
-        if any(_amount(row.get('amount')) for rows in selected.values() for row in rows):
-            try:
-                _amount(payment.get('unallocated_amount'))
-            except AdvanceLedgerBudgetError:
-                # Native base/FX division can create an unallocated Customer
-                # fraction below the recorded cent contract even at zero
-                # difference. A fee budget cannot authorize that extra leg.
-                raise AdvanceLedgerBudgetError('receivable_dunning_payment_unallocated_precision') from None
+        # Native account quantities can retain sub-cent unallocated credit in
+        # Currency DECIMAL(21,9) fields. This Company-unit fee budget neither
+        # consumes that credit nor imposes a fiscal-cent rule on its storage.
         aliases = fees.fields(frappe)
         for name in sorted(selected):
             source = _source(name, lock=lock)
