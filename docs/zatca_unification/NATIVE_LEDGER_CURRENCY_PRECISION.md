@@ -65,8 +65,9 @@ original/final carrying vector or bank/account statement is closed.
 The follow-up [ADVANCE_DUNNING_FUNDING.md](ADVANCE_DUNNING_FUNDING.md) now
 qualifies recorded Dunning fee/nonfunding-credit attribution through the actual
 original-advance funding writer. Its bank total and own credit still do not
-become original-advance cash. Ordinary raw bank-quantity compatibility, separate
-fee/tax modes, mixed invoice/AR units, legacy history and all other requirements
+become original-advance cash. Ordinary raw bank/own-credit compatibility is
+subsequently qualified in [ORDINARY_RECEIPT_UNITS.md](ORDINARY_RECEIPT_UNITS.md).
+Separate fee/tax modes, mixed invoice/AR units, legacy history and all other requirements
 in WORKSTREAM_3 remain active.
 
 All execution uses the mandatory external-network/site-init guard and newly

@@ -85,10 +85,10 @@ policy services. This is not installed save/submit/reconciliation/cancel
 acceptance. The receipt source uses actual native constructors and amount
 recalculation, not an injected matching VAT/GL map.
 
-Ordinary receipts without declared Dunning roles retain their earlier reader.
-Their raw native bank-quantity and fractional own-credit compatibility still
-needs its general unit contract; this Dunning-specific admission does not close
-that broader requirement. Separate-account fees, generic charges/discounts/taxes,
+The follow-up [ORDINARY_RECEIPT_UNITS.md](ORDINARY_RECEIPT_UNITS.md) extracts the
+shared recorded-unit contract and adopts it for ordinary receipts without fees,
+including native raw bank quantities, own credits and coherent legacy records.
+It does not turn those counterlegs into original-invoice funding. Separate-account fees, generic charges/discounts/taxes,
 PE exchange deductions, source currencies without recorded foreign vectors,
 mixed-unit Dunning, native final carrying cents, custom/legacy adapters and all
 other WORKSTREAM_3 requirements remain active.

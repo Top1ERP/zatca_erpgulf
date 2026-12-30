@@ -10,7 +10,7 @@ deductions/taxes remain held. Recorded exchange journals use their own reader.
 """
 
 from collections import defaultdict
-from decimal import Decimal, DecimalException, localcontext
+from decimal import localcontext
 from datetime import date
 
 from frappe.exceptions import DoesNotExistError
@@ -120,6 +120,7 @@ def observe_payment_collection(payment, rows, payment_rows, *, source, company_c
     net collected cash can still fund all recorded allocations.
     """
     from .advance_ledger_release import _movement
+    from . import payment_collection_units as units
     with localcontext() as context:
         context.prec = 160
         if ((payment.get('doctype'), payment.get('docstatus'), payment.get('company'),
@@ -149,22 +150,14 @@ def observe_payment_collection(payment, rows, payment_rows, *, source, company_c
             if payment.get(field+'_account_currency') != company_currency), company_currency)
         if transaction_currency != source.currency:
             _fail('transaction_currency')
-        quantity_reader, own_base, fee_accounts = _amount, ZERO, {}
+        quantity_reader, fee_accounts = units.quantity, {}
         if fee_evidence is not None:
             from . import advance_dunning_collection as dunning
-            quantity_reader = dunning.quantity
-            own_base = dunning.validate_header(payment, fee_evidence, source=source,
-                company_currency=company_currency, party_currency=ar_currency, bank_currency=bank_currency)
+            dunning.validate_evidence(payment, fee_evidence, source=source)
+            if ar_currency != source.currency: _fail('deduction_currency')
             fee_accounts = dict(fee_evidence.accounts)
             if set(fee_accounts).intersection((account, bank, round_account)):
                 _fail('deduction_role')
-        for field in ('source_exchange_rate', 'target_exchange_rate'):
-            try:
-                rate = Decimal(str(payment.get(field) or 0))
-            except (DecimalException, TypeError, ValueError):
-                _fail('exchange_rate')
-            if not rate.is_finite() or rate <= 0:
-                _fail('exchange_rate')
         expected, declaration, reference_sign = defaultdict(lambda: ZERO), [], None
         for reference in payment.get('references') or ():
             amount = _amount(reference.get('allocated_amount'))
@@ -185,15 +178,15 @@ def observe_payment_collection(payment, rows, payment_rows, *, source, company_c
         total_allocated = sum(expected.values(), ZERO)
         if unallocated < 0 or _amount(payment.get('total_allocated_amount')) != total_allocated:
             _fail('allocation_total')
-        if unallocated or own_base:
+        proof = units.validate_header(payment, source=source, company_currency=company_currency,
+            party_currency=ar_currency, bank_currency=bank_currency, total_allocated=total_allocated,
+            deduction_total=sum(fee_accounts.values(), ZERO), require_native=fee_evidence is not None)
+        if unallocated or proof.base:
             expected[('Payment Entry', payment.name)] += unallocated
         if ('Sales Invoice', source.name) not in expected:
             _fail('source_reference')
         sign = 1 if mode == 'Receive' else -1
-        party_amount_field = 'paid_amount' if mode == 'Receive' else 'received_amount'
         bank_amount_field = 'received_amount' if mode == 'Receive' else 'paid_amount'
-        if fee_evidence is None and sum(expected.values(), ZERO) != _amount(payment.get(party_amount_field)):
-            _fail('allocation_total')
         if _amount(payment.get('base_paid_amount')) != _amount(payment.get('base_received_amount')):
             # Ordinary cash with no taxes/deductions cannot conceal a base
             # difference by mislabelling an exchange/deduction as Round Off.
@@ -212,14 +205,14 @@ def observe_payment_collection(payment, rows, payment_rows, *, source, company_c
                     or row.get('transaction_currency') != source.currency and not native_base_round):
                 _fail('origin')
             reference = _ledger_key(row, payment=False)[:2] if row.get('account') == account else None
-            own = fee_evidence is not None and reference == ('Payment Entry', payment.name)
-            native_counter = own or fee_evidence is not None and row.get('account') == bank
+            own = reference == ('Payment Entry', payment.name)
+            native_counter = own or row.get('account') == bank
             for field in ('debit', 'credit', 'debit_in_account_currency', 'credit_in_account_currency',
                     'debit_in_transaction_currency', 'credit_in_transaction_currency'):
                 read = quantity_reader if native_counter and field.endswith('_in_account_currency') else _amount
                 if read(row.get(field)) < 0:
                     _fail('money')
-            movement = dunning.nonfunding_leg(row, dimensions) if native_counter else _movement(row, 'receivable', dimensions)
+            movement = units.nonfunding_leg(row, dimensions) if native_counter else _movement(row, 'receivable', dimensions)
             if (movement.key.currency not in (company_currency, source.currency) or (not native_counter and
                     movement.account != (movement.base if movement.key.currency == company_currency else movement.transaction))):
                 _fail('currency')
@@ -258,14 +251,12 @@ def observe_payment_collection(payment, rows, payment_rows, *, source, company_c
         if dict(observed) != dict(expected) or allocated_base != _amount(payment.get('base_total_allocated_amount')):
             _fail('reference_ledger')
         if fee_evidence is not None:
-            if observed_own_base != own_base:
-                _fail('unallocated_ledger')
             transaction_rate = payment.get('source_exchange_rate' if payment.get('paid_from_account_currency') == source.currency
                 else 'target_exchange_rate')
             dunning.validate_fee_vectors(fee_evidence, observed_fees, transaction_rate)
-            dunning.validate_counter_transactions(payment, source=source, bank_currency=bank_currency,
-                own_transaction=observed_own_transaction,
-                bank_transaction=sum((row.transaction for row in bank_rows), ZERO)*sign)
+        units.validate_counters(payment, proof, source=source, bank_currency=bank_currency, party_currency=ar_currency,
+            own_base=observed_own_base, own_transaction=observed_own_transaction,
+            bank_transaction=sum((row.transaction for row in bank_rows), ZERO)*sign)
         if (sum((row.base for row in bank_rows), ZERO) != _amount(payment.get('base_'+bank_amount_field))*sign
                 or sum((row.account for row in bank_rows), ZERO) != quantity_reader(payment.get(bank_amount_field))*sign):
             _fail('bank')

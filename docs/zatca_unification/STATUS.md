@@ -1,6 +1,26 @@
 # Implementation status — 2026-12-30
 
-## Current integration — Dunning payments and native ledger precision
+## Current integration — shared ordinary receipt units and original-only funding
+
+Ordinary receipts/refunds now share native bank/own-credit unit checks with
+qualified Dunning receipts. Raw account quantities retain SQL scale9 outside
+the cent-based original resource vectors. Both native base-derived unallocated
+credit and coherent legacy quantity allocations are verified against actual
+GL/PLE; neither is rewritten. Joined ordinary second finals preserve financial
+XML and move only the original allocation. Contract and exact remaining scope:
+[ORDINARY_RECEIPT_UNITS.md](ORDINARY_RECEIPT_UNITS.md).
+
+The final affected local selection passes344 and the ordinary/Dunning/exchange/
+separate/persistence private selection passes494. Registration is315 local/
+167 private/1 UI. Immutable financial/read-only live witnesses match; no live,
+authority, installed/dummy Company, schema/service or adoption action occurs.
+
+Workstream3 remains active. Sub-cent original-invoice allocation provenance,
+generic charges/discounts/taxes, separate-account fee modes, complete distribution/
+carrying, custom/legacy/report and all other financial requirements remain open.
+Installed/SDK/dummy/adoption acceptance remains separately gated.
+
+## Previous integration — Dunning payments and native ledger precision
 
 Ordinary Dunning fee receipts/refunds now contribute only their original AR
 collection to advance funding. Bank gross money, owned fees and unallocated

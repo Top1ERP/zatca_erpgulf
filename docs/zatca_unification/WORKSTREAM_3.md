@@ -1,12 +1,19 @@
 # Workstream3 — financial compatibility and advances
 
+Ordinary receipt/refund funding now shares the recorded native bank/own-credit
+unit contract, without Dunning role discovery. Scale9 counter quantities are
+verified outside the cent-based original fiscal resource budget. Actual native
+and coherent legacy allocation forms remain supported; joined second finals
+retain financial XML and exact source funding. Scope and remaining boundaries:
+[ORDINARY_RECEIPT_UNITS.md](ORDINARY_RECEIPT_UNITS.md).
+
 Current ordinary Dunning receipts/refunds now join the original-advance cash
 budget through verified fee ownership and complete native GL/PLE. Bank and own-
 credit account quantities retain native storage precision as nonfunding evidence;
 only actual original AR legs enter the typed fiscal resource budget. Joined
 second-final/refund controls conserve source debt and retain financial XML:
-[ADVANCE_DUNNING_FUNDING.md](ADVANCE_DUNNING_FUNDING.md). Ordinary raw bank units,
-separate fee/tax modes and all broader requirements below remain active.
+[ADVANCE_DUNNING_FUNDING.md](ADVANCE_DUNNING_FUNDING.md). Separate fee/tax modes,
+sub-cent original-invoice allocations and all broader requirements below remain active.
 
 Current Dunning payment construction now uses actual remaining principal,
 recorded Company-unit fee capacity and the original invoice AR account through

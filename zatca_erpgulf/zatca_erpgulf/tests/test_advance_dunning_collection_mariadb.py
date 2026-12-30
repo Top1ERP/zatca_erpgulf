@@ -50,8 +50,8 @@ def owned_full_receipts(owned_fee_sources, ledger_connection):
     ledger_connection.commit()  # All owned fixture DDL precedes source vouchers.
 
 
-def receipt_case(monkeypatch, upstream16, connection, major, currency, *, amount=10):
-    c, target, runtime = fee_context(monkeypatch, upstream16, connection, major, currency=currency)
+def receipt_case(monkeypatch, upstream16, connection, major, currency, *, amount=10, with_fee=True, gross=None):
+    c, target, runtime = fee_context(monkeypatch, upstream16, connection, major, currency=currency, has_fee=with_fee)
     with connection.cursor() as cursor:
         fields = ('company', 'customer', 'currency', 'income_account', 'conversion_rate', 'posting_date')
         cursor.execute('UPDATE `tabDunning` SET '+','.join('`'+field+'`=%s' for field in fields)+' WHERE name=%s',
@@ -62,7 +62,8 @@ def receipt_case(monkeypatch, upstream16, connection, major, currency, *, amount
         draft = service.get_payment_entry('Dunning', target.name, reference_date='2026-10-10')
         draft.references[0].allocated_amount = amount
         draft.paid_amount, draft.received_amount = scope['set_paid_amount_and_received_amount'](
-            'Dunning', currency, frappe._dict(account='BANK', account_currency='SAR'), amount+10,
+            'Dunning', currency, frappe._dict(account='BANK', account_currency='SAR'),
+            amount+(10 if with_fee else 0) if gross is None else gross,
             'Receive', None, target)
         draft.set_amounts()
         service.validate_fees(draft, lock=True)
@@ -74,14 +75,15 @@ def receipt_case(monkeypatch, upstream16, connection, major, currency, *, amount
         payment.references = [NativeRecord(**({field: None for field in REFERENCE_FIELDS} | dict(row))) for row in draft.references]
         payment.deductions = [NativeRecord(**({'is_exchange_gain_loss': 0} | dict(row))) for row in draft.deductions]
         for index, row in enumerate(payment.references, 1): row.name, row.idx = payment.name+'-REF-'+str(index), index
-        payment.deductions[0].name, payment.deductions[0].idx = 'CASH-FEE', 1
+        if payment.deductions: payment.deductions[0].name, payment.deductions[0].idx = 'CASH-FEE', 1
         payment = qualified_payment(c, payment)
         rows = native_payment_rows(c, payment)
         save_receipt(connection, payment)
         alias = 'dunning' if major == 16 else 'custom_zatca_dunning'
-        with connection.cursor() as cursor:
-            cursor.execute('INSERT INTO `tabPayment Entry Deduction` (name,parent,account,amount,'+alias+') VALUES (%s,%s,%s,%s,%s)',
-                ['CASH-FEE', payment.name, target.income_account, payment.deductions[0].amount, target.name])
+        if payment.deductions:
+            with connection.cursor() as cursor:
+                cursor.execute('INSERT INTO `tabPayment Entry Deduction` (name,parent,account,amount,'+alias+') VALUES (%s,%s,%s,%s,%s)',
+                    ['CASH-FEE', payment.name, target.income_account, payment.deductions[0].amount, target.name])
         store_gl(connection, payment, rows)
         c.ple_create(rows)
     owned_documents = c.runtime.get_doc
@@ -219,9 +221,10 @@ def refund_receipt(c, connection, target, payment, major):
     rows = native_payment_rows(c, refund)
     save_receipt(connection, refund)
     alias = 'dunning' if major == 16 else 'custom_zatca_dunning'
-    with connection.cursor() as cursor:
-        cursor.execute('INSERT INTO `tabPayment Entry Deduction` (name,parent,account,amount,'+alias+') VALUES (%s,%s,%s,%s,%s)',
-            ['REFUND-FEE', refund.name, target.income_account, refund.deductions[0].amount, target.name])
+    if refund.deductions:
+        with connection.cursor() as cursor:
+            cursor.execute('INSERT INTO `tabPayment Entry Deduction` (name,parent,account,amount,'+alias+') VALUES (%s,%s,%s,%s,%s)',
+                ['REFUND-FEE', refund.name, target.income_account, refund.deductions[0].amount, target.name])
     store_gl(connection, refund, rows)
     c.ple_create(rows)
     return refund

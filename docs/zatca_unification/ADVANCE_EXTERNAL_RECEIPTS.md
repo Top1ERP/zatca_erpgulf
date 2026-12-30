@@ -12,7 +12,8 @@ separate-account boundary below; Pay/reverse/offset and other modes remain open.
 Recorded ordinary Dunning fee receipts/refunds are additionally qualified in
 [ADVANCE_DUNNING_FUNDING.md](ADVANCE_DUNNING_FUNDING.md). Their fee and own-credit
 counterlegs are verified without becoming original-advance cash. Other deduction/
-tax and general raw native bank-quantity requirements remain open.
+tax requirements remain open. The subsequent ordinary bank/own-credit unit
+contract is qualified in [ORDINARY_RECEIPT_UNITS.md](ORDINARY_RECEIPT_UNITS.md).
 
 ## Ownership and the accounting change
 
