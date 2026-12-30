@@ -1,5 +1,16 @@
 # Workstream3 — financial compatibility and advances
 
+Separate advance-account receipts/refunds now use the same native bank/own-
+credit precision and independent fee/receipt-FX roles as ordinary receipts.
+Actual payable PLE and each saved clearing pair are proved first; only original
+AR legs become fiscal cash movements. Native SAR/USD joined/refund and combined
+reference-FX controls preserve earlier GL and monetary XML. Reproduced old
+holds, the new proof and exact remaining boundaries:
+[SEPARATE_NATIVE_RECEIPT_UNITS.md](SEPARATE_NATIVE_RECEIPT_UNITS.md).
+This narrows the separate-fee/FX mode boundary in the earlier notes below;
+generic deductions, mixed-unit Dunning, unknown historical roles, shared-account
+counterleg collisions and the wider financial requirements remain active.
+
 Ordinary original-allocated receipts/refunds now admit verified native
 receipt-local FX deductions as nonfunding counterlegs. Exact saved role,
 header/account identity and complete GL/PLE proof remain mandatory. Native

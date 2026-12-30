@@ -89,7 +89,13 @@ installed lifecycle acceptance.
 
 ## Exact remaining boundaries
 
-Separate advance-account receipt FX, shared-account fee/FX role collisions,
+The subsequent [SEPARATE_NATIVE_RECEIPT_UNITS.md](SEPARATE_NATIVE_RECEIPT_UNITS.md)
+adds native separate-account precision and independent fee/receipt-FX role proof,
+including combined reference-FX and signed refund controls. It narrows the
+separate-mode boundary of this initial package; the remaining contracts below
+and all wider financial obligations still apply.
+
+Shared-account fee/FX role collisions,
 generic bank fees/discounts/taxes, source currencies without recorded foreign
 vectors and sub-cent original fiscal allocations still require their own
 contracts. Native whole-voucher rounding residues are not silently absorbed.

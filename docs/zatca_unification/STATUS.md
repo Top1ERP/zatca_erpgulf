@@ -1,6 +1,27 @@
 # Implementation status — 2026-12-30
 
-## Current integration — receipt-local FX and original-only funding
+## Current integration — separate native units and shared fee/FX roles
+
+Separate advance-account receipts/refunds now share native bank/own-credit
+checks with the ordinary reader. Internal account quantities retain scale9
+outside typed fiscal resources. Actual Payable GL/PLE signs, dates, dimensions
+and each complete reference clearing pair remain mandatory. Independent fee
+and receipt-FX roles compose with existing reference-FX Journals; immutable role
+declarations survive the separate projection. Source/receipt GL and final
+financial XML remain unchanged in native joined/refund controls.
+Scope, exact old failures and remaining requirements:
+[SEPARATE_NATIVE_RECEIPT_UNITS.md](SEPARATE_NATIVE_RECEIPT_UNITS.md).
+
+The focused private selection passes84 and the affected local selection passes
+413. The final broad private selection passes660; runs overlap. Registration
+is316 local/169 private/1 UI. Five immutable financial and read-only live
+witnesses match. Workstream3 remains
+active; generic deductions/taxes, shared-account counterleg roles, sub-cent
+original fiscal allocations, mixed-unit Dunning, full carrying/distribution,
+custom/legacy/report and all other financial obligations remain open. No live,
+authority, installed/dummy Company, SDK/scanner or adoption action occurs.
+
+## Previous integration — receipt-local FX and original-only funding
 
 Ordinary allocated receipts/refunds now have an explicit reader for one saved
 native PE exchange deduction. Its exact header difference, Account/Company

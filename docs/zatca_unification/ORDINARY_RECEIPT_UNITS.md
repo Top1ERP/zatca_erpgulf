@@ -58,12 +58,15 @@ cash or grant its own credit to an original invoice.
 
 Original invoice allocations below a cent need a separate fiscal-resource
 contract; internal account precision alone cannot authorize their conversion.
-Generic charges/discounts/taxes, separate-account fee combinations, complete
+Generic charges/discounts/taxes, complete
 legacy/custom recovery, unsupported currency vectors, all native distribution/
 final-carrying requirements and the rest of WORKSTREAM_3 remain active.
 The later [PAYMENT_EXCHANGE_FUNDING.md](PAYMENT_EXCHANGE_FUNDING.md) adds explicit
 native receipt-local FX ownership without widening original fiscal money or
 reclassifying the bank/own-credit counterlegs.
+The subsequent [SEPARATE_NATIVE_RECEIPT_UNITS.md](SEPARATE_NATIVE_RECEIPT_UNITS.md)
+extends that same contract to native separate-account fee/FX combinations while
+keeping each real clearing pair and Payable PLE independently proved.
 
 All native bodies run with the existing explicit metadata, load/naming/insertion
 and master-policy services on fixture-owned TCP-disabled MariaDB/private Unix

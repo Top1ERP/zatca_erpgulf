@@ -52,7 +52,7 @@ def owned_full_receipts(owned_fee_sources, ledger_connection):
 
 
 def receipt_case(monkeypatch, upstream16, connection, major, currency, *, amount=10, with_fee=True,
-        gross=None, bank_received=None, party_rate=None):
+        gross=None, bank_received=None, party_rate=None, separate=False):
     c, target, runtime = fee_context(monkeypatch, upstream16, connection, major, currency=currency, has_fee=with_fee)
     with connection.cursor() as cursor:
         fields = ('company', 'customer', 'currency', 'income_account', 'conversion_rate', 'posting_date')
@@ -81,6 +81,15 @@ def receipt_case(monkeypatch, upstream16, connection, major, currency, *, amount
             'Receive', None, target)
         if bank_received is not None: draft.received_amount = bank_received
         if party_rate is not None: draft.source_exchange_rate = party_rate
+        if separate:
+            c.currencies['ADVANCE-ACCOUNT'] = currency
+            with connection.cursor() as cursor:
+                cursor.execute('INSERT INTO `tabAccount` (name,company,account_type,account_currency) VALUES (%s,%s,%s,%s)',
+                    ['ADVANCE-ACCOUNT', target.company, 'Payable', currency])
+            draft.book_advance_payments_in_separate_party_account = 1
+            draft.party_account = draft.paid_from = 'ADVANCE-ACCOUNT'
+            for row in draft.references:
+                row.account, row.reconcile_effect_on = 'AR', draft.posting_date
         draft.set_amounts()
         service.validate_fees(draft, lock=True)
         payment = native_payment(c, allocated=0, amount=0)
@@ -102,7 +111,7 @@ def receipt_case(monkeypatch, upstream16, connection, major, currency, *, amount
                 for row in payment.deductions:
                     cursor.execute('INSERT INTO `tabPayment Entry Deduction` (name,parent,account,amount,'+alias+',is_exchange_gain_loss) VALUES (%s,%s,%s,%s,%s,%s)',
                         [row.name, payment.name, row.account, row.amount, row.get(alias), row.get('is_exchange_gain_loss') or 0])
-        store_gl(connection, payment, rows)
+        store_native_receipt_gl(connection, payment, rows)
         c.ple_create(rows)
     owned_documents = c.runtime.get_doc
     bind_receipt_reads(c)
@@ -121,11 +130,22 @@ def receipt_case(monkeypatch, upstream16, connection, major, currency, *, amount
     c.runtime.db.db_type = 'mariadb'
     c.runtime.get_meta = lambda dt: runtime.get_meta(dt) if dt == 'Payment Entry Deduction' else native_meta(dt)
     c.account_types = dict(getattr(c, 'account_types', {}), BANK='Bank')
+    if separate: c.account_types['ADVANCE-ACCOUNT'] = 'Payable'
     # Native account-type caching consults this map through the existing
     # fixture's declared master service; no source bank is inferred from name.
     original_cache = c.runtime.get_cached_value
-    c.runtime.get_cached_value = lambda dt, name, field: 'Bank' if (dt, name, field) == ('Account', 'BANK', 'account_type') else original_cache(dt, name, field)
+    c.runtime.get_cached_value = lambda dt, name, field: c.account_types[name] if (
+        dt == 'Account' and field == 'account_type' and name in c.account_types) else original_cache(dt, name, field)
     return c, target, payment, rows
+
+
+def store_native_receipt_gl(connection, payment, rows):
+    """Retain each native row's actual date/currency at the owned insert seam."""
+    store_gl(connection, payment, rows)
+    with connection.cursor() as cursor:
+        for index, row in enumerate(rows):
+            cursor.execute('UPDATE `tabGL Entry` SET posting_date=%s,transaction_currency=%s WHERE name=%s',
+                [row.get('posting_date'), row.get('transaction_currency'), payment.name+'-GL-'+str(index)])
 
 
 def observations(c):
@@ -244,7 +264,7 @@ def refund_receipt(c, connection, target, payment, major):
             for row in refund.deductions:
                 cursor.execute('INSERT INTO `tabPayment Entry Deduction` (name,parent,account,amount,'+alias+',is_exchange_gain_loss) VALUES (%s,%s,%s,%s,%s,%s)',
                     [row.name, refund.name, row.account, row.amount, row.get(alias), row.get('is_exchange_gain_loss') or 0])
-    store_gl(connection, refund, rows)
+    store_native_receipt_gl(connection, refund, rows)
     c.ple_create(rows)
     return refund
 

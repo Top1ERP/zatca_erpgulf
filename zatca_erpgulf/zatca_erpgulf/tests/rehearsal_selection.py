@@ -284,6 +284,7 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    "advance_separate_native_units_mariadb",
     "advance_payment_exchange_mariadb",
     "payment_collection_units_mariadb",
     "advance_dunning_collection_mariadb",

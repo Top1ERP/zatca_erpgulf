@@ -1,5 +1,10 @@
 # Recorded Dunning fees beside original-advance cash
 
+The subsequent [SEPARATE_NATIVE_RECEIPT_UNITS.md](SEPARATE_NATIVE_RECEIPT_UNITS.md)
+extends independent fee/FX role proof to native separate-account receipts/refunds.
+It also preserves their base-derived scale9 own credit; it narrows the initial
+separate-fee boundary below without changing issued financial money.
+
 Workstream3 remains active. Current ordinary Payment Entries with declared
 Dunning fee ownership can now contribute their actual original-invoice AR
 collection to the advance settlement budget. Previously their nonempty

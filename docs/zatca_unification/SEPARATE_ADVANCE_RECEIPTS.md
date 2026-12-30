@@ -1,5 +1,11 @@
 # Separate advance-account receipts — 2026-12-21
 
+The subsequent [SEPARATE_NATIVE_RECEIPT_UNITS.md](SEPARATE_NATIVE_RECEIPT_UNITS.md)
+adopts the shared native nonfunding precision and independent Dunning/receipt-FX
+roles for qualified separate-account receipts/refunds. The original source and
+clearing checks remain; the later proof narrows the initial fee/FX boundaries
+described here. Workstream3 remains active.
+
 Workstream3 remains active. This package joins qualified separate-account
 receipts to the existing advance funding budget. It adds a narrowly checked
 native PaymentEntry currency compatibility override in DEV. No live source,

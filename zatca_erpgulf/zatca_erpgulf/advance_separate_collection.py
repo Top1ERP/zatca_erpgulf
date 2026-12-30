@@ -15,7 +15,7 @@ from frappe import _dict
 from zatca_erpgulf.ksa_compliance.advance_ledger_budget import (
     AdvanceLedgerBudgetError, bridge_receivable, require_same_recorded_release, ZERO,
 )
-from .advance_collection_evidence import _combine
+from . import payment_collection_units as units
 from .advance_payment_collection import (
     HEADER_FIELDS, REFERENCE_FIELDS, _amount, _verify_payment_ledger, observe_payment_collection,
     recorded_posting_date as _date,
@@ -26,11 +26,12 @@ def _fail(suffix):
     raise AdvanceLedgerBudgetError('advance_separate_payment_' + suffix)
 
 
-def _require_direction(row, side):
+def _require_direction(row, side, *, quantity_reader=_amount):
     """Reject untoggled/offset money before a signed view could hide it."""
     opposite = 'credit' if side == 'debit' else 'debit'
     for suffix in ('', '_in_account_currency', '_in_transaction_currency'):
-        if _amount(row.get(side+suffix)) < 0 or _amount(row.get(opposite+suffix)) != 0:
+        read = quantity_reader if suffix == '_in_account_currency' else _amount
+        if read(row.get(side+suffix)) < 0 or read(row.get(opposite+suffix)) != 0:
             _fail('direction')
 
 
@@ -53,7 +54,7 @@ def _residual_row(payment, source, movement):
 
 def observe_separate_payment_collection(payment, rows, payment_rows, *, source, company_currency,
         dimensions, account_currency, bank_account_type, round_account, payment_dimensions, account_type,
-        exchange_evidence=()):
+        exchange_evidence=(), fee_evidence=None, payment_exchange=None):
     """Normalize independently proved Receive/Pay SalesInvoice clearing pairs.
 
     Native Customer Pay references have negative allocations. Their own advance
@@ -73,7 +74,6 @@ def observe_separate_payment_collection(payment, rows, payment_rows, *, source, 
         sign = 1 if mode == 'Receive' else -1
         original_side, clearing_side = ('credit', 'debit') if sign == 1 else ('debit', 'credit')
         party_field, bank_field = ('paid_from', 'paid_to') if mode == 'Receive' else ('paid_to', 'paid_from')
-        party_amount_field = 'paid_amount' if mode == 'Receive' else 'received_amount'
         liability = payment.get(party_field)
         currency = account_currency(source.debit_to)
         if (not liability or liability in (source.debit_to, payment.get(bank_field), round_account)
@@ -109,8 +109,9 @@ def observe_separate_payment_collection(payment, rows, payment_rows, *, source, 
             if (row.get('party_type'), row.get('party'), row.get('account_currency'), row.get('transaction_currency')) != (
                     'Customer', source.customer, currency, source.currency):
                 _fail('currency')
-            movement = _movement(row, 'receivable', dimensions)
-            if movement.account != (movement.base if currency == company_currency else movement.transaction):
+            own_leg = account == liability and not detail
+            movement = units.nonfunding_leg(row, dimensions) if own_leg else _movement(row, 'receivable', dimensions)
+            if not own_leg and movement.account != (movement.base if currency == company_currency else movement.transaction):
                 _fail('currency')
             party_rows.append(row)
             if account == liability:
@@ -120,7 +121,7 @@ def observe_separate_payment_collection(payment, rows, payment_rows, *, source, 
                 if not detail:
                     if _date(row.get('posting_date')) != own_date:
                         _fail('date')
-                    _require_direction(row, original_side)
+                    _require_direction(row, original_side, quantity_reader=units.quantity)
                     own.append(movement)
                     continue
                 if detail not in references:
@@ -137,7 +138,12 @@ def observe_separate_payment_collection(payment, rows, payment_rows, *, source, 
                 view.append(_project_row(row, source))
             if _date(row.get('posting_date')) != _date(references[detail].get('reconcile_effect_on')):
                 _fail('date')
-        if sum((-sign*movement.account for movement in own), ZERO) != _amount(payment.get(party_amount_field)):
+        # Native own credit is derived from rounded base minus allocations and
+        # non-FX deductions, not always quote minus allocated party quantity.
+        # The normalized observer below proves the complete saved header,
+        # bank/fee/FX and residual vectors. Do not coerce its scale9 remainder
+        # into a fiscal movement or require the older quote-only equation.
+        if not own:
             _fail('own_collection')
         for name, reference in references.items():
             original, clearing = pairs[name]
@@ -149,8 +155,8 @@ def observe_separate_payment_collection(payment, rows, payment_rows, *, source, 
         # Compare actual payable signs to actual PLE before making any view. An
         # aggregate customer total could otherwise hide account/reference drift.
         _verify_payment_ledger(payment, party_rows, payment_rows, dimensions=payment_dimensions, accounts=accounts,
-            include_posting_date=True)
-        residual = _combine(liability_movements)
+            include_posting_date=True, quantity_reader=units.quantity)
+        residual = units.combine_nonfunding(liability_movements)
         if any(value*sign > 0 for movement in residual for value in (movement.base, movement.account, movement.transaction)):
             _fail('overdrawn')
         view.extend(_residual_row(payment, source, movement) for movement in residual)
@@ -164,11 +170,11 @@ def observe_separate_payment_collection(payment, rows, payment_rows, *, source, 
             normalized_ple.append(_dict(row, docstatus=1, delinked=0, account_type='Receivable',
                 against_voucher_no=row.get('against_voucher'),
                 amount=_amount(row.get('debit'))-_amount(row.get('credit')),
-                amount_in_account_currency=_amount(row.get('debit_in_account_currency'))-_amount(row.get('credit_in_account_currency'))))
+                amount_in_account_currency=units.quantity(row.get('debit_in_account_currency'))-units.quantity(row.get('credit_in_account_currency'))))
         observed = observe_payment_collection(normalized, view, normalized_ple, source=source,
             company_currency=company_currency, dimensions=dimensions, account_currency=account_currency,
             bank_account_type=bank_account_type, round_account=round_account, payment_dimensions=payment_dimensions,
-            exchange_evidence=exchange_evidence)
+            exchange_evidence=exchange_evidence, fee_evidence=fee_evidence, payment_exchange=payment_exchange)
         declaration = ('separate', tuple(payment.get(field) for field in HEADER_FIELDS),
             tuple(tuple(reference.get(field) for field in REFERENCE_FIELDS) for reference in payment.references))
-        return replace(observed, declaration=declaration + ((('exchange', exchange_evidence),) if exchange_evidence else ()))
+        return replace(observed, declaration=declaration + observed.declaration[2:])

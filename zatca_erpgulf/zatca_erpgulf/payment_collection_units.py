@@ -112,6 +112,16 @@ def nonfunding_leg(row, dimensions):
         _cent(row.get('debit_in_transaction_currency'))-_cent(row.get('credit_in_transaction_currency')))
 
 
+def combine_nonfunding(legs):
+    """Retain raw own-credit quantities outside the fiscal movement type."""
+    combined = {}
+    for leg in legs:
+        old = combined.get(leg.key, (ZERO, ZERO, ZERO))
+        combined[leg.key] = tuple(a+b for a, b in zip(old, (leg.base, leg.account, leg.transaction)))
+    return tuple(NonfundingLeg(key, *combined[key])
+        for key in sorted(combined, key=lambda value: value.order()) if any(combined[key]))
+
+
 def validate_counters(payment, proof, *, source, bank_currency, party_currency, own_base, own_transaction, bank_transaction):
     if proof.base is None:
         native_value(float(proof.quantity)*float(proof.party_rate), own_base)

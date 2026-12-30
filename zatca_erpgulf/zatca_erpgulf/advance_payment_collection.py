@@ -359,16 +359,15 @@ def read_external_collections(runtime, source, *, company_currency, dimensions, 
         if any(payment_exchange.flagged(row) for row in payment.get('deductions') or ()):
             payment_fx = payment_exchange.read_evidence(runtime, payment, source=source, company_currency=company_currency)
             contract['payment_exchange'] = payment_fx
-        if payment.get('book_advance_payments_in_separate_party_account') in (1, True):
-            if payment_fx is not None: _fail('separate_exchange_adapter')
-            from .advance_separate_collection import observe_separate_payment_collection
-            observer = observe_separate_payment_collection
-            contract['account_type'] = lambda name: runtime.get_cached_value('Account', name, 'account_type')
-        elif any(row.get(field) for row in payment.get('deductions') or () for field in ('dunning', 'custom_zatca_dunning')):
+        if any(row.get(field) for row in payment.get('deductions') or () for field in ('dunning', 'custom_zatca_dunning')):
             from .advance_dunning_collection import read_fee_evidence
             contract['fee_evidence'] = read_fee_evidence(runtime, payment, source=source, company_currency=company_currency,
                 excluded_rows=() if payment_fx is None else (payment_fx.row,))
         elif payment_fx is not None and any(_amount(row.get('amount')) for row in payment.get('deductions') or () if row is not payment_fx.row):
             _fail('accounting_adapter')
+        if payment.get('book_advance_payments_in_separate_party_account') in (1, True):
+            from .advance_separate_collection import observe_separate_payment_collection
+            observer = observe_separate_payment_collection
+            contract['account_type'] = lambda name: runtime.get_cached_value('Account', name, 'account_type')
         result.append(observer(payment, rows, payment_rows, **contract))
     return tuple(result)
