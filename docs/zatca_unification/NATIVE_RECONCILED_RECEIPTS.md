@@ -96,7 +96,12 @@ flowchart TD
 
 ## Boundaries still open
 
-Foreign/missing currency vectors, native unallocated-quantity recalc residues,
+The recorded ordinary foreign-AR/native own-credit recalc follow-up is qualified
+in [FOREIGN_RECONCILED_RECEIPTS.md](FOREIGN_RECONCILED_RECEIPTS.md). It proves
+the retained and current frames independently; it does not equate their raw
+account totals or extend fiscal resources beyond cents.
+
+Missing or unsupported mixed currency vectors,
 Pay/reverse/removed or reordered reference history, changed reconciliation
 dimensions/date, separate-account later reconciliation, linked FX journal
 creation and full write-off reconciliation still require their source contracts.

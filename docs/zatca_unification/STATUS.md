@@ -1,6 +1,23 @@
 # Implementation status — 2026-12-30
 
-## Current integration — native later reconciliation attribution
+## Current integration — recorded foreign later reconciliation
+
+Ordinary foreign-AR Receive reconciliation now proves retained GL and current
+saved/PLE frames independently. Native SQL-scale9 own-credit recalculation is
+preserved; each invoice's recorded base and the retained explicit transaction
+budget must agree. Fee/receipt-FX and cumulative partial-final controls preserve
+historical GL, prior final outstanding and monetary XML. Scope and remaining
+contracts: [FOREIGN_RECONCILED_RECEIPTS.md](FOREIGN_RECONCILED_RECEIPTS.md).
+
+The focused private selection passes106, the final affected local selection
+passes542, and the final broad private selection passes841. Runs overlap.
+Registration is318 local/171 private/1 UI. Five immutable financial and read-only
+live witnesses match. Workstream3 remains active: linked reference-FX journal
+creation, separate-account later reconciliation, Pay/reverse/removed history,
+mixed-unit and all wider financial obligations remain open. No live, authority,
+installed/dummy Company, SDK/scanner or adoption action occurs.
+
+## Previous integration — native later reconciliation attribution
 
 Current native15/16 same-unit Receive reconciliation now joins original-only
 funding through nonzero current PLE/GL discovery and an exact retained reference-

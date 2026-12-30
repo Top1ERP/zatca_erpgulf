@@ -73,7 +73,7 @@ def test_native_reconciliation_is_not_a_blanket_gl_ple_mismatch_bypass(
         if fault == 'compensated-gl':
             for field in ('credit', 'credit_in_account_currency', 'credit_in_transaction_currency'):
                 cursor.execute('UPDATE `tabGL Entry` SET `'+field+'`=`'+field+'`-1 WHERE voucher_no=%s AND account=%s AND against_voucher_type=%s', [payment.name, 'AR', 'Sales Invoice'])
-                cursor.execute('UPDATE `tabGL Entry` SET `'+field+'`=`'+field+'`+1 WHERE voucher_no=%s AND account=%s AND against_voucher_type=%s', [payment.name, 'AR', 'Payment Entry'])
+                cursor.execute('UPDATE `tabGL Entry` SET `'+field+'`=`'+field+'`+1 WHERE voucher_no=%s AND account=%s AND against_voucher_type IS NULL', [payment.name, 'AR'])
         elif fault == 'ple-reference': cursor.execute("UPDATE `tabPayment Ledger Entry` SET against_voucher_no='OTHER' WHERE voucher_no=%s AND against_voucher_type='Sales Invoice'", [payment.name])
         elif fault in ('compensated-ple', 'ple-total'):
             cursor.execute("UPDATE `tabPayment Ledger Entry` SET amount=amount-1,amount_in_account_currency=amount_in_account_currency-1 WHERE voucher_no=%s AND against_voucher_type='Sales Invoice' AND amount=-5", [payment.name])

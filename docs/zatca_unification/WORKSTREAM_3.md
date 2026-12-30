@@ -1,5 +1,17 @@
 # Workstream3 — financial compatibility and advances
 
+Ordinary foreign-AR Receive reconciliation now proves both the retained native
+GL and recalculated current saved/PLE frame. Raw own-credit quantities retain
+scale9; original fiscal cash remains cent-based. Actual native rounding must
+explain each recorded invoice base group, and current allocation uses only the
+retained explicit transaction budget. Joined receipt-FX/fee and cumulative
+partial-final controls preserve old GL and monetary XML. Scope, evidence and
+remaining unit/mode contracts:
+[FOREIGN_RECONCILED_RECEIPTS.md](FOREIGN_RECONCILED_RECEIPTS.md).
+Linked reference-FX journal creation, separate-account later reconciliation,
+Pay/reverse/removed history, mixed-unit and wider financial requirements remain
+open. Workstream3 remains active.
+
 Current ordinary same-unit Receive receipts now have a source-qualified
 append-only native reconciliation reader. Current PLE discovery, an exact saved
 reference prefix and complete retained GL prove later allocation without

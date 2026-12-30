@@ -113,7 +113,7 @@ def _verify_payment_ledger(payment, party_rows, payment_rows, *, account=None, c
 def observe_payment_collection(payment, rows, payment_rows, *, source, company_currency,
                                dimensions, account_currency, bank_account_type, round_account,
                                payment_dimensions=PLE_DIMENSIONS, exchange_evidence=(), fee_evidence=None,
-                               payment_exchange=None):
+                               payment_exchange=None, require_source_reference=True):
     """Project a verified ordinary receipt/refund's actual original AR legs.
 
     This function reads no DB and trusts no display status, linked-receipt field
@@ -192,7 +192,7 @@ def observe_payment_collection(payment, rows, payment_rows, *, source, company_c
             deduction_total=sum(fee_accounts.values(), ZERO), require_native=fee_evidence is not None)
         if unallocated or proof.base:
             expected[('Payment Entry', payment.name)] += unallocated
-        if ('Sales Invoice', source.name) not in expected:
+        if require_source_reference and ('Sales Invoice', source.name) not in expected:
             _fail('source_reference')
         sign = 1 if mode == 'Receive' else -1
         bank_amount_field = 'received_amount' if mode == 'Receive' else 'paid_amount'
@@ -387,7 +387,7 @@ def read_external_collections(runtime, source, *, company_currency, dimensions, 
             contract['account_type'] = lambda name: runtime.get_cached_value('Account', name, 'account_type')
         from .reconciled_payment_collection import project
         view = project(payment, rows, payment_rows, source=source, company_currency=company_currency,
-            dimensions=dimensions, payment_dimensions=shared_dimensions)
+            dimensions=dimensions, payment_dimensions=shared_dimensions, contract=contract)
         observed = observer(payment, rows if view is None else view.rows, payment_rows, **contract)
         if view is not None:
             observed = replace(observed, declaration=observed.declaration+(('native_reconciliation', view.declaration),))

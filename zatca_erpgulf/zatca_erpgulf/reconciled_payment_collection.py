@@ -26,14 +26,18 @@ class ReconciledView:
     declaration: tuple
 
 
-def project(payment, rows, payment_rows, *, source, company_currency, dimensions, payment_dimensions):
+def project(payment, rows, payment_rows, *, source, company_currency, dimensions, payment_dimensions, contract=None):
     """Prove same-unit append-only reassignment before projecting any row.
 
     Missing/foreign vectors, debit/credit offsets, removed/reordered references
     and separate-account modes retain their existing reader/hold. Matching
     direct receipts return no view and preserve their previous declaration.
     """
-    if (source.currency != company_currency or payment.get('payment_type') != 'Receive'
+    if source.currency != company_currency:
+        from .reconciled_foreign_units import project_foreign
+        return project_foreign(payment, rows, payment_rows, source=source, company_currency=company_currency,
+            dimensions=dimensions, payment_dimensions=payment_dimensions, contract=contract)
+    if (payment.get('payment_type') != 'Receive'
             or payment.get('book_advance_payments_in_separate_party_account') not in (None, 0, False)
             or payment.get('paid_from') != source.debit_to
             or payment.get('paid_from_account_currency') != company_currency
@@ -113,8 +117,6 @@ def reconcile_outstanding_shape(runtime, source, shape, *, company_currency, acc
     """
     from .advance_payment_collection import read_external_collections
     from .advance_ledger_release import _dimensions
-    if source.currency != company_currency:
-        return shape
     result = dict(shape)
     observations = read_external_collections(runtime, source, company_currency=company_currency,
         dimensions=_dimensions(runtime), account_currency=account_currency,
@@ -126,7 +128,7 @@ def reconcile_outstanding_shape(runtime, source, shape, *, company_currency, acc
         result = {key: value for key, value in result.items() if key[:2] != voucher}
         for part in observation.parts:
             for movement in part.movements:
-                if movement.key.account != source.debit_to or movement.key.currency != company_currency:
+                if movement.key.account != source.debit_to or movement.key.currency != account_currency(source.debit_to):
                     _fail('outstanding_scope')
                 fields = dict(movement.key.dimensions)
                 key = (*voucher, None, *(fields.get(field) for field in ('cost_center', 'project', 'finance_book')))
