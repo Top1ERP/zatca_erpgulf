@@ -1,6 +1,33 @@
 # Implementation status — 2026-12-30
 
-## Current integration — shared ordinary receipt units and original-only funding
+## Current integration — receipt-local FX and original-only funding
+
+Ordinary allocated receipts/refunds now have an explicit reader for one saved
+native PE exchange deduction. Its exact header difference, Account/Company
+identity, immutable child declaration and actual GL vectors are independently
+proved. The deduction never enters the original cash budget. Declared Dunning
+fees retain their own ownership; reference-specific FX Journals correct original
+carrying base once through their separate existing proof. Joined native15/16
+second-final/refund controls retain monetary XML and exact source quantities.
+Scope and remaining boundaries:
+[PAYMENT_EXCHANGE_FUNDING.md](PAYMENT_EXCHANGE_FUNDING.md).
+
+Final local selection passes2988; the broad private regression passes574 before
+the final FX-only zero-cash guard, and the final affected private selection
+passes140 after that guard. Runs overlap. Actual native mandatory validators
+reject the zero-bank source; the saved reader preserves that boundary. The
+broader local run also completed two stale historical reference fixtures with
+saved identity/VAT sources without changing runtime XML or positive reference
+amount expectations. Registration is316 local/168 private/1 UI. Five immutable
+financial and read-only live witnesses match; no adoption action occurs.
+
+Workstream3 remains active. Separate-account fees/FX, overlapping counterleg
+roles, generic deductions/taxes, sub-cent original fiscal allocations, complete
+carrying/distribution, legacy/custom/report and all other financial requirements
+remain open. Installed/SDK/dummy/adoption acceptance remains separately gated.
+No live source/site/schema/configuration/service or authority action occurs.
+
+## Previous integration — shared ordinary receipt units and original-only funding
 
 Ordinary receipts/refunds now share native bank/own-credit unit checks with
 qualified Dunning receipts. Raw account quantities retain SQL scale9 outside

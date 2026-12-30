@@ -61,6 +61,9 @@ contract; internal account precision alone cannot authorize their conversion.
 Generic charges/discounts/taxes, separate-account fee combinations, complete
 legacy/custom recovery, unsupported currency vectors, all native distribution/
 final-carrying requirements and the rest of WORKSTREAM_3 remain active.
+The later [PAYMENT_EXCHANGE_FUNDING.md](PAYMENT_EXCHANGE_FUNDING.md) adds explicit
+native receipt-local FX ownership without widening original fiscal money or
+reclassifying the bank/own-credit counterlegs.
 
 All native bodies run with the existing explicit metadata, load/naming/insertion
 and master-policy services on fixture-owned TCP-disabled MariaDB/private Unix

@@ -1,5 +1,15 @@
 # Workstream3 — financial compatibility and advances
 
+Ordinary original-allocated receipts/refunds now admit verified native
+receipt-local FX deductions as nonfunding counterlegs. Exact saved role,
+header/account identity and complete GL/PLE proof remain mandatory. Native
+reference-specific FX Journals compose independently and correct original
+carrying base once; declared Dunning fees retain their own ownership. Joined
+second-final/refund controls preserve monetary XML. Scope and remaining modes:
+[PAYMENT_EXCHANGE_FUNDING.md](PAYMENT_EXCHANGE_FUNDING.md).
+Separate-account FX/fees, generic deductions/taxes, sub-cent original fiscal
+allocations and the wider requirements below remain active. Workstream3 is open.
+
 Ordinary receipt/refund funding now shares the recorded native bank/own-credit
 unit contract, without Dunning role discovery. Scale9 counter quantities are
 verified outside the cent-based original fiscal resource budget. Actual native

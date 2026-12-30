@@ -4,6 +4,7 @@ UI_SUITES = ("receivable_writeoff_ui",)
 
 
 LOCAL_SUITES = (
+    "advance_payment_exchange",
     "payment_collection_units",
     "native_currency_persistence",
     "receivable_dunning_payment",
@@ -283,6 +284,7 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    "advance_payment_exchange_mariadb",
     "payment_collection_units_mariadb",
     "advance_dunning_collection_mariadb",
     "native_currency_persistence_mariadb",

@@ -88,8 +88,11 @@ recalculation, not an injected matching VAT/GL map.
 The follow-up [ORDINARY_RECEIPT_UNITS.md](ORDINARY_RECEIPT_UNITS.md) extracts the
 shared recorded-unit contract and adopts it for ordinary receipts without fees,
 including native raw bank quantities, own credits and coherent legacy records.
-It does not turn those counterlegs into original-invoice funding. Separate-account fees, generic charges/discounts/taxes,
-PE exchange deductions, source currencies without recorded foreign vectors,
+It does not turn those counterlegs into original-invoice funding. The later
+[PAYMENT_EXCHANGE_FUNDING.md](PAYMENT_EXCHANGE_FUNDING.md) adds an independent
+native PE exchange-role proof for ordinary receipts/refunds; it keeps FX outside
+original funding. Separate-account fees/FX, generic charges/discounts/taxes,
+source currencies without recorded foreign vectors,
 mixed-unit Dunning, native final carrying cents, custom/legacy adapters and all
 other WORKSTREAM_3 requirements remain active.
 

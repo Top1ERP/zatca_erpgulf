@@ -221,14 +221,23 @@ def test_native_net_and_grand_discount_allocations_keep_every_final_cent(
 
 @pytest.mark.parametrize('is_return', [False, True])
 def test_real_386_reference_lines_keep_both_originals_and_positive_reversal_amounts(monkeypatch, is_return):
-    advances = {name: Document(name=name, custom_uuid='UUID-'+name, posting_date='2026-08-01',
-        posting_time='09:05:42', is_advance_payment=1, custom_zatca_tax_category='Standard',
-        meta=SimpleNamespace(has_field=lambda field: field == 'is_advance_payment')) for name in ('ADV-A', 'ADV-B')}
+    advances = {}
+    for name in ('ADV-A', 'ADV-B'):
+        # Reference admission now consumes original identity and VAT groups.
+        # Supply complete sources; the earlier marker-only fixture cannot prove
+        # either. Each 230 original owns the same 115 partial reference as before.
+        advance, records, unused = fixture_data('invoice-template-15', 15, 'SAR', False)
+        advance.name, advance.docstatus, advance.customer = name, 1, 'CUSTOMER'
+        advance.custom_uuid, advance.posting_date, advance.posting_time = 'UUID-'+name, '2026-08-01', '09:05:42'
+        advance.is_advance_payment = 1
+        advance.meta = SimpleNamespace(has_field=lambda field: field == 'is_advance_payment')
+        advances[name] = advance
     sign = -1 if is_return else 1
-    doc = Document(currency='SAR', custom_zatca_advance_deduction_details=[
+    doc = Document(company=advance.company, customer='CUSTOMER', currency='SAR', custom_zatca_advance_deduction_details=[
         Document(advance_invoice=name, allocated_total_amount=115*sign,
             allocated_taxable_amount=100*sign, allocated_tax_amount=15*sign) for name in advances])
-    runtime = SimpleNamespace(get_doc=lambda dt, name: advances[name], throw=fail)
+    runtime = SimpleNamespace(get_doc=lambda dt, name: advances[name] if dt == 'Sales Invoice' else records[dt, name],
+        throw=fail, log_error=Mock())
     monkeypatch.setattr(create_xml_final_part, 'frappe', runtime)
     monkeypatch.setattr(create_xml_final_part, 'supports_advance_deduction_schema', lambda source: True)
     def render_references():
@@ -246,3 +255,4 @@ def test_real_386_reference_lines_keep_both_originals_and_positive_reversal_amou
     advances['ADV-B'].custom_uuid = 'CHANGED-ORIGINAL'
     result = core.compare_financial_xml(retained, render_references())
     assert result.status == 'DIFFERENT' and result.changed_sections == ('InvoiceLine',)
+    runtime.log_error.assert_not_called()

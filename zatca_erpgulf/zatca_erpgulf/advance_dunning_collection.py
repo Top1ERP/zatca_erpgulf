@@ -33,7 +33,7 @@ class FeeEvidence:
     accounts: tuple
 
 
-def read_fee_evidence(runtime, payment, *, source, company_currency):
+def read_fee_evidence(runtime, payment, *, source, company_currency, excluded_rows=()):
     """Caller holds the receipt; lock fee sources and read current capacity.
 
     Only declared native/custom Dunning roles qualify. Ordinary bank charges,
@@ -44,6 +44,7 @@ def read_fee_evidence(runtime, payment, *, source, company_currency):
     aliases = fees.fields(runtime)
     grouped, amounts, declaration, sources = defaultdict(list), defaultdict(lambda: ZERO), [], []
     for row in payment.get('deductions') or ():
+        if any(row is excluded for excluded in excluded_rows): continue
         value = _amount(row.get('amount'))
         declaration.append(tuple(row.get(field) for field in FEE_FIELDS))
         if not value: continue

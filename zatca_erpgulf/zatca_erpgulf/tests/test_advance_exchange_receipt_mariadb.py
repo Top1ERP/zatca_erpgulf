@@ -38,16 +38,21 @@ JOURNAL_ROW = ('name', 'parent', 'idx', 'docstatus', 'account', 'account_currenc
 @pytest.fixture(autouse=True)
 def owned_exchange_tables(owned_separate_dates, ledger_connection):
     with ledger_connection.cursor() as cursor:
-        cursor.execute('ALTER TABLE `tabGL Entry` ADD COLUMN transaction_exchange_rate decimal(21,9)')
-        for table in ('Journal Entry Account', 'Journal Entry'):
-            cursor.execute('DROP TABLE IF EXISTS `tab'+table+'`')
-        cursor.execute('CREATE TABLE `tabJournal Entry` ('+','.join('`'+name+'` int' if name in (
-            'docstatus', 'multi_currency', 'is_system_generated') else '`'+name+'` varchar(140)' for name in JOURNAL_HEADER)+',PRIMARY KEY(name)) ENGINE=InnoDB')
-        money = ('exchange_rate', 'debit', 'credit', 'debit_in_account_currency', 'credit_in_account_currency')
-        cursor.execute('CREATE TABLE `tabJournal Entry Account` ('+','.join('`'+name+'` decimal(21,9)' if name in money else
-            '`'+name+'` int' if name in ('idx', 'docstatus') else '`'+name+'` varchar(140)' for name in JOURNAL_ROW)+
-            ',PRIMARY KEY(name),INDEX(parent)) ENGINE=InnoDB')
+        create_exchange_schema(cursor)
     ledger_connection.commit()
+
+
+def create_exchange_schema(cursor):
+    """Shared owned schema setup; callers run it before creating any vouchers."""
+    cursor.execute('ALTER TABLE `tabGL Entry` ADD COLUMN transaction_exchange_rate decimal(21,9)')
+    for table in ('Journal Entry Account', 'Journal Entry'):
+        cursor.execute('DROP TABLE IF EXISTS `tab'+table+'`')
+    cursor.execute('CREATE TABLE `tabJournal Entry` ('+','.join('`'+name+'` int' if name in (
+        'docstatus', 'multi_currency', 'is_system_generated') else '`'+name+'` varchar(140)' for name in JOURNAL_HEADER)+',PRIMARY KEY(name)) ENGINE=InnoDB')
+    money = ('exchange_rate', 'debit', 'credit', 'debit_in_account_currency', 'credit_in_account_currency')
+    cursor.execute('CREATE TABLE `tabJournal Entry Account` ('+','.join('`'+name+'` decimal(21,9)' if name in money else
+        '`'+name+'` int' if name in ('idx', 'docstatus') else '`'+name+'` varchar(140)' for name in JOURNAL_ROW)+
+        ',PRIMARY KEY(name),INDEX(parent)) ENGINE=InnoDB')
 
 
 def save_journal(connection, journal):
@@ -87,6 +92,12 @@ def fx_receipt(c, connection, major, *, rate, allocated=115, separate=False, nam
     journal, journal_rows = create_native_exchange(c, major, payment.references[0].exchange_gain_loss,
         qualified=True, payment=payment, reference=payment.references[0], name=journal_name, via_payment=via_payment)
     save_journal(connection, journal); persist_native_gl(connection, journal, journal_rows)
+    bind_journal_reads(c)
+    return payment, journal
+
+
+def bind_journal_reads(c):
+    """Compose the explicit saved-journal seam with existing voucher readers."""
     original = c.runtime.get_doc
     # Read a NativeRecord, not the override's posting class (no constructor/site).
     from .test_native_financial_calculation import NativeRecord
@@ -98,7 +109,6 @@ def fx_receipt(c, connection, major, *, rate, allocated=115, separate=False, nam
         details = c.runtime.db.sql('SELECT * FROM `tabJournal Entry Account` WHERE parent=%s ORDER BY idx FOR UPDATE', (name,), as_dict=True)
         return NativeRecord(doctype='Journal Entry', accounts=[frappe._dict(row) for row in details], **headers[0])
     c.runtime.get_doc = saved_document
-    return payment, journal
 
 
 @pytest.mark.parametrize('major', [15, 16])

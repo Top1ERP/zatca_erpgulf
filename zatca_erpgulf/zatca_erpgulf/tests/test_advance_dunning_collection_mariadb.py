@@ -40,6 +40,7 @@ def owned_full_receipts(owned_fee_sources, ledger_connection):
             cursor.execute('ALTER TABLE `tabPayment Entry` ADD COLUMN `'+field+'` '+kind)
             present.add(field)
         cursor.execute('ALTER TABLE `tabPayment Entry` ADD COLUMN fixture_deductions longtext, ADD COLUMN fixture_taxes longtext')
+        cursor.execute('ALTER TABLE `tabPayment Entry Deduction` ADD COLUMN is_exchange_gain_loss int DEFAULT 0')
         for field in (*REFERENCE_FIELDS, 'idx'):
             if field in ('reference_doctype', 'reference_name'): continue
             kind = 'decimal(21,9)' if field in PAYMENT_MONEY else 'int' if field == 'idx' else 'varchar(140)'
@@ -50,13 +51,26 @@ def owned_full_receipts(owned_fee_sources, ledger_connection):
     ledger_connection.commit()  # All owned fixture DDL precedes source vouchers.
 
 
-def receipt_case(monkeypatch, upstream16, connection, major, currency, *, amount=10, with_fee=True, gross=None):
+def receipt_case(monkeypatch, upstream16, connection, major, currency, *, amount=10, with_fee=True,
+        gross=None, bank_received=None, party_rate=None):
     c, target, runtime = fee_context(monkeypatch, upstream16, connection, major, currency=currency, has_fee=with_fee)
     with connection.cursor() as cursor:
         fields = ('company', 'customer', 'currency', 'income_account', 'conversion_rate', 'posting_date')
         cursor.execute('UPDATE `tabDunning` SET '+','.join('`'+field+'`=%s' for field in fields)+' WHERE name=%s',
             [*(target.get(field) for field in fields), target.name])
     with display_queries(c, monkeypatch):
+        if bank_received is not None:
+            c.currencies['FX'] = 'SAR'
+            with connection.cursor() as cursor:
+                cursor.execute('INSERT INTO `tabAccount` (name,company,account_type,account_currency) VALUES (%s,%s,%s,%s)',
+                    ['FX', target.company, 'Expense', 'SAR'])
+            cached = runtime.get_cached_value
+            def cache_value(dt, name, fields, **options):
+                if dt == 'Company' and fields == ('exchange_gain_loss_account', 'cost_center'):
+                    assert options == {'as_dict': True}
+                    return frappe._dict(exchange_gain_loss_account='FX', cost_center='COST')
+                return cached(dt, name, fields, **options)
+            runtime.get_cached_value = cache_value
         native, created, scope = constructor(monkeypatch, c, target, runtime, major)
         c.dunning_payment_scope = scope
         draft = service.get_payment_entry('Dunning', target.name, reference_date='2026-10-10')
@@ -65,6 +79,8 @@ def receipt_case(monkeypatch, upstream16, connection, major, currency, *, amount
             'Dunning', currency, frappe._dict(account='BANK', account_currency='SAR'),
             amount+(10 if with_fee else 0) if gross is None else gross,
             'Receive', None, target)
+        if bank_received is not None: draft.received_amount = bank_received
+        if party_rate is not None: draft.source_exchange_rate = party_rate
         draft.set_amounts()
         service.validate_fees(draft, lock=True)
         payment = native_payment(c, allocated=0, amount=0)
@@ -75,15 +91,17 @@ def receipt_case(monkeypatch, upstream16, connection, major, currency, *, amount
         payment.references = [NativeRecord(**({field: None for field in REFERENCE_FIELDS} | dict(row))) for row in draft.references]
         payment.deductions = [NativeRecord(**({'is_exchange_gain_loss': 0} | dict(row))) for row in draft.deductions]
         for index, row in enumerate(payment.references, 1): row.name, row.idx = payment.name+'-REF-'+str(index), index
-        if payment.deductions: payment.deductions[0].name, payment.deductions[0].idx = 'CASH-FEE', 1
+        for index, row in enumerate(payment.deductions, 1):
+            row.name, row.idx = ('PAYMENT-FX' if row.get('is_exchange_gain_loss') else 'CASH-FEE'), index
         payment = qualified_payment(c, payment)
         rows = native_payment_rows(c, payment)
         save_receipt(connection, payment)
         alias = 'dunning' if major == 16 else 'custom_zatca_dunning'
         if payment.deductions:
             with connection.cursor() as cursor:
-                cursor.execute('INSERT INTO `tabPayment Entry Deduction` (name,parent,account,amount,'+alias+') VALUES (%s,%s,%s,%s,%s)',
-                    ['CASH-FEE', payment.name, target.income_account, payment.deductions[0].amount, target.name])
+                for row in payment.deductions:
+                    cursor.execute('INSERT INTO `tabPayment Entry Deduction` (name,parent,account,amount,'+alias+',is_exchange_gain_loss) VALUES (%s,%s,%s,%s,%s,%s)',
+                        [row.name, payment.name, row.account, row.amount, row.get(alias), row.get('is_exchange_gain_loss') or 0])
         store_gl(connection, payment, rows)
         c.ple_create(rows)
     owned_documents = c.runtime.get_doc
@@ -210,7 +228,7 @@ def refund_receipt(c, connection, target, payment, major):
     for index, row in enumerate(refund.references, 1):
         row.name, row.idx, row.allocated_amount = refund.name+'-REF-'+str(index), index, -row.allocated_amount
     for row in refund.deductions:
-        row.name, row.amount = 'REFUND-FEE', -row.amount
+        row.name, row.amount = ('REFUND-FX' if row.get('is_exchange_gain_loss') else 'REFUND-FEE'), -row.amount
     for name in ('setup_party_account_field', 'set_amounts', 'set_received_amount', 'set_amounts_in_company_currency',
             'set_total_allocated_amount', 'set_unallocated_amount', 'set_exchange_gain_loss', 'set_difference_amount', 'get_included_taxes'):
         setattr(refund, name, MethodType(c.dunning_payment_scope[name], refund))
@@ -223,8 +241,9 @@ def refund_receipt(c, connection, target, payment, major):
     alias = 'dunning' if major == 16 else 'custom_zatca_dunning'
     if refund.deductions:
         with connection.cursor() as cursor:
-            cursor.execute('INSERT INTO `tabPayment Entry Deduction` (name,parent,account,amount,'+alias+') VALUES (%s,%s,%s,%s,%s)',
-                ['REFUND-FEE', refund.name, target.income_account, refund.deductions[0].amount, target.name])
+            for row in refund.deductions:
+                cursor.execute('INSERT INTO `tabPayment Entry Deduction` (name,parent,account,amount,'+alias+',is_exchange_gain_loss) VALUES (%s,%s,%s,%s,%s,%s)',
+                    [row.name, refund.name, row.account, row.amount, row.get(alias), row.get('is_exchange_gain_loss') or 0])
     store_gl(connection, refund, rows)
     c.ple_create(rows)
     return refund
