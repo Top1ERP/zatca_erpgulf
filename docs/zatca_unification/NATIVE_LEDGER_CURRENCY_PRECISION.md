@@ -62,11 +62,12 @@ fixture boundary. PLE insertion remains the already declared owned SQL seam.
 This is not installed save/submit/cancel/repost acceptance or a claim that every
 original/final carrying vector or bank/account statement is closed.
 
-In particular, the advance funding reader still requires its own proved
-deduction/tax/nonfunding-credit attribution; allowing a standalone native
-Dunning receipt does not turn its bank total or own unallocated credit into
-original-advance cash. Mixed invoice/AR units, complete external fee funding,
-legacy history and all other requirements in WORKSTREAM_3 remain active.
+The follow-up [ADVANCE_DUNNING_FUNDING.md](ADVANCE_DUNNING_FUNDING.md) now
+qualifies recorded Dunning fee/nonfunding-credit attribution through the actual
+original-advance funding writer. Its bank total and own credit still do not
+become original-advance cash. Ordinary raw bank-quantity compatibility, separate
+fee/tax modes, mixed invoice/AR units, legacy history and all other requirements
+in WORKSTREAM_3 remain active.
 
 All execution uses the mandatory external-network/site-init guard and newly
 owned TCP-disabled MariaDB/private Unix sockets. No live code/site/schema,

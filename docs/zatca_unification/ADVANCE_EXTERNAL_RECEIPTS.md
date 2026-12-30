@@ -9,6 +9,10 @@ The subsequent qualified separate-account Receive reader and native metadata/
 clearing compatibility work are documented in
 [SEPARATE_ADVANCE_RECEIPTS.md](SEPARATE_ADVANCE_RECEIPTS.md). They narrow the
 separate-account boundary below; Pay/reverse/offset and other modes remain open.
+Recorded ordinary Dunning fee receipts/refunds are additionally qualified in
+[ADVANCE_DUNNING_FUNDING.md](ADVANCE_DUNNING_FUNDING.md). Their fee and own-credit
+counterlegs are verified without becoming original-advance cash. Other deduction/
+tax and general raw native bank-quantity requirements remain open.
 
 ## Ownership and the accounting change
 

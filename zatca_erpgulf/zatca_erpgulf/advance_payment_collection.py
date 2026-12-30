@@ -5,7 +5,8 @@ Saved Payment Entry references, its complete active GL and its active payment
 ledger must agree. Only the original's recorded AR vectors enter its funding
 pool; other references and unallocated cash never become this advance's cash.
 Qualified separate-account receipts use the companion pair-provenance reader.
-Deductions/taxes and exchange journals still need their own attribution reader.
+Declared Dunning fees use their recorded ownership/counterleg reader; other
+deductions/taxes remain held. Recorded exchange journals use their own reader.
 """
 
 from collections import defaultdict
@@ -73,8 +74,9 @@ def _ledger_key(row, *, payment, dimensions=PLE_DIMENSIONS):
 
 
 def _verify_payment_ledger(payment, party_rows, payment_rows, *, account=None, currency=None, dimensions,
-                           accounts=None, include_posting_date=False):
+                           accounts=None, include_posting_date=False, quantity_reader=None):
     accounts = accounts or {account: (currency, 'Receivable')}
+    quantity_reader = quantity_reader or _amount
     shapes = []
     for rows, is_payment in ((party_rows, False), (payment_rows, True)):
         shape = defaultdict(lambda: (ZERO, ZERO))
@@ -90,10 +92,10 @@ def _verify_payment_ledger(payment, party_rows, payment_rows, *, account=None, c
             if is_payment:
                 if (row.get('docstatus'), row.get('account_type'), row.get('delinked')) != (1, account_type, 0):
                     _fail('ledger_identity')
-                values = (_amount(row.get('amount')), _amount(row.get('amount_in_account_currency')))
+                values = (_amount(row.get('amount')), quantity_reader(row.get('amount_in_account_currency')))
             else:
                 values = (_amount(row.get('debit')) - _amount(row.get('credit')),
-                    _amount(row.get('debit_in_account_currency')) - _amount(row.get('credit_in_account_currency')))
+                    quantity_reader(row.get('debit_in_account_currency')) - quantity_reader(row.get('credit_in_account_currency')))
                 if account_type == 'Payable':
                     values = tuple(-value for value in values)
             key = (row.get('account'), *_ledger_key(row, payment=is_payment, dimensions=dimensions))
@@ -109,7 +111,7 @@ def _verify_payment_ledger(payment, party_rows, payment_rows, *, account=None, c
 
 def observe_payment_collection(payment, rows, payment_rows, *, source, company_currency,
                                dimensions, account_currency, bank_account_type, round_account,
-                               payment_dimensions=PLE_DIMENSIONS, exchange_evidence=()):
+                               payment_dimensions=PLE_DIMENSIONS, exchange_evidence=(), fee_evidence=None):
     """Project a verified ordinary receipt/refund's actual original AR legs.
 
     This function reads no DB and trusts no display status, linked-receipt field
@@ -128,7 +130,8 @@ def observe_payment_collection(payment, rows, payment_rows, *, source, company_c
         if mode not in ('Receive', 'Pay'):
             _fail('mode')
         if (payment.get('book_advance_payments_in_separate_party_account') not in (None, 0, False)
-                or payment.get('deductions') or payment.get('taxes') or _amount(payment.get('difference_amount'))):
+                or (payment.get('deductions') and fee_evidence is None)
+                or payment.get('taxes') or _amount(payment.get('difference_amount'))):
             _fail('accounting_adapter')
         party_field, bank_field = ('paid_from', 'paid_to') if mode == 'Receive' else ('paid_to', 'paid_from')
         account, bank = payment.get(party_field), payment.get(bank_field)
@@ -146,6 +149,15 @@ def observe_payment_collection(payment, rows, payment_rows, *, source, company_c
             if payment.get(field+'_account_currency') != company_currency), company_currency)
         if transaction_currency != source.currency:
             _fail('transaction_currency')
+        quantity_reader, own_base, fee_accounts = _amount, ZERO, {}
+        if fee_evidence is not None:
+            from . import advance_dunning_collection as dunning
+            quantity_reader = dunning.quantity
+            own_base = dunning.validate_header(payment, fee_evidence, source=source,
+                company_currency=company_currency, party_currency=ar_currency, bank_currency=bank_currency)
+            fee_accounts = dict(fee_evidence.accounts)
+            if set(fee_accounts).intersection((account, bank, round_account)):
+                _fail('deduction_role')
         for field in ('source_exchange_rate', 'target_exchange_rate'):
             try:
                 rate = Decimal(str(payment.get(field) or 0))
@@ -169,24 +181,25 @@ def observe_payment_collection(payment, rows, payment_rows, *, source, company_c
             reference_sign = sign
             expected[('Sales Invoice', reference.get('reference_name'))] += abs(amount)
             declaration.append(tuple(reference.get(field) for field in REFERENCE_FIELDS))
-        unallocated = _amount(payment.get('unallocated_amount'))
+        unallocated = quantity_reader(payment.get('unallocated_amount'))
         total_allocated = sum(expected.values(), ZERO)
         if unallocated < 0 or _amount(payment.get('total_allocated_amount')) != total_allocated:
             _fail('allocation_total')
-        if unallocated:
+        if unallocated or own_base:
             expected[('Payment Entry', payment.name)] += unallocated
         if ('Sales Invoice', source.name) not in expected:
             _fail('source_reference')
         sign = 1 if mode == 'Receive' else -1
         party_amount_field = 'paid_amount' if mode == 'Receive' else 'received_amount'
         bank_amount_field = 'received_amount' if mode == 'Receive' else 'paid_amount'
-        if sum(expected.values(), ZERO) != _amount(payment.get(party_amount_field)):
+        if fee_evidence is None and sum(expected.values(), ZERO) != _amount(payment.get(party_amount_field)):
             _fail('allocation_total')
         if _amount(payment.get('base_paid_amount')) != _amount(payment.get('base_received_amount')):
             # Ordinary cash with no taxes/deductions cannot conceal a base
             # difference by mislabelling an exchange/deduction as Round Off.
             _fail('base_total')
-        observed, allocated_base = defaultdict(lambda: ZERO), ZERO
+        observed, allocated_base, observed_own_base, observed_own_transaction = defaultdict(lambda: ZERO), ZERO, ZERO, ZERO
+        observed_fees = defaultdict(lambda: (ZERO, ZERO))
         party_rows, original, bank_rows = [], [], []
         all_movements = []
         for row in rows:
@@ -198,13 +211,17 @@ def observe_payment_collection(payment, rows, payment_rows, *, source, company_c
                     row.get('is_cancelled')) != (source.company, 'Payment Entry', payment.name, 0)
                     or row.get('transaction_currency') != source.currency and not native_base_round):
                 _fail('origin')
+            reference = _ledger_key(row, payment=False)[:2] if row.get('account') == account else None
+            own = fee_evidence is not None and reference == ('Payment Entry', payment.name)
+            native_counter = own or fee_evidence is not None and row.get('account') == bank
             for field in ('debit', 'credit', 'debit_in_account_currency', 'credit_in_account_currency',
                     'debit_in_transaction_currency', 'credit_in_transaction_currency'):
-                if _amount(row.get(field)) < 0:
+                read = quantity_reader if native_counter and field.endswith('_in_account_currency') else _amount
+                if read(row.get(field)) < 0:
                     _fail('money')
-            movement = _movement(row, 'receivable', dimensions)
-            if movement.key.currency not in (company_currency, source.currency) or movement.account != (
-                    movement.base if movement.key.currency == company_currency else movement.transaction):
+            movement = dunning.nonfunding_leg(row, dimensions) if native_counter else _movement(row, 'receivable', dimensions)
+            if (movement.key.currency not in (company_currency, source.currency) or (not native_counter and
+                    movement.account != (movement.base if movement.key.currency == company_currency else movement.transaction))):
                 _fail('currency')
             all_movements.append(movement)
             if row.get('account') == account:
@@ -212,10 +229,12 @@ def observe_payment_collection(payment, rows, payment_rows, *, source, company_c
                     _fail('party')
                 if any(value*sign > 0 for value in (movement.base, movement.account, movement.transaction)):
                     _fail('direction')
-                reference = _ledger_key(row, payment=False)[:2]
                 observed[reference] -= movement.account*sign
                 if reference[0] == 'Sales Invoice':
                     allocated_base -= movement.base*sign
+                elif own:
+                    observed_own_base -= movement.base*sign
+                    observed_own_transaction -= movement.transaction*sign
                 party_rows.append(row)
                 if reference == ('Sales Invoice', source.name):
                     original.append(movement)
@@ -227,24 +246,41 @@ def observe_payment_collection(payment, rows, payment_rows, *, source, company_c
                             movement.base, movement.account, movement.transaction)):
                         _fail('bank')
                     bank_rows.append(movement)
+                elif row.get('account') in fee_accounts:
+                    if row.get('account_currency') != company_currency or any(value*sign > 0 for value in (
+                            movement.base, movement.account, movement.transaction)):
+                        _fail('deduction_role')
+                    old = observed_fees[row['account']]
+                    observed_fees[row['account']] = (old[0]+movement.base, old[1]+movement.transaction)
                 elif not (row.get('account') == round_account and row.get('account_currency') == company_currency
                         and not movement.transaction):
                     _fail('accounting_adapter')
         if dict(observed) != dict(expected) or allocated_base != _amount(payment.get('base_total_allocated_amount')):
             _fail('reference_ledger')
+        if fee_evidence is not None:
+            if observed_own_base != own_base:
+                _fail('unallocated_ledger')
+            transaction_rate = payment.get('source_exchange_rate' if payment.get('paid_from_account_currency') == source.currency
+                else 'target_exchange_rate')
+            dunning.validate_fee_vectors(fee_evidence, observed_fees, transaction_rate)
+            dunning.validate_counter_transactions(payment, source=source, bank_currency=bank_currency,
+                own_transaction=observed_own_transaction,
+                bank_transaction=sum((row.transaction for row in bank_rows), ZERO)*sign)
         if (sum((row.base for row in bank_rows), ZERO) != _amount(payment.get('base_'+bank_amount_field))*sign
-                or sum((row.account for row in bank_rows), ZERO) != _amount(payment.get(bank_amount_field))*sign):
+                or sum((row.account for row in bank_rows), ZERO) != quantity_reader(payment.get(bank_amount_field))*sign):
             _fail('bank')
         if any(sum((getattr(row, field) for row in all_movements), ZERO) for field in ('base', 'transaction')):
             _fail('unbalanced')
         _verify_payment_ledger(payment, party_rows, payment_rows, account=account, currency=ar_currency,
-            dimensions=payment_dimensions)
+            dimensions=payment_dimensions, quantity_reader=quantity_reader)
         if exchange_evidence:
             from .advance_exchange_collection import apply_exchange_evidence
             original = apply_exchange_evidence(payment, source, original, exchange_evidence)
         observed_declaration = (tuple(payment.get(field) for field in HEADER_FIELDS), tuple(declaration))
         if exchange_evidence:
             observed_declaration += (('exchange', exchange_evidence),)
+        if fee_evidence is not None:
+            observed_declaration += (('dunning_fees', fee_evidence.declaration),)
         return CollectionObservation(('Payment Entry', payment.name, source.company, source.customer,
             source.currency, source.name), False,
             observed_declaration,
@@ -310,5 +346,8 @@ def read_external_collections(runtime, source, *, company_currency, dimensions, 
             from .advance_separate_collection import observe_separate_payment_collection
             observer = observe_separate_payment_collection
             contract['account_type'] = lambda name: runtime.get_cached_value('Account', name, 'account_type')
+        elif any(row.get(field) for row in payment.get('deductions') or () for field in ('dunning', 'custom_zatca_dunning')):
+            from .advance_dunning_collection import read_fee_evidence
+            contract['fee_evidence'] = read_fee_evidence(runtime, payment, source=source, company_currency=company_currency)
         result.append(observer(payment, rows, payment_rows, **contract))
     return tuple(result)

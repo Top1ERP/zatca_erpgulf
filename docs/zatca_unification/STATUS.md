@@ -2,6 +2,20 @@
 
 ## Current integration — Dunning payments and native ledger precision
 
+Ordinary Dunning fee receipts/refunds now contribute only their original AR
+collection to advance funding. Bank gross money, owned fees and unallocated
+Customer credit stay distinct. Complete header/source/GL/PLE proof and posted
+declaration checks qualify the new admission. Joined SAR/USD second-final and
+refund controls leave original ledgers and monetary XML unchanged. Scope and
+remaining unit/mode requirements:
+[ADVANCE_DUNNING_FUNDING.md](ADVANCE_DUNNING_FUNDING.md).
+
+The affected local selection passes 336 cases. The broad private ordinary/
+exchange/separate/Dunning/persistence selection passes 474; the final Dunning
+selection passes 46 after adding four consumed-dependency controls. Counts
+overlap. Registration is 315 local/166 private/1 UI, with immutable financial
+and read-only live witnesses retained. Workstream3 remains active.
+
 Current Dunning receipt construction uses the recorded remaining principal,
 original AR account and Company-unit fee valuation through the original native
 constructor. Owned fee capacity, concurrent current reads, no-copy amendment
@@ -16,14 +30,14 @@ The temporary cent-only unallocated-credit restriction is removed without
 rewriting any bank, fee, fiscal or ledger amount. Current evidence and exact
 boundaries: [NATIVE_LEDGER_CURRENCY_PRECISION.md](NATIVE_LEDGER_CURRENCY_PRECISION.md).
 
-The affected local selection passes 214 cases; the full current-payment/native
+The preceding affected local selection passes 214 cases; the full current-payment/native
 persistence private selection passes 144. Registration is 314 local/165 private/
 1 UI; unchanged fixed81 and UI VM were not rerun. Immutable financial and
 read-only live witnesses match. Development remains isolated/offline; no live,
 installed/dummy Company, schema/service, authority or adoption operation occurs.
 
-Workstream3 remains active. External Dunning-fee/nonfunding-credit attribution,
-full original/final carrying and cash reconciliation, mixed-unit Dunning and all
+Workstream3 remains active. General raw ordinary bank-quantity compatibility,
+separate fee/tax modes, full original/final carrying and cash reconciliation, mixed-unit Dunning and all
 other financial requirements in WORKSTREAM_3 remain engineering work. Later
 installed/SDK/dummy/adoption acceptance remains separately gated; no next-axis
 transition or release readiness is inferred.

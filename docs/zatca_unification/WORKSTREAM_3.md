@@ -1,5 +1,13 @@
 # Workstream3 — financial compatibility and advances
 
+Current ordinary Dunning receipts/refunds now join the original-advance cash
+budget through verified fee ownership and complete native GL/PLE. Bank and own-
+credit account quantities retain native storage precision as nonfunding evidence;
+only actual original AR legs enter the typed fiscal resource budget. Joined
+second-final/refund controls conserve source debt and retain financial XML:
+[ADVANCE_DUNNING_FUNDING.md](ADVANCE_DUNNING_FUNDING.md). Ordinary raw bank units,
+separate fee/tax modes and all broader requirements below remain active.
+
 Current Dunning payment construction now uses actual remaining principal,
 recorded Company-unit fee capacity and the original invoice AR account through
 the pinned native constructor. A shared Account identity reader replaces its
