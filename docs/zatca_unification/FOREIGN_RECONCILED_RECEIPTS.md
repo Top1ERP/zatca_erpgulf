@@ -53,7 +53,9 @@ whole party base, saved header and native own-credit equation must all agree.
 Current attribution then passes through the ordinary observer again with real
 current PLE. Dunning fees and receipt-local exchange remain nonfunding roles.
 Reference-specific exchange evidence retains its existing independent custody
-and is applied once; journal-creation lifecycle still needs separate coverage.
+and is applied once. The later ordinary native caller/creator follow-up is
+qualified in [RECONCILED_REFERENCE_EXCHANGE.md](RECONCILED_REFERENCE_EXCHANGE.md);
+it distinguishes funding correction from physical-voucher outstanding totals.
 The outstanding comparison uses only complete qualified current attribution
 for those receipt keys. Historical GL is never retargeted.
 
@@ -82,7 +84,7 @@ different storage forms and verify that the intended historical row is touched.
 
 Company-unit AR against a foreign invoice, Pay/reverse/removed or reordered
 history, changed reconciliation dimensions/date/settings, separate-account later
-reconciliation, linked reference-FX journal creation, full write-off reconciliation,
+reconciliation, remaining linked-FX lifecycle variants, full write-off reconciliation,
 unsupported residual vectors and all wider WORKSTREAM_3 requirements remain open.
 This package does not treat arbitrary GL/PLE disagreement as native history.
 

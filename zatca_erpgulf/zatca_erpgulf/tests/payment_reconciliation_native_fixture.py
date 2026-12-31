@@ -46,7 +46,24 @@ def native_scope(c, major, runtime):
     return scope
 
 
-def reconcile(c, connection, payment, major, *, amount=5):
+def reference_get(payment):
+    """Explicit ORM filter service shared by initial cleanup and reconciliation."""
+    def get(self, field, default=None):
+        value = getattr(self, field, default)
+        if isinstance(default, dict):
+            assert field == 'references' and default == {'allocated_amount': ['not in', [0, None, '']]}
+            return [row for row in value if row.get('allocated_amount') not in (0, None, '')]
+        return value
+    payment.get = MethodType(get, payment)
+
+
+def clear_native_zero_references(c, payment, major):
+    """Execute initial native zero-row cleanup before receipt GL is built."""
+    reference_get(payment)
+    native_scope(c, major, c.runtime)['clear_unallocated_reference_document_rows'](payment)
+
+
+def reconcile(c, connection, payment, major, *, amount=5, exchange_journal_name=None):
     """Use native unallocated-credit selection to link another original amount."""
     rows = c.runtime.db.sql('SELECT * FROM `tabPayment Entry` WHERE name=%s', [payment.name], as_dict=True)
     header, = rows
@@ -55,13 +72,7 @@ def reconcile(c, connection, payment, major, *, amount=5):
         setattr(payment, field, float(value) if field in PAYMENT_MONEY and value is not None else value)
     payment.flags = frappe._dict()
     payment.precision = MethodType(Draft.precision, payment)
-    def get(self, field, default=None):
-        value = getattr(self, field, default)
-        if isinstance(default, dict):
-            assert field == 'references' and default == {'allocated_amount': ['not in', [0, None, '']]}
-            return [row for row in value if row.get('allocated_amount') not in (0, None, '')]
-        return value
-    payment.get = MethodType(get, payment)
+    reference_get(payment)
     def append(field, values=None):
         assert field == 'references'
         row = Row({key: None for key in REFERENCE_FIELDS})
@@ -89,6 +100,26 @@ def reconcile(c, connection, payment, major, *, amount=5):
     scope = native_scope(c, major, runtime)
     payment.clear_unallocated_reference_document_rows = MethodType(scope['clear_unallocated_reference_document_rows'], payment)
     journals = journal_namespace(c, major)
+    if exchange_journal_name is not None:
+        from .journal_exchange_native_fixture import prepare_native_exchange
+        from .test_advance_exchange_receipt_mariadb import save_journal, persist_native_gl
+        def persist(journal):
+            rows = journal.build_gl_map()
+            c.methods['process_debit_credit_difference'](rows)
+            for row in rows: c.methods['validate_currency'](row)
+            save_journal(connection, journal)
+            persist_native_gl(connection, journal, rows)
+            c.ple_create(rows)
+        _, journals = prepare_native_exchange(c, major, qualified=True, payment=payment,
+            name=exchange_journal_name, on_submit=persist)
+        # Native UI policy uses the recorded invoice rate, not today's rate or
+        # the receipt's rate. Field precision is an explicit metadata service.
+        runtime.get_meta = lambda dt: frappe._dict(get_field=lambda field: frappe._dict(fieldname=field))
+        def field_precision(field):
+            assert field.fieldname in ('allocated_amount', 'difference_amount')
+            return 2
+        scope['get_field_precision'] = field_precision
+        c.runtime.msgprint = lambda message: None  # Declared display-only service.
     for name in ('make_exchange_gain_loss_journal', 'is_payable_account'):
         setattr(payment, name, MethodType(journals[name], payment))
     outstanding, = c.runtime.db.sql('SELECT outstanding_amount FROM `tabSales Invoice` WHERE name=%s', [c.advance.name])
@@ -96,8 +127,13 @@ def reconcile(c, connection, payment, major, *, amount=5):
         party_type='Customer', party=payment.party, account=payment.party_account,
         against_voucher_type='Sales Invoice', against_voucher=c.advance.name,
         allocated_amount=amount, unadjusted_amount=payment.unallocated_amount, precision=2,
-        grand_total=c.advance.grand_total, outstanding_amount=float(outstanding[0]), exchange_rate=payment.get_exchange_rate(),
-        difference_amount=0, difference_posting_date=None, dimensions={})
+        grand_total=c.advance.grand_total, outstanding_amount=float(outstanding[0]), exchange_rate=c.advance.conversion_rate,
+        difference_amount=0, difference_posting_date=payment.posting_date, dimensions={})
+    if exchange_journal_name is not None:
+        owner = frappe._dict(receivable_payable_account=payment.party_account, company=payment.company)
+        entry.difference_amount = scope['get_difference_amount'](owner,
+            frappe._dict(exchange_rate=payment.get_exchange_rate()),
+            frappe._dict(exchange_rate=c.advance.conversion_rate, invoice_type='Sales Invoice'), amount)
     scope['reconcile_against_document']([entry], skip_ref_details_update_for_pe=True, active_dimensions=[])
     assert runtime.flags.ignore_party_validation is False
     return payment

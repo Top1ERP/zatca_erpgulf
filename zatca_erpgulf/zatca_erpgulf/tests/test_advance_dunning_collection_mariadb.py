@@ -103,6 +103,9 @@ def receipt_case(monkeypatch, upstream16, connection, major, currency, *, amount
         for index, row in enumerate(payment.deductions, 1):
             row.name, row.idx = ('PAYMENT-FX' if row.get('is_exchange_gain_loss') else 'CASH-FEE'), index
         payment = qualified_payment(c, payment)
+        if merge_native:
+            from .payment_reconciliation_native_fixture import clear_native_zero_references
+            clear_native_zero_references(c, payment, major)
         rows = native_payment_rows(c, payment)
         if merge_native: rows = c.methods['merge_similar_entries'](rows, precision=2)
         save_receipt(connection, payment)

@@ -1,5 +1,10 @@
 # Native financial calculation — 2026-12-14
 
+The current producer/review follow-up reruns3120 controls and condenses the
+3072-member matrix into12 distinct monetary outcomes without changing admission
+or approving money. Independent VAT/total-equation decisions and exact source
+hashes are in [NATIVE_ROUNDING_DISPOSITIONS.md](NATIVE_ROUNDING_DISPOSITIONS.md).
+
 Followup: [NOMINAL_SOURCE_VALUATION.md](NOMINAL_SOURCE_VALUATION.md) adopts the
 coordinated nominal saved-source/preflight model. The nominal investigation and
 counts below describe the preceding5d8829d increment, not current monetary policy.

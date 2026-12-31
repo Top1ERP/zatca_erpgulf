@@ -46,7 +46,7 @@ def _base_groups(references, observed, conversion):
 def project_foreign(payment, rows, payment_rows, *, source, company_currency, dimensions,
         payment_dimensions, contract):
     """Validate the old native GL frame and current saved/PLE frame separately."""
-    from .reconciled_payment_collection import ReconciledView
+    from .reconciled_payment_collection import ReconciledView, reference_indices
     if (payment.get('payment_type') != 'Receive'
             or payment.get('book_advance_payments_in_separate_party_account') not in (None, 0, False)
             or payment.get('paid_from') != source.debit_to
@@ -96,9 +96,10 @@ def project_foreign(payment, rows, payment_rows, *, source, company_currency, di
             old_ple.append(_dict(row, docstatus=1, delinked=0, account_type='Receivable',
                 against_voucher_type=ref[0], against_voucher_no=ref[1], amount=-b, amount_in_account_currency=-q))
         references = payment.get('references') or ()
+        indices = reference_indices(references)
         running, boundary = defaultdict(lambda: ZERO), 0 if not old_qty else None
         for index, row in enumerate(references, 1):
-            if (row.get('idx') != index or row.get('reference_doctype') != 'Sales Invoice'
+            if (row.get('reference_doctype') != 'Sales Invoice'
                     or type(row.get('reference_name')) is not str or not row.get('reference_name')
                     or row.get('advance_voucher_type') or row.get('advance_voucher_no')):
                 _fail('reference')
@@ -116,8 +117,9 @@ def project_foreign(payment, rows, payment_rows, *, source, company_currency, di
             unallocated_amount=own_qty, total_allocated_amount=sum(old_qty.values(), ZERO),
             base_total_allocated_amount=sum(old_base.values(), ZERO))
         old_contract = dict(contract, require_source_reference=False)
+        old_indices = {str(value) for value in indices[:boundary]}
         old_contract['exchange_evidence'] = tuple(item for item in contract.get('exchange_evidence', ())
-            if int(item.reference_index) <= boundary)
+            if item.reference_index in old_indices)
         # This mirror supplies the already observed old GL shape to the shared
         # monetary validator. It is not claimed to be a retained historical PLE.
         # Real current PLE identity was independently checked above.

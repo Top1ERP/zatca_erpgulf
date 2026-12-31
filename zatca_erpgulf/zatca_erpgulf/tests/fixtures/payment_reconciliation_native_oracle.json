@@ -23,6 +23,13 @@
         "closures": {
           "clear_unallocated_reference_document_rows": "fb18cb62a308a11f7650f2c98a8bdd4211bacaa56e9a913425a3de99a2f07543"
         }
+      },
+      "accounts/doctype/payment_reconciliation/payment_reconciliation.py": {
+        "sha256": "75d0adcac404b134b9ab4f21e91a1e81694505aabbcfd9fee9f52415e1dcbe73",
+        "class": "PaymentReconciliation",
+        "closures": {
+          "get_difference_amount": "c9385a00912bd19a337bb247f72c5f6401692efa6696ffaa895ef125b06e983a"
+        }
       }
     }
   },
@@ -48,6 +55,13 @@
         "class": "PaymentEntry",
         "closures": {
           "clear_unallocated_reference_document_rows": "fb18cb62a308a11f7650f2c98a8bdd4211bacaa56e9a913425a3de99a2f07543"
+        }
+      },
+      "accounts/doctype/payment_reconciliation/payment_reconciliation.py": {
+        "sha256": "ca4deb0f8066db1cc6ea45c3ffb5c8f14dd2cc1e9e69c5ce6557e4ac5c4779e0",
+        "class": "PaymentReconciliation",
+        "closures": {
+          "get_difference_amount": "c9385a00912bd19a337bb247f72c5f6401692efa6696ffaa895ef125b06e983a"
         }
       }
     }

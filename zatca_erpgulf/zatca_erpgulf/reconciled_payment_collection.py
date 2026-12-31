@@ -1,4 +1,4 @@
-"""Append-only native reconciliation attribution in one recorded currency.
+"""Append-only native reconciliation attribution in recorded currency units.
 
 Native reconciliation can rebuild PLE without rewriting original Payment Entry
 GL. A proper prefix of saved reference rows must still explain that older GL;
@@ -26,10 +26,22 @@ class ReconciledView:
     declaration: tuple
 
 
-def project(payment, rows, payment_rows, *, source, company_currency, dimensions, payment_dimensions, contract=None):
-    """Prove same-unit append-only reassignment before projecting any row.
+def reference_indices(references):
+    """Retain native child identity: positive increasing indices may have gaps."""
+    previous, result = 0, []
+    for row in references:
+        value = row.get('idx')
+        if type(value) is not int or not previous < value < 10**10:
+            _fail('reference')
+        result.append(value)
+        previous = value
+    return tuple(result)
 
-    Missing/foreign vectors, debit/credit offsets, removed/reordered references
+
+def project(payment, rows, payment_rows, *, source, company_currency, dimensions, payment_dimensions, contract=None):
+    """Dispatch the recorded foreign proof or prove same-unit reassignment.
+
+    Missing/unsupported vectors, debit/credit offsets, removed/reordered references
     and separate-account modes retain their existing reader/hold. Matching
     direct receipts return no view and preserve their previous declaration.
     """
@@ -76,9 +88,10 @@ def project(payment, rows, payment_rows, *, source, company_currency, dimensions
         gl_totals += values[1]
         origin.append((row.get('name'), ref, values, parent_dimensions, date))
     references, running, boundary = payment.get('references') or (), defaultdict(lambda: ZERO), None
+    reference_indices(references)
     if not old: boundary = 0
     for index, reference in enumerate(references, 1):
-        if (reference.get('idx') != index or reference.get('reference_doctype') != 'Sales Invoice'
+        if (reference.get('reference_doctype') != 'Sales Invoice'
                 or type(reference.get('reference_name')) is not str or not reference.get('reference_name')
                 or _amount(reference.get('exchange_rate')) != 1 or _amount(reference.get('exchange_gain_loss'))
                 or reference.get('advance_voucher_type') or reference.get('advance_voucher_no')):
@@ -126,12 +139,35 @@ def reconcile_outstanding_shape(runtime, source, shape, *, company_currency, acc
             continue
         voucher = observation.source_identity[:2]
         result = {key: value for key, value in result.items() if key[:2] != voucher}
-        for part in observation.parts:
-            for movement in part.movements:
-                if movement.key.account != source.debit_to or movement.key.currency != account_currency(source.debit_to):
-                    _fail('outstanding_scope')
-                fields = dict(movement.key.dimensions)
-                key = (*voucher, None, *(fields.get(field) for field in ('cost_center', 'project', 'finance_book')))
-                previous = result.get(key, (ZERO, ZERO))
-                result[key] = (previous[0]+movement.base, previous[1]+movement.account)
+        for ledger_key, values in payment_receivable(observation, source).items():
+            if ledger_key.account != source.debit_to or ledger_key.currency != account_currency(source.debit_to):
+                _fail('outstanding_scope')
+            fields = dict(ledger_key.dimensions)
+            key = (*voucher, None, *(fields.get(field) for field in ('cost_center', 'project', 'finance_book')))
+            previous = result.get(key, (ZERO, ZERO))
+            result[key] = (previous[0]+values[0], previous[1]+values[1])
     return {key: values for key, values in result.items() if any(values)}
+
+
+def payment_receivable(observation, source):
+    """Retain raw PE attribution; a proved FX Journal has its own ledger key.
+
+    Funding includes the linked Journal's base correction once. Outstanding
+    compares physical voucher keys, so that same correction must stay with its
+    actual Journal Entry rather than also appearing under the Payment Entry.
+    This removes only evidence already qualified by the current receipt reader.
+    """
+    result = defaultdict(lambda: (ZERO, ZERO))
+    for part in observation.parts:
+        for movement in part.movements:
+            old = result[movement.key]
+            result[movement.key] = (old[0]+movement.base, old[1]+movement.account)
+    for declaration in observation.declaration[2:]:
+        if declaration[0] != 'exchange': continue
+        for exchange in declaration[1]:
+            if exchange.invoice != source.name: continue
+            correction = exchange.correction
+            if correction.key not in result: _fail('outstanding_scope')
+            base, account = result[correction.key]
+            result[correction.key] = (base-correction.base, account)
+    return dict(result)

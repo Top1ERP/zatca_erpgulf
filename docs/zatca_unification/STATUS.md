@@ -1,6 +1,35 @@
-# Implementation status — 2026-12-30
+# Implementation status — 2026-12-31
 
-## Current integration — recorded foreign later reconciliation
+## Current integration — native reference FX during later reconciliation
+
+Ordinary native15/16 reconciliation now joins its recorded-invoice-rate policy,
+duplicate-Journal lookup and actual reference-FX creator to original funding
+and final outstanding. Physical Payment Entry totals retain their own attribution;
+the proved Journal correction remains under its actual voucher key rather than
+being counted twice. Real child indices are preserved, including ordered gaps
+after native zero-reference cleanup. Scope and remaining contracts:
+[RECONCILED_REFERENCE_EXCHANGE.md](RECONCILED_REFERENCE_EXCHANGE.md).
+
+The focused private selection passes58, the final affected local selection
+passes702, and the final broad private selection passes899 in746.45s. Runs
+overlap. Registration is319 local/172 private/1 UI, including the separately
+qualified review tool. Five immutable financial and read-only live witnesses
+match. Workstream3 remains active, including separate-account later
+reconciliation, Pay/reverse/removed history, changed scope/settings, mixed-unit
+and write-off modes and every wider financial requirement. No live, authority,
+installed/dummy Company, SDK/scanner or adoption action occurs.
+
+The current native financial producer also passes3120, including the3072-case
+matrix with its existing768 expected holds. A separate exact review condenses
+that entire input into12 monetary outcomes without approving any change. Source
+VAT disagreement and native total-equation residual are independent decisions;
+fresh input hash/CSV match the recorded review exactly. Scope and next actions:
+[NATIVE_ROUNDING_DISPOSITIONS.md](NATIVE_ROUNDING_DISPOSITIONS.md).
+The review tool's final registered selection passes21 in0.97s; no runtime
+monetary change or approval is inferred. Unchanged fixed81 and UI VM were not
+rerun. All changed/new Python parses and the diff check pass.
+
+## Previous integration — recorded foreign later reconciliation
 
 Ordinary foreign-AR Receive reconciliation now proves retained GL and current
 saved/PLE frames independently. Native SQL-scale9 own-credit recalculation is

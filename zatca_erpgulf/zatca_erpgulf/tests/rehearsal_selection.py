@@ -33,6 +33,7 @@ LOCAL_SUITES = (
     "native_financial_calculation",
     "financial_xml_validation",
     "financial_release_review",
+    "review_native_rounding",
     "legacy_cached_request",
     "legacy_recovery_command",
     "legacy_projection",
@@ -286,6 +287,7 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    "advance_reconciled_exchange_mariadb",
     "advance_reconciled_foreign_receipt_mariadb",
     "advance_reconciled_receipt_mariadb",
     "advance_separate_native_units_mariadb",

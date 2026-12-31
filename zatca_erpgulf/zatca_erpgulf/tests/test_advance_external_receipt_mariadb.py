@@ -68,7 +68,8 @@ def save_receipt(connection, payment):
             cursor.execute('INSERT INTO `tabPayment Entry Reference` ('+
                 ','.join('`'+field+'`' for field in ('parent', *REFERENCE_FIELDS, 'idx'))+
                 ') VALUES ('+','.join(['%s']*(len(REFERENCE_FIELDS)+2))+')',
-                [payment.name, *(row.get(field) for field in REFERENCE_FIELDS), idx])
+                [payment.name, *(row.get(field) for field in REFERENCE_FIELDS),
+                    idx if row.get('idx') is None else row.get('idx')])
 
 
 def bind_receipt_reads(c):

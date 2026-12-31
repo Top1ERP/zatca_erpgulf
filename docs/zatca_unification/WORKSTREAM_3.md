@@ -1,5 +1,19 @@
 # Workstream3 — financial compatibility and advances
 
+Ordinary later reconciliation now creates its linked reference-FX Journal
+through the pinned native caller and creator. Recorded source rates, duplicate
+lookup and real child indices survive through funding and final outstanding.
+The current physical-voucher comparison keeps the Journal's base under its
+actual key; the funding correction is counted once. Scope and remaining modes:
+[RECONCILED_REFERENCE_EXCHANGE.md](RECONCILED_REFERENCE_EXCHANGE.md).
+
+The current3072-member native financial matrix also has a complete12-outcome
+monetary decision review, with fresh native producer/hash evidence and every
+approval still false. It separates VAT disagreement from native gross-equation
+residuals before any proposed payable representation. No monetary rule changes:
+[NATIVE_ROUNDING_DISPOSITIONS.md](NATIVE_ROUNDING_DISPOSITIONS.md).
+Workstream3 remains active; neither dependency closes the wider table below.
+
 Ordinary foreign-AR Receive reconciliation now proves both the retained native
 GL and recalculated current saved/PLE frame. Raw own-credit quantities retain
 scale9; original fiscal cash remains cent-based. Actual native rounding must

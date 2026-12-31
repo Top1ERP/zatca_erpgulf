@@ -61,8 +61,12 @@ def qualified_journal(c, document, namespace):
     return result
 
 
-def create_native_exchange(c, major, difference, *, qualified=False, payment=None, reference=None, name='FX-JOURNAL',
-        via_payment=False):
+def prepare_native_exchange(c, major, *, qualified=False, payment=None, name='FX-JOURNAL', on_submit=None):
+    """Install explicit new-document/save/submit services for the native caller.
+
+    The optional owned-SQL submit callback runs inside that caller. It cannot
+    alter the creator, rate policy, currency validator or GL monetary bodies.
+    """
     # Initialize the exact native AccountsController metadata context, without
     # posting that receipt. The journal's namespace remains independent below.
     payment = payment or native_payment(c)
@@ -78,9 +82,11 @@ def create_native_exchange(c, major, difference, *, qualified=False, payment=Non
             return values[fields]
         return cached(dt, name, fields)
     c.runtime.get_cached_value = cached_value
-    def get_value(dt, name, field):
-        assert dt == 'Sales Invoice' and field == 'conversion_rate'
-        return c.documents[name].conversion_rate
+    original_value = c.runtime.db.get_value
+    def get_value(dt, name, field, *args, **options):
+        if dt == 'Sales Invoice' and field == 'conversion_rate':
+            return c.documents[name].conversion_rate
+        return original_value(dt, name, field, *args, **options)
     c.runtime.db.get_value = get_value
     namespace = journal_namespace(c, major)
     document = NativeRecord(doctype='Journal Entry', name=name, docstatus=0,
@@ -106,8 +112,20 @@ def create_native_exchange(c, major, difference, *, qualified=False, payment=Non
         document.set_amounts_in_company_currency()
         document.set_total_debit_credit()
     document.save = save
-    document.submit = lambda: setattr(document, 'docstatus', 1)
+    def submit():
+        document.docstatus = 1
+        if on_submit is not None: on_submit(document)
+    document.submit = submit
     c.runtime.new_doc = lambda dt: document if dt == 'Journal Entry' else None
+    namespace['qb'] = c.runtime.qb
+    namespace['get_link_to_form'] = lambda dt, name: name
+    return document, namespace
+
+
+def create_native_exchange(c, major, difference, *, qualified=False, payment=None, reference=None, name='FX-JOURNAL',
+        via_payment=False):
+    payment = payment or native_payment(c)
+    document, namespace = prepare_native_exchange(c, major, qualified=qualified, payment=payment, name=name)
     if via_payment:
         # The caller runs its original duplicate lookup on the owned SQL schema,
         # chooses account/sign/index itself and invokes the original creator.
