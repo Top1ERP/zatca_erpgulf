@@ -1,6 +1,73 @@
 # Implementation status — 2026-12-31
 
-## Current integration — declared native VAT and adjustment streams
+## Current integration — classified document adjustments in Phase2
+
+Explicit classified charges/allowances now share Sales/POS financial emission,
+phase-aware metadata preflight and final scoped financial admission. The mixed
+native header is preserved while line-extension, adjusted taxable net, document
+VAT, SAR VAT and payable retain their separate meanings. Per-account and fiscal
+group VAT must both reconcile. Runtime classification and source examples are
+in [DECLARED_DOCUMENT_ADJUSTMENTS.md](DECLARED_DOCUMENT_ADJUSTMENTS.md).
+
+The named fixed81 profile passes20826 in120.74s. The broad11-file financial
+selection passes7702 in152.34s, including the complete3120-case native producer,
+old300 component/Phase1 controls, baseline/declaration/POS/XML/QR contracts and
+the frozen regular-line read-order comparison. The first broad run exposed an
+extra legacy taxes getter; physical opt-in discovery restores the exact oracle
+instead of weakening it. Fresh3072 input, producer pin and12-outcome CSV remain
+unchanged. All historical/240/nominal/payable review files stay byte-exact and
+unapproved.
+
+The six-file source/local selection passes3750 in97.33s. It includes384 new
+native financial component contexts,96 joined native GL/PLE/XML controls,
+zero/exempt/outside-scope cases, tamper, preflight, language, physical projection,
+scope drift and prior fiscal/read-order contracts. Final initial-advance
+admission and lazy cash-discount follow-up passes3322 in96.81s across three
+affected files. The focused final category subset passes41 with557 deselected
+in3.65s: it separately exercises E/Z charge groups beside S goods, BR-O-13's
+actual allowance rule and the final admission/cash/opt-in controls. This subset
+does not certify its deselected cases. The final complete component/rate-reader
+selection passes675 in91.06s, including all598 component cases and77 rate-reader
+cases after the final rule changes.
+
+The five-file private regression passes1564 in59.08s. It includes128 new real
+ordinary/committed worker/Debug/single/all Compliance compositions, original
+financial/payable controls, unchanged automatic onboarding and Phase1 transaction
+contracts. After the final scoped initial-advance restriction, the two affected
+private files pass280 in24.66s. HTTP is intercepted and SQL is fixture-owned Unix
+only under the mandatory network/site-init denial guard. Source invoices are
+not saved/rewritten. Positive responses are synthetic receipt tests, never
+authority acceptance. Runs overlap; counts are not distinct customer invoices.
+
+The reason registry is shared without changing any prior English mapping text
+or its fresh mutable-copy public API. The final clean official PDF was checked
+for category/reason ownership and BR-O-13. No new UI translation key is needed;
+existing Arabic/English aggregate review and English diagnostic codes are reused.
+All new declaration fields are bound by execution observations. No Custom Field,
+Company default, form control or site flag is installed. Registration is326
+local/176 private/1 UI.
+
+Five immutable financial witnesses and read-only live HEAD/dirty-path/address/
+signing-file witnesses match. Changed/new Python syntax and the diff check pass.
+Full split-category/repeated-account ownership, gross-price presentation,
+remaining Grand Total/VAT rounding, advance original/settlement/legacy resources,
+nominal/nontrade/report/accounting/retry obligations remain engineering work in
+Workstream3. Installed15/16, SDK/scanner and fictional Company restore/adoption
+remain later separately gated acceptance. No live source/site/schema/configuration/
+services or authority API is changed or invoked. No Workstream4 transition.
+
+| Selection | Local log under `/tmp` |
+| --- | --- |
+| Fixed81/20826 | `zatca-axis3-component-xml-fixed81.log` |
+| Broad financial7702 | `zatca-axis3-component-xml-broad-final.log` |
+| Source/local3750 | `zatca-axis3-component-xml-qualified-final.log` |
+| Final boundaries3322 | `zatca-axis3-component-xml-fiscal-boundaries-final.log` |
+| Final category subset41 | `zatca-axis3-component-xml-category-boundaries.log` |
+| Complete final component/rate675 | `zatca-axis3-component-xml-final-module.log` |
+| Private regression1564 | `zatca-axis3-component-xml-private-regression.log` |
+| Final private boundaries280 | `zatca-axis3-component-xml-runtime-boundaries-final.log` |
+
+## Previous integration — declared native VAT and adjustment streams
 
 Explicit complete component roles now separate saved native VAT from charges
 and allowances for the ordinary Sales/POS and initial-advance Phase1 QR adapters.

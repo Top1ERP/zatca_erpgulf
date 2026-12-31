@@ -54,6 +54,42 @@ def test_exact_account_pairs_preserve_zero_and_ignore_codes_and_amounts(major, o
         observed._rates[doc.items[0].name]["ACCOUNT-5"] = 10
 
 
+@pytest.mark.parametrize('major', [15, 16])
+def test_explicit_vat_projection_does_not_read_an_unconsumed_signed_component_rate(major):
+    doc = model(major)
+    doc.taxes[1].rate = -2
+    doc.items[0].item_tax_rate = '{"ACCOUNT-15":15,"ACCOUNT-5":-2}'
+    doc.items[1].item_tax_rate = '{"ACCOUNT-15":0,"ACCOUNT-5":-2}'
+    if major == 16:
+        for row in doc.item_wise_tax_details:
+            if row.tax_row == 'TAX-5': row.rate = -2
+    before = input_snapshot(doc)
+    with pytest.raises(AccountTaxRateError, match='account_rate_value'):
+        index_item_account_rates(doc)
+    index = index_item_account_rates(doc, rate_accounts={'ACCOUNT-15'})
+    assert index.rate(doc.items[0], 'ACCOUNT-15') == 15
+    assert index.rate(doc.items[1], 'ACCOUNT-15') == 0
+    with pytest.raises(AccountTaxRateError, match='account_rate_missing_pair'):
+        index.rate(doc.items[0], 'ACCOUNT-5')
+    assert input_snapshot(doc) == before
+
+
+@pytest.mark.parametrize('fault', ['duplicate', 'dangling', 'missing'])
+def test_projection_still_checks_unconsumed_physical_pair_identity_and_completeness(fault):
+    doc = model(16)
+    if fault == 'duplicate': doc.item_wise_tax_details.append(doc.item_wise_tax_details[1])
+    elif fault == 'dangling': doc.item_wise_tax_details[1].tax_row = 'FOREIGN'
+    else: doc.item_wise_tax_details.pop(1)
+    with pytest.raises(AccountTaxRateError):
+        index_item_account_rates(doc, rate_accounts={'ACCOUNT-15'})
+
+
+@pytest.mark.parametrize('projection', [set(), {'UNKNOWN'}, ['ACCOUNT-15'], True])
+def test_invalid_rate_projection_never_falls_back_to_all_accounts(projection):
+    with pytest.raises(AccountTaxRateError, match='account_rate_projection'):
+        index_item_account_rates(model(15), rate_accounts=projection)
+
+
 @pytest.mark.parametrize("major", [15, 16])
 @pytest.mark.parametrize("item_override", [0, 5, 15])
 @pytest.mark.parametrize("invoice_rate", [0, 5, 15])

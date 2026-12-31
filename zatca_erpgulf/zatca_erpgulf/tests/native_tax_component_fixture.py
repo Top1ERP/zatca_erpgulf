@@ -33,7 +33,8 @@ def native_validators(major, runtime):
         inclusive_validator=namespace['validate_inclusive_tax'])
 
 
-def prepare_components(*, major=16, role='Charge', kind='Actual', value=20, vat_rate=15):
+def prepare_components(*, major=16, role='Charge', kind='Actual', value=20, vat_rate=15,
+                       classification=False, category=None, reason=None):
     def prepare(doc, records, runtime, maps):
         prototype = doc.taxes[0]
         adjustment = copy.deepcopy(prototype)
@@ -44,6 +45,12 @@ def prepare_components(*, major=16, role='Charge', kind='Actual', value=20, vat_
         adjustment.tax_amount = (-1 if doc.is_return else 1)*direction*value if kind == 'Actual' else 0
         adjustment.add_deduct_tax = 'Add'
         setattr(adjustment, ROLE_FIELD, role)
+        if classification:
+            adjustment.custom_zatca_tax_category = category or ('Standard' if vat_rate else 'Zero Rated')
+            adjustment.custom_zatca_vat_rate = vat_rate
+            adjustment.custom_zatca_vat_account = 'TAX-ACCOUNT-0'
+            adjustment.custom_exemption_reason_code = reason or (None if vat_rate else 'VATEX-SA-32')
+            adjustment.description = 'Freight' if role == 'Charge' else 'Rebate'
         vat = copy.deepcopy(prototype)
         vat.name, vat.idx, vat.account_head = 'VAT-ROW', 2, 'TAX-ACCOUNT-0'
         vat.charge_type, vat.row_id, vat.rate = 'On Previous Row Total', '1', vat_rate
@@ -54,6 +61,21 @@ def prepare_components(*, major=16, role='Charge', kind='Actual', value=20, vat_
         maps[None] = rate_map
         for item in doc.items:
             item.item_tax_rate = json.dumps(rate_map)
+            if classification:
+                maps[item.item_tax_template or None] = rate_map
+                if item.item_tax_template:
+                    template = records['Item Tax Template', item.item_tax_template]
+                    template.company = doc.company
+                    template.custom_zatca_tax_category = adjustment.custom_zatca_tax_category
+                    template.custom_exemption_reason_code = adjustment.custom_exemption_reason_code
+                    template.custom_zatca_vat_account = 'TAX-ACCOUNT-0'
+                    template.taxes = [NativeRecord(tax_type=account, tax_rate=rate)
+                        for account, rate in rate_map.items()]
+        if classification:
+            doc.custom_zatca_tax_category = adjustment.custom_zatca_tax_category
+            doc.custom_exemption_reason_code = adjustment.custom_exemption_reason_code
+            records['Account', 'TAX-ACCOUNT-0'] = NativeRecord(company=doc.company,
+                account_currency='SAR', account_type='Tax', root_type='Liability')
         records['Account', 'ADJUSTMENT'] = NativeRecord(company=doc.company,
             account_currency='SAR', account_type='Income Account', root_type='Income')
         records['Sales Taxes and Charges Template', doc.taxes_and_charges].taxes = doc.taxes
@@ -61,6 +83,8 @@ def prepare_components(*, major=16, role='Charge', kind='Actual', value=20, vat_
     return prepare
 
 
-def component_case(major, flt, *, role='Charge', kind='Actual', value=20, vat_rate=15, **options):
-    return calculate(major, flt, has_template=False, rates=(vat_rate, vat_rate),
-        prepare_source=prepare_components(major=major, role=role, kind=kind, value=value, vat_rate=vat_rate), **options)
+def component_case(major, flt, *, role='Charge', kind='Actual', value=20, vat_rate=15,
+                   classification=False, has_template=False, category=None, reason=None, **options):
+    return calculate(major, flt, has_template=has_template, rates=(vat_rate, vat_rate),
+        prepare_source=prepare_components(major=major, role=role, kind=kind, value=value,
+            vat_rate=vat_rate, classification=classification, category=category, reason=reason), **options)

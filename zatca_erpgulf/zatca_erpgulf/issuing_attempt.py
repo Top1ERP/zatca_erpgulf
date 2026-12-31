@@ -17,7 +17,7 @@ from .financial_source_observation import HEADER_FIELDS, TABLE_FIELDS
 from .issuing_observation import freeze_native_value, native_record_observation
 from .issuing_settings_observation import COMPANY_FIELDS as ISSUING_COMPANY_FIELDS
 from .scheduling import WINDOW_FIELDS
-from zatca_erpgulf.ksa_compliance.tax_components import ROLE_FIELD
+from zatca_erpgulf.ksa_compliance.component_financials import DECLARATION_FIELDS
 
 
 REVIEW = "The invoice source or ZATCA issuer settings changed during preparation, or the credential context could not be confirmed. No request was sent. Reload the source and review the selected issuer, environment and credentials."
@@ -92,7 +92,7 @@ def _source_observation(doc):
     # native documents above already observe every saved child field.
     taxes = doc.get('taxes')
     values.append(('tax_component_declarations', ('null',) if taxes is None else tuple(
-        (_value(row.get('name')), _value(row.get(ROLE_FIELD))) for row in taxes
+        (_value(row.get('name')), tuple(_value(row.get(field)) for field in DECLARATION_FIELDS)) for row in taxes
     )))
     # Native v16 item/tax child rows are authoritative, including an empty table.
     details = doc.get('item_wise_tax_details')

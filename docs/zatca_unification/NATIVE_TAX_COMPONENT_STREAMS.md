@@ -1,5 +1,11 @@
 # Declared native VAT, charge and allowance streams — DEV foundation
 
+This records the original30c4248 foundation. The later qualified Phase2
+integration, declaration requirements and remaining mode boundaries are in
+[DECLARED_DOCUMENT_ADJUSTMENTS.md](DECLARED_DOCUMENT_ADJUSTMENTS.md). That
+integration supersedes the blanket mixed-component hold only for its complete
+classified/reconciled scope; incomplete declarations still hold.
+
 Workstream3 remains active. This increment separates saved native component
 amounts for Phase1 QR and prevents incomplete Phase2 representation from passing
 final financial admission. It does not install a field, infer account roles,

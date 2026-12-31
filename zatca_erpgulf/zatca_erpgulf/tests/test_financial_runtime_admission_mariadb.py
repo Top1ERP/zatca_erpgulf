@@ -48,8 +48,9 @@ def test_declared_roles_cannot_turn_a_non_vat_component_into_legacy_vat(
         assert c.run()['accepted'] and c.head() == '1' and len(c.requests) == 1
     else:
         with pytest.raises(DeclaredVatError) as caught: c.run()
-        assert caught.value.code == 'financial_xml_reconciliation'
-        assert 'financial_tax_component' in str(caught.value)
+        expected = 'tax_components_vat_missing' if role == 'Charge' else 'tax_components_native_role'
+        assert caught.value.code == 'financial_tax_components:'+expected
+        assert caught.value.diagnostic_logged
         assert c.head() == '0' and not c.requests
         assert native_dispatch.read_retained_invoice(c.source.doctype, c.source.name, runtime=c.runtime) is None
     c.b.request.assert_not_called()

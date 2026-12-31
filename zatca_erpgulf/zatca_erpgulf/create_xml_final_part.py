@@ -748,6 +748,11 @@ def _append_sales_invoice_item_lines(invoice, sales_invoice_doc, *, has_template
     The plain category path rereads its source; the template path reads once.
     Advance wrappers retain their own rate acquisition and reference tails.
     """
+    from .component_financial_xml import render_component_section
+    result = render_component_section(invoice, sales_invoice_doc,
+        section='lines', runtime=frappe, translate=_)
+    if result is not None:
+        return result
     vat_context = DeclaredVatContext(sales_invoice_doc, frappe, _)
     amount_document = vat_context.document_for_amounts()
     for single_item in sales_invoice_doc.items:

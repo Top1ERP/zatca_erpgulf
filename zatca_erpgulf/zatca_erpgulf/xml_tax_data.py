@@ -40,37 +40,9 @@ def abs_q2(value):
 
 
 def get_exemption_reason_map():
-    """Mapping of the exception reason code according to the reason code."""
-    return {
-        "VATEX-SA-29": (
-            "Financial services mentioned in Article 29 of the VAT Regulations"
-        ),
-        "VATEX-SA-29-7": (
-            "Life insurance services mentioned in Article 29 of the VAT Regulations"
-        ),
-        "VATEX-SA-30": (
-            "Real estate transactions mentioned in Article 30 of the VAT Regulations"
-        ),
-        "VATEX-SA-32": "Export of goods",
-        "VATEX-SA-33": "Export of services",
-        "VATEX-SA-34-1": "The international transport of Goods",
-        "VATEX-SA-34-2": "International transport of passengers",
-        "VATEX-SA-34-3": (
-            "Services directly connected and incidental to a Supply of "
-            "international passenger transport"
-        ),
-        "VATEX-SA-34-4": "Supply of a qualifying means of transport",
-        "VATEX-SA-34-5": (
-            "Any services relating to Goods or passenger transportation, as defined "
-            "in article twenty five of these Regulations"
-        ),
-        "VATEX-SA-35": "Medicines and medical equipment",
-        "VATEX-SA-36": "Qualifying metals",
-        "VATEX-SA-EDU": "Private education to citizen",
-        "VATEX-SA-HEA": "Private healthcare to citizen",
-        "VATEX-SA-MLTRY": "Supply of qualified military goods",
-        "VATEX-SA-OOS": "",
-    }
+    """Return a fresh compatibility copy of the shared official reason texts."""
+    from zatca_erpgulf.ksa_compliance.vat_classification import EXEMPTION_REASONS
+    return dict(EXEMPTION_REASONS)
 
 
 def resolve_exemption_reason_text(code, transaction_reason=None):
@@ -495,6 +467,7 @@ def _build_legal_monetary_total(
     discount_amount,
     prepaid_amount=Decimal("0.00"),
     payable_rounding_amount=Decimal("0.00"),
+    charge_amount=Decimal("0.00"),
 ):
     """Create cac:LegalMonetaryTotal block."""
     totals = ET.SubElement(invoice, "cac:LegalMonetaryTotal")
@@ -523,6 +496,9 @@ def _build_legal_monetary_total(
     cbc_allowancetotalamount = ET.SubElement(totals, "cbc:AllowanceTotalAmount")
     cbc_allowancetotalamount.set("currencyID", currency)
     cbc_allowancetotalamount.text = str(discount_amount)
+
+    if charge_amount:
+        ET.SubElement(totals, 'cbc:ChargeTotalAmount', currencyID=currency).text = str(q2(charge_amount))
 
     if prepaid_amount != Decimal("0.00"):
         cbc_prepaidamount = ET.SubElement(totals, "cbc:PrepaidAmount")
@@ -568,6 +544,11 @@ def _build_legal_monetary_total(
 
 def tax_data(invoice, sales_invoice_doc):
     """Extract tax data without item tax template, using line-level net amounts."""
+    from .component_financial_xml import render_component_section
+    result = render_component_section(invoice, sales_invoice_doc,
+        section='totals', runtime=frappe, translate=_)
+    if result is not None:
+        return result
     try:
         currency = sales_invoice_doc.currency
         prepaid_amount = _get_prepaid_amount(sales_invoice_doc)
@@ -625,6 +606,11 @@ def tax_data(invoice, sales_invoice_doc):
 
 def tax_data_with_template(invoice, sales_invoice_doc):
     """Add tax data with item tax template to the XML using line-level net amounts."""
+    from .component_financial_xml import render_component_section
+    result = render_component_section(invoice, sales_invoice_doc,
+        section='totals', runtime=frappe, translate=_)
+    if result is not None:
+        return result
     try:
         currency = sales_invoice_doc.currency
         prepaid_amount = _get_prepaid_amount(sales_invoice_doc)

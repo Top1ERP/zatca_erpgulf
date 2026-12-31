@@ -395,6 +395,14 @@ def render_pos_financials(invoice, doc, *, has_template, get_doc, read_rate, sec
     """Compatibility entry: validate first, then append only the requested part."""
     if section not in ("totals", "lines", "complete"):
         raise ValueError("pos_financial_section")
+    from .component_financial_xml import append_component_section, REVIEW as COMPONENT_REVIEW
+    from zatca_erpgulf.ksa_compliance.component_financials import ComponentFinancialError, prepare_component_financials
+    try:
+        prepared = prepare_component_financials(doc, read_doc=get_doc)
+    except ComponentFinancialError as error:
+        raise PosFinancialError(error.code, COMPONENT_REVIEW) from None
+    if prepared is not None:
+        return append_component_section(invoice, doc, prepared, section=section)
     financials = prepare_pos_financials(doc, has_template=has_template,
         get_doc=get_doc, read_rate=read_rate)
     if section == "totals":
@@ -413,6 +421,10 @@ def render_pos_financials(invoice, doc, *, has_template, get_doc, read_rate, sec
 def render_pos_section(invoice, doc, *, has_template, section, runtime, translate, read_rate):
     """Present one translated outcome; exception/log text stays in English."""
     try:
+        from .component_financial_xml import render_component_section
+        result = render_component_section(invoice, doc, section=section, runtime=runtime, translate=translate)
+        if result is not None:
+            return result
         return render_pos_financials(invoice, doc, has_template=has_template,
             section=section, get_doc=runtime.get_doc, read_rate=read_rate)
     except PosFinancialError as error:

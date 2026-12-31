@@ -17,6 +17,7 @@ from zatca_erpgulf.ksa_compliance.native_rounding import RoundingSourceError, ro
 from zatca_erpgulf.ksa_compliance.vat_math import vat_from_group
 from zatca_erpgulf.ksa_compliance.discount_payable_rounding import discount_payable_adjustment
 from zatca_erpgulf.ksa_compliance.tax_components import TaxComponentError, observe_tax_components
+from zatca_erpgulf.ksa_compliance.component_financials import ComponentFinancialError, prepare_component_financials
 from zatca_erpgulf.ksa_compliance.money_apportionment import apportion_money
 from .artifact_evidence import ArtifactEvidenceError, NS, parse_diagnostic_xml
 
@@ -97,7 +98,7 @@ def category(node, path):
     return text(value, 'cbc:ID'), number(text(value, 'cbc:Percent'))
 
 
-def _source_lines(doc, read_template, issues):
+def _source_lines(doc, read_template, issues, *, component_financials=None):
     """Use declared roles and exact native item/account pairs; never sum rates."""
     items, taxes = doc.get('items') or [], doc.get('taxes') or []
     if not items or not taxes:
@@ -108,10 +109,13 @@ def _source_lines(doc, read_template, issues):
     except TaxComponentError as error:
         raise FinancialXMLValidationError(('financial_tax_components:'+error.code,)) from None
     if components is not None and any(row.role != 'VAT' for row in components.components):
-        # Source streams do not supply document-adjustment VAT categories/rates.
-        # Until the component XML adapter is complete, never relabel charges as
-        # VAT or silently drop a declared allowance through the legacy builder.
-        raise FinancialXMLValidationError(('financial_tax_component_representation',))
+        try:
+            prepared = component_financials or prepare_component_financials(doc, read_doc=read_template)
+        except ComponentFinancialError as error:
+            raise FinancialXMLValidationError((error.code,)) from None
+        if prepared is None:
+            raise FinancialXMLValidationError(('financial_tax_component_source_view',))
+        return prepared.lines
     accounts = {}
     for tax in taxes:
         account = tax.get('account_head')
@@ -298,7 +302,11 @@ def _validate(content, doc, company_currency, read_template, read_advance, read_
     def match(code, observed, expected):
         if observed != expected:
             issues.append(code + ': XML=' + str(observed) + '; source=' + str(expected))
-    sources = _source_lines(doc, read_template, issues)
+    try:
+        component_financials = prepare_component_financials(doc, read_doc=read_template)
+    except ComponentFinancialError as error:
+        raise FinancialXMLValidationError((error.code,)) from None
+    sources = _source_lines(doc, read_template, issues, component_financials=component_financials)
     normal, references, seen = {}, [], set()
     for line in root.findall('cac:InvoiceLine', NS):
         identity = text(line, 'cbc:ID')
@@ -344,7 +352,7 @@ def _validate(content, doc, company_currency, read_template, read_advance, read_
         match('financial_line_vat:' + source.identity, money(line, 'cac:TaxTotal/cbc:TaxAmount', currency), expected_tax)
         match('financial_line_gross:' + source.identity, money(line, 'cac:TaxTotal/cbc:RoundingAmount', currency), net + expected_tax)
         bases[code, rate, source.reason] += net
-    allowance, charge = ZERO, ZERO
+    allowance, charge, observed_adjustments = ZERO, ZERO, []
     for adjustment in root.findall('cac:AllowanceCharge', NS):
         indicator = text(adjustment, 'cbc:ChargeIndicator')
         if indicator not in ('true', 'false'):
@@ -353,9 +361,17 @@ def _validate(content, doc, company_currency, read_template, read_advance, read_
         code, rate = category(adjustment, 'cac:TaxCategory')
         reason_node = one(adjustment, 'cac:TaxCategory/cbc:TaxExemptionReasonCode', optional=True)
         reason = reason_node.text if reason_node is not None else None
+        if component_financials is not None:
+            observed_adjustments.append((indicator, value, code, rate, reason,
+                text(adjustment, 'cbc:AllowanceChargeReason')))
         bases[code, rate, reason] += value if indicator == 'true' else -value
         if indicator == 'true': charge += value
         else: allowance += value
+    if component_financials is not None:
+        expected_adjustments = tuple(('true' if row.role == 'Charge' else 'false',
+            row.amount, row.code, row.rate, row.reason, row.description.strip())
+            for row in component_financials.adjustments)
+        match('financial_tax_component_adjustments', tuple(observed_adjustments), expected_adjustments)
     tax_totals = root.findall('cac:TaxTotal', NS)
     detailed = [total for total in tax_totals if total.findall('cac:TaxSubtotal', NS)]
     summary = [total for total in tax_totals if not total.findall('cac:TaxSubtotal', NS)]
@@ -376,8 +392,11 @@ def _validate(content, doc, company_currency, read_template, read_advance, read_
     if dict(bases) != actual_groups:
         issues.append('financial_group_bases')
     match('financial_group_tax_sum', tax, grouped)
-    match('financial_document_vat', tax, abs(q2(doc.get('total_taxes_and_charges'))))
-    match('financial_accounting_vat', money(summary[0], 'cbc:TaxAmount', 'SAR'), abs(q2(doc.get('base_total_taxes_and_charges'))))
+    match('financial_document_vat', tax, component_financials.vat if component_financials is not None
+        else abs(q2(doc.get('total_taxes_and_charges'))))
+    match('financial_accounting_vat', money(summary[0], 'cbc:TaxAmount', 'SAR'),
+        component_financials.accounting_vat if component_financials is not None
+        else abs(q2(doc.get('base_total_taxes_and_charges'))))
     totals = one(root, 'cac:LegalMonetaryTotal')
     amounts = {key: money(totals, 'cbc:' + key, currency, optional=key in (
         'AllowanceTotalAmount', 'ChargeTotalAmount', 'PrepaidAmount', 'PayableRoundingAmount'))
@@ -393,9 +412,10 @@ def _validate(content, doc, company_currency, read_template, read_advance, read_
     nominal = flag(doc.get('custom_zatca_nominal_invoice'))
     if nominal and source_net <= 0:
         issues.append('financial_nominal_valuation_missing')
-    match('financial_document_net', amounts['TaxExclusiveAmount'], source_net)
+    match('financial_document_net', amounts['TaxExclusiveAmount'],
+        component_financials.net if component_financials is not None else source_net)
     match('financial_gross_equation', amounts['TaxInclusiveAmount'], amounts['TaxExclusiveAmount'] + tax)
-    discount_rounding = discount_payable_adjustment(doc, source_net, tax, amount=q2)
+    discount_rounding = ZERO if component_financials is not None else discount_payable_adjustment(doc, source_net, tax, amount=q2)
     match('financial_document_gross', amounts['TaxInclusiveAmount'] + discount_rounding, abs(q2(doc.get('grand_total'))))
     disabled = rounding_disabled(doc, flag=flag, amount=number)
     rounding = (ZERO if disabled else q2(doc.get('rounding_adjustment')) * (-1 if flag(doc.get('is_return')) else 1)) + discount_rounding

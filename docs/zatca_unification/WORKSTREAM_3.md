@@ -1,10 +1,21 @@
 # Workstream3 — financial compatibility and advances
 
-Current explicit native component observations separate VAT from saved charges
+Current classified document adjustments now join common Sales/POS financial
+emission, metadata preflight and final source admission. Native final nets,
+per-account/group VAT, explicit adjustment ownership and Company-unit VAT must
+agree before output; the mixed tax/charge header remains unchanged. Ordinary,
+worker, Debug and single/all Compliance use the integration. Source contracts,
+monetary examples, qualification and remaining settings/advance/allocation modes:
+[DECLARED_DOCUMENT_ADJUSTMENTS.md](DECLARED_DOCUMENT_ADJUSTMENTS.md).
+No field/site setup or financial adoption occurs. Workstream3 remains active;
+this integration does not close the wider requirements below.
+
+The earlier explicit native component observations separate VAT from saved charges
 and allowances for Phase1 QR. Full native structural validators and original
 calculation/GL/PLE supply the monetary evidence. Mixed explicit components
-remain held at final Phase2 admission until their own category/rate and complete
-document-adjustment representation exist. No field/site setup or adoption occurs.
+were held at final Phase2 admission until their own category/rate and complete
+document-adjustment representation existed. The current qualified integration
+above supersedes that blanket hold only for its complete declared scope.
 Scope, deliberate Tag5 difference and remaining engineering:
 [NATIVE_TAX_COMPONENT_STREAMS.md](NATIVE_TAX_COMPONENT_STREAMS.md).
 Workstream3 remains active; this foundation does not close generic Phase2

@@ -98,7 +98,7 @@ class ItemAccountRates:
         return True
 
 
-def index_item_account_rates(doc):
+def index_item_account_rates(doc, *, rate_accounts=None):
     """Bind native rate observations to every current item/account pair.
 
     v15 follows the controller's per-account item map, then invoice-row rate.
@@ -111,6 +111,11 @@ def index_item_account_rates(doc):
     N/A. It never acquires a numeric rate. Empty, dangling, duplicate or unmarked
     partial tables cannot fall back to stale v15 maps; complete numeric tables
     continue owning their decision without reading stale maps.
+
+    An explicit rate_accounts subset projects only consumed VAT rates. All
+    physical identities, duplicate pairs and pair completeness still qualify.
+    Unconsumed component rates may be signed/Actual rather than VAT rates;
+    they are not returned, converted to zero or exposed as applicability.
     """
     items = {}
     for item in _get(doc, "items", []) or []:
@@ -126,6 +131,11 @@ def index_item_account_rates(doc):
         accounts[account], tax_names[name] = row, account
     if not items or not accounts:
         raise AccountTaxRateError("account_rate_empty_scope")
+    selected = set(accounts) if rate_accounts is None else rate_accounts
+    if (not isinstance(selected, (set, frozenset)) or not selected
+            or any(not isinstance(account, str) for account in selected)
+            or not selected <= set(accounts)):
+        raise AccountTaxRateError('account_rate_projection')
 
     result = {name: {} for name in items}
     not_applicable = set()
@@ -133,23 +143,27 @@ def index_item_account_rates(doc):
     if details is not None:
         if not isinstance(details, (list, tuple)) or not details:
             raise AccountTaxRateError("account_rate_v16_empty")
+        pairs = set()
         for detail in details:
             item_name, tax_name = _name(_get(detail, "item_row")), _name(_get(detail, "tax_row"))
             if item_name not in items or tax_name not in tax_names:
                 raise AccountTaxRateError("account_rate_dangling_reference")
             account = tax_names[tax_name]
-            if account in result[item_name]:
+            if (item_name, account) in pairs:
                 raise AccountTaxRateError("account_rate_duplicate_pair")
-            result[item_name][account] = _rate(_get(detail, "rate"))
+            pairs.add((item_name, account))
+            if account in selected:
+                result[item_name][account] = _rate(_get(detail, "rate"))
         for name, rates in result.items():
-            missing = set(accounts)-set(rates)
+            missing = {account for account in accounts if (name, account) not in pairs}
             if not missing:
                 continue
             item_map = _item_map(items[name])
             for account in missing:
                 if item_map.get(account) != NOT_APPLICABLE:
                     raise AccountTaxRateError('account_rate_missing_pair')
-                not_applicable.add((name, account))
+                if account in selected:
+                    not_applicable.add((name, account))
         source = "v16-physical-item-tax-pairs"
         if not_applicable:
             source += '-and-explicit-not-applicable'
@@ -158,7 +172,7 @@ def index_item_account_rates(doc):
             item_map = _item_map(item)
             result[name] = {
                 account: _rate(item_map[account] if account in item_map else _get(row, "rate"))
-                for account, row in accounts.items()
+                for account, row in accounts.items() if account in selected
             }
         source = "v15-account-map-or-invoice-rate"
     return ItemAccountRates(source, MappingProxyType({

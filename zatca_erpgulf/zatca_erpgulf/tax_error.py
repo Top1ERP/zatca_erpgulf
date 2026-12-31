@@ -186,6 +186,9 @@ def validate_zatca_zero_rate_categories(doc, company_doc=None) -> None:
     if not _is_phase2_category_rate_validation_enabled(company_doc):
         return
 
+    if _validate_declared_component_financials(doc):
+        return
+
     items = list(getattr(doc, "items", []) or [])
     if any(_safe_str(getattr(item, "item_tax_template", None)) for item in items):
         for item in items:
@@ -749,6 +752,9 @@ def validate_zatca_tax_category_and_exemption_reason(
     if company_doc is None and getattr(doc, "company", None):
         company_doc = frappe.get_doc("Company", doc.company)
 
+    if _validate_declared_component_financials(doc):
+        return
+
     enforce_source_consistency = (
         enforce_source_consistency
         and _is_zatca_tax_category_source_validation_enabled(company_doc)
@@ -1106,6 +1112,9 @@ def _validate_tax_metadata_for_phase(
     if resolve_zatca_phase(company_doc) == PHASE_1_VALUE:
         return
 
+    if _validate_declared_component_financials(doc):
+        validate_zatca_tax_source_presence(doc, company_doc)
+        return
     validate_advance_payment_invoice_tax_structure(doc)
     validate_zatca_tax_source_presence(doc, company_doc)
     if enforce_source_consistency:
@@ -1116,6 +1125,16 @@ def _validate_tax_metadata_for_phase(
         validate_zatca_tax_category_and_exemption_reason(doc, company_doc)
     validate_zatca_zero_rate_categories(doc, company_doc)
     validate_zatca_tax_table(doc, event, company_doc)
+
+
+def _validate_declared_component_financials(doc):
+    """Explicit native components use their complete shared fiscal proof.
+
+    Legacy/all-VAT sources keep each public validator's existing contracts.
+    This performs no recomputation, role discovery or document write.
+    """
+    from .component_financial_xml import checked_component_financials
+    return checked_component_financials(doc, runtime=frappe, translate=_zt) is not None
 
 
 def validate_negative_item_values_on_save(doc, event=None):
@@ -1867,6 +1886,9 @@ def validate_zatca_tax_table(doc, event=None, company_doc=None):
                 company_doc = None
 
     if not _is_zatca_tax_table_validation_enabled(company_doc):
+        return
+
+    if _validate_declared_component_financials(doc):
         return
 
     items = _invoice_item_rows(doc)
