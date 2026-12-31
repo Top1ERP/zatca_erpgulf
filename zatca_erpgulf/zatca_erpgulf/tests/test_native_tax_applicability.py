@@ -95,8 +95,13 @@ def test_native_omission_preserves_equivalent_numeric_zero_money_xml_and_holds(
         bases[rate] += net
         account_conflict |= abs(D(str(tax.tax_amount_after_discount_amount))) != cent(net*rate/100)
     vat = sum((cent(net*rate/100) for rate, net in bases.items()), D(0))
-    expected_hold = account_conflict or vat != abs(D(str(doc.total_taxes_and_charges))) or (
-        sum(bases.values())+vat != abs(D(str(doc.grand_total))))
+    expected_hold = account_conflict or vat != abs(D(str(doc.total_taxes_and_charges)))
+    if not expected_hold and sum(bases.values())+vat != abs(D(str(doc.grand_total))):
+        assert discount == 'grand'
+        assert sum(bases.values())+vat-abs(D(str(doc.grand_total))) == D('.01')
+        original = D(str(doc.total))+sum((D(str(tax.tax_amount)) for tax in doc.taxes
+            if not tax.included_in_print_rate), D(0))
+        assert original-D(str(doc.discount_amount)) == D(str(doc.grand_total))
     assert bool(actual[1]) is expected_hold
 
 

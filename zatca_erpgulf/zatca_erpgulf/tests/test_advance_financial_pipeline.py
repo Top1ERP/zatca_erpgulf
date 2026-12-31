@@ -113,9 +113,10 @@ def bind_gl(current, methods):
         setattr(current, name, MethodType(methods[name], current))
 
 
-def environment(monkeypatch, major, flt, *, currency='USD', rate='3.123456', party_currency='USD', template=False):
+def environment(monkeypatch, major, flt, *, currency='USD', rate='3.123456', party_currency='USD', template=False,
+                calculation_options=None):
     doc, records, runtime = calculate(major, flt, currency=currency, has_template=template,
-        conversion_rate=float(rate))
+        conversion_rate=float(rate), **(calculation_options or {}))
     advance, _, _ = calculate(major, flt, currency=currency, has_template=template,
         conversion_rate=float(rate))
     documents = {}

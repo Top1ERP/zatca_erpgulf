@@ -580,6 +580,10 @@ def tax_data(invoice, sales_invoice_doc):
             invoice, currency, tax_breakdown, sales_invoice_doc
         )
 
+        from zatca_erpgulf.ksa_compliance.discount_payable_rounding import discount_payable_adjustment
+        payable_rounding_amount += discount_payable_adjustment(sales_invoice_doc,
+            taxable_amount, total_tax, amount=q2)
+
         # Discount already distributed to item net amounts.
         discount_amount = Decimal("0.00")
 
@@ -633,6 +637,10 @@ def tax_data_with_template(invoice, sales_invoice_doc):
         total_tax, subtotal_tax_sum = _append_tax_totals(
             invoice, currency, tax_breakdown, sales_invoice_doc
         )
+
+        from zatca_erpgulf.ksa_compliance.discount_payable_rounding import discount_payable_adjustment
+        payable_rounding_amount += discount_payable_adjustment(sales_invoice_doc,
+            tax_exclusive_amount, total_tax, amount=q2)
 
         # Discount already distributed to item net amounts.
         discount_amount = Decimal("0.00")

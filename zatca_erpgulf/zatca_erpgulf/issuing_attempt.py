@@ -93,7 +93,7 @@ def _source_observation(doc):
               ('name', 'item_row', 'tax_row', 'rate', 'amount', 'idx'))
         for row in details
     )))
-    for name in ('custom_zatca_invoice_type', 'zatca_invoice_type'):
+    for name in ('custom_zatca_invoice_type', 'zatca_invoice_type', 'is_cash_or_non_trade_discount'):
         values.append((name, _value(doc.get(name))))
     return tuple(values)
 

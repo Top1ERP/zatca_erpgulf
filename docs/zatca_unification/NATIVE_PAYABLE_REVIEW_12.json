@@ -1,0 +1,16 @@
+{
+  "reviewed": "2026-12-31",
+  "scope": "Synthetic native tax-recomputation summaries; no complete XML, GL/VAT report, installed lifecycle, SDK, authority, adoption or user approval.",
+  "input_name": "zatca-axis3-native-financial-payable.json",
+  "input_sha256": "05bcff118d312edcef94a69a6015b54f10c83f9650764f4786723374c9276309",
+  "producer": "zatca_erpgulf/zatca_erpgulf/tests/test_native_financial_calculation.py",
+  "producer_sha256": "67f4813cd695b4de7e791a92d466de0770bf42576d237073a824aa683cb08645",
+  "cases": 3072,
+  "monetary_outcomes": 12,
+  "reported_held": 512,
+  "prior_commit": "39a94b150fb3950f0a2217d82af90631cf152307",
+  "prior_report_sha256": "1fc1b90d70ffe69376d3960df2418457d666651b67219c9cb29a9f0dd62661cb",
+  "monetary_source_changes": 0,
+  "new_source_proved_admissions": 256,
+  "approved": false
+}

@@ -153,6 +153,7 @@ def test_rotation_keeps_signer_material_but_blocks_transport(boundary, materials
 @pytest.mark.parametrize('field,value', [
     ('company', 'OTHER'), ('custom_zatca_pos_name', 'OTHER-UNIT'),
     ('grand_total', 123), ('currency', 'USD'), ('posting_time', '10:00:00'),
+    ('is_cash_or_non_trade_discount', 1),
 ])
 def test_observed_source_business_changes_stop_selection(boundary, monkeypatch, field, value):
     b = boundary

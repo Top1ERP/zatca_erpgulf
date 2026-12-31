@@ -82,6 +82,26 @@ def test_payable_only_candidate_cannot_be_confused_with_a_vat_disagreement():
     assert row['group_gross_delta'] == -D('.01') and not row['approved']
 
 
+def test_current_payable_admission_does_not_relabel_the_historical_monetary_review():
+    historical = native_matrix()
+    current = copy.deepcopy(historical)
+    admitted = 0
+    for row in current:
+        eligible = row['discount'] == 'grand' and (
+            row['rates'] == [5, 15] and row['row_round']
+            or row['rates'] == [0, 15] and row['rounding'] == 'Commercial Rounding')
+        if eligible:
+            assert row['issues']
+            row['issues'] = []
+            admitted += 1
+    before, after = review.review(encoded(historical)), review.review(encoded(current))
+    assert admitted == 256 and len(before['groups']) == len(after['groups']) == 12
+    assert sum(row['count'] for row in before['groups'] if row['held']) == 768
+    assert sum(row['count'] for row in after['groups'] if row['held']) == 512
+    assert sum(row['count'] for row in after['groups'] if row['vat_delta']) == 512
+    assert all(not row['approved'] for row in after['groups'])
+
+
 def test_grouping_is_deterministic_without_using_process_decimal_precision_or_row_order():
     rows = native_matrix()
     first = review.review(encoded(rows))

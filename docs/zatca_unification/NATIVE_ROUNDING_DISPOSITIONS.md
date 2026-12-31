@@ -1,5 +1,13 @@
 # Native discount/rounding decisions — 2026-12-31
 
+Historical review at `39a94b150fb3950f0a2217d82af90631cf152307`. Its original
+input hash,12-row CSV and producer fingerprint remain unchanged. Current source-
+proved payable integration is recorded separately in
+[NATIVE_PAYABLE_ROUNDING.md](NATIVE_PAYABLE_ROUNDING.md) and
+[NATIVE_PAYABLE_REVIEW_12.csv](NATIVE_PAYABLE_REVIEW_12.csv). The current producer
+writes `/tmp/zatca-axis3-native-financial-payable.json`; reproducing the earlier
+input below requires the named historical producer, not relabeling new results.
+
 This is a review of the existing3072-case native recomputation report, not a
 monetary change or closure of Workstream3. The original240 comparison, its
 financial/nominal review CSVs and immutable fixtures remain unchanged.

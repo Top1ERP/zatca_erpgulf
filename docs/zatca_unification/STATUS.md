@@ -1,6 +1,39 @@
 # Implementation status — 2026-12-31
 
-## Current integration — native16 inactive tax components
+## Current integration — recorded discount cent and payable
+
+Shared source observation now admits a one-cent native Grand Total discount
+residual only through a coherent original/current frame with matching VAT.
+Sales/POS/template proof and final financial admission emit its separate BT-114
+while retaining recorded ERP grand total, VAT, accounting and QR due. Same-
+Company singleton templates pass complete native account/rate/money proof in
+included-price worker preflight without a selector; ambiguous multirow sources
+still need an explicit declaration. Scope and deliberate monetary representation:
+[NATIVE_PAYABLE_ROUNDING.md](NATIVE_PAYABLE_ROUNDING.md).
+
+The source/accounting/applicability selection passes4037 in138.44s. All3072 raw
+native monetary observations match the earlier matrix;256 previously held
+payable-only contexts now pass, and512 VAT conflicts remain held. New12-outcome
+CSV/metadata are separate from the unchanged historical review. The final
+affected local selection passes2593 in105.67s, including112 native-accounting/
+saved-consolidated controls, pure guards, advance-pipeline, final XML, review and
+offline guard tests. The named fixed81 profile passes20805 in113.73s. The final
+private selection passes448 in28.04s, including96 new real ordinary/worker/
+Debug/single/all Compliance compositions and previous source/nonproduction
+controls. HTTP is intercepted and SQL is fixture-owned Unix only. Runs overlap.
+Registration is323 local/175 private/1 UI.
+
+Changed/new Python syntax, five immutable financial witnesses and read-only live
+source witnesses match; the historical12-outcome CSV/metadata stay byte-exact.
+No invoice/source GL/PLE is rewritten. No live source/site/schema/configuration/
+service, authority API, installed/dummy Company, SDK/scanner or adoption action
+occurs. Unrelated private accounting families and unchanged UI contracts are not
+rerun. Workstream3 remains active: larger/non-discount residuals, remaining VAT
+conflicts, generic active tax/charge roles and the full financial/advance/
+accounting/report/legacy/retry requirements still need closure. No Workstream4
+transition or release/adoption approval.
+
+## Previous integration — native16 inactive tax components
 
 Native16's exact saved `N/A` declaration now explains an omitted companion
 physical tax pair without supplying a numeric zero or an exempt VAT role.

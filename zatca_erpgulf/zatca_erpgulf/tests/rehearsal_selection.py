@@ -4,6 +4,8 @@ UI_SUITES = ("receivable_writeoff_ui",)
 
 
 LOCAL_SUITES = (
+    "discount_payable_rounding",
+    "native_rounding_accounting",
     "native_tax_applicability",
     "separate_retained_units",
     "reconciled_foreign_units",
@@ -289,6 +291,7 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    "native_payable_rounding_mariadb",
     "native_tax_applicability_mariadb",
     "advance_reconciled_separate_receipt_mariadb",
     "advance_reconciled_exchange_mariadb",

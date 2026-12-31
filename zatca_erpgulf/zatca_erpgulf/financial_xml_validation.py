@@ -15,6 +15,7 @@ from zatca_erpgulf.ksa_compliance.declared_vat_scope import VatScopeError, recon
 from zatca_erpgulf.ksa_compliance.item_vat_selection import VatSelectionError, select_declared_vat
 from zatca_erpgulf.ksa_compliance.native_rounding import RoundingSourceError, rounding_disabled
 from zatca_erpgulf.ksa_compliance.vat_math import vat_from_group
+from zatca_erpgulf.ksa_compliance.discount_payable_rounding import discount_payable_adjustment
 from zatca_erpgulf.ksa_compliance.money_apportionment import apportion_money
 from .artifact_evidence import ArtifactEvidenceError, NS, parse_diagnostic_xml
 
@@ -383,9 +384,10 @@ def _validate(content, doc, company_currency, read_template, read_advance, read_
         issues.append('financial_nominal_valuation_missing')
     match('financial_document_net', amounts['TaxExclusiveAmount'], source_net)
     match('financial_gross_equation', amounts['TaxInclusiveAmount'], amounts['TaxExclusiveAmount'] + tax)
-    match('financial_document_gross', amounts['TaxInclusiveAmount'], abs(q2(doc.get('grand_total'))))
+    discount_rounding = discount_payable_adjustment(doc, source_net, tax, amount=q2)
+    match('financial_document_gross', amounts['TaxInclusiveAmount'] + discount_rounding, abs(q2(doc.get('grand_total'))))
     disabled = rounding_disabled(doc, flag=flag, amount=number)
-    rounding = ZERO if disabled else q2(doc.get('rounding_adjustment')) * (-1 if flag(doc.get('is_return')) else 1)
+    rounding = (ZERO if disabled else q2(doc.get('rounding_adjustment')) * (-1 if flag(doc.get('is_return')) else 1)) + discount_rounding
     match('financial_rounding', amounts['PayableRoundingAmount'], rounding)
     if not disabled:
         match('financial_rounded_total', amounts['TaxInclusiveAmount'] + rounding, abs(q2(doc.get('rounded_total'))))

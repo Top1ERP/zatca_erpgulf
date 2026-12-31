@@ -151,7 +151,7 @@ def calculate(major, flt, *, inclusive=False, discount='none', rates=(15, 15), c
 def native_report():
     rows = []
     yield rows
-    Path('/tmp/zatca-axis3-native-financial-calculation.json').write_text(json.dumps(rows, indent=2) + '\n')
+    Path('/tmp/zatca-axis3-native-financial-payable.json').write_text(json.dumps(rows, indent=2) + '\n')
 
 
 @pytest.mark.parametrize('major', [15, 16])
@@ -201,7 +201,9 @@ def test_native_tax_recomputation_drives_actual_source_admission(monkeypatch, up
     except PosFinancialError as error:
         assert family == 'pos' and error.code == 'reconciliation'
         issues = ('pos_' + error.code,)
-    expected_hold = discount == 'grand' and (rates != (15, 15) or row_round)
+    expected_hold = discount == 'grand' and (
+        rates == (15, 15) and row_round or rates == (5, 15) and not row_round
+        or rates == (0, 15) and rounding == "Banker's Rounding")
     assert bool(issues) is expected_hold
     if expected_hold and family == 'sales':
         expected = set()

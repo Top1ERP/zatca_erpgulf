@@ -16,6 +16,7 @@ import xml.etree.ElementTree as ET
 import frappe
 
 from zatca_erpgulf.ksa_compliance.vat_math import vat_from_group
+from zatca_erpgulf.ksa_compliance.discount_payable_rounding import discount_payable_adjustment
 from zatca_erpgulf.ksa_compliance.native_rounding import RoundingSourceError, rounding_disabled
 from zatca_erpgulf.ksa_compliance.invoice_currency import InvoiceCurrencyError, bind_invoice_currency
 from zatca_erpgulf.zatca_erpgulf.template_vat_source import CURRENCY_REVIEW
@@ -307,12 +308,13 @@ def prepare_pos_financials(doc, *, has_template, get_doc, read_rate):
     vat = sum((row["tax_amount"] for row in groups.values()), ZERO)
     rounding_disabled = _rounding_disabled(doc)
     rounding = ZERO if rounding_disabled else _amount(doc, "rounding_adjustment") * sign
+    discount_rounding = discount_payable_adjustment(doc, net, vat, amount=_quantized)
     accounting_vat = abs(_amount(doc, "base_total_taxes_and_charges"))
     if _amount(doc, "base_total_taxes_and_charges") * sign < 0:
         raise PosFinancialError("invalid_source", MISSING)
-    expected = {"net_total": net, "total_taxes_and_charges": vat, "grand_total": net + vat}
+    expected = {"net_total": net, "total_taxes_and_charges": vat, "grand_total": net + vat + discount_rounding}
     if not rounding_disabled:
-        expected["rounded_total"] = net + vat + rounding
+        expected["rounded_total"] = net + vat + discount_rounding + rounding
     if currency == "SAR":
         expected.update(base_net_total=net, base_total_taxes_and_charges=vat)
     mismatches = [f"{field}: ERP={doc.get(field)}, XML={value}"
@@ -323,7 +325,7 @@ def prepare_pos_financials(doc, *, has_template, get_doc, read_rate):
         _presentation_value(doc, "custom_exemption_reason"), accounting_vat)
     breakdown = tuple(MappingProxyType(dict(bucket)) for bucket in groups.values())
     return PosFinancials(document_values, tuple(rows), breakdown, net, vat, accounting_vat,
-                         rounding, show_discount)
+                         rounding + discount_rounding, show_discount)
 
 
 def _reconcile_vat_accounts(doc, prepared_lines, tax_by_account, sign):

@@ -1,0 +1,13 @@
+id,count,nets,rates,source_vat,group_vat,source_gross,vat_delta,source_total_residual,group_gross_delta,held,approved,witness
+NR-01,256,"[""90.00"",""90.00""]","[0,15]",13.50,13.50,193.50,0.00,0.00,0.00,False,False,"[15,false,""net"",""SAR"",false,false,[0,15],true,1,""pos"",""Banker's Rounding""]"
+NR-02,128,"[""90.70"",""90.70""]","[0,15]",13.60,13.61,195.00,-0.01,0.00,-0.01,True,False,"[15,false,""grand"",""SAR"",false,false,[0,15],true,1,""pos"",""Banker's Rounding""]"
+NR-03,128,"[""90.70"",""90.70""]","[0,15]",13.61,13.61,195.00,0.00,-0.01,-0.01,False,False,"[15,false,""grand"",""SAR"",false,false,[0,15],true,1,""pos"",""Commercial Rounding""]"
+NR-04,256,"[""100.00"",""100.00""]","[0,15]",15.00,15.00,215.00,0.00,0.00,0.00,False,False,"[15,false,""none"",""SAR"",false,false,[0,15],true,1,""pos"",""Banker's Rounding""]"
+NR-05,256,"[""90.00"",""90.00""]","[5,15]",18.00,18.00,198.00,0.00,0.00,0.00,False,False,"[15,false,""net"",""SAR"",false,false,[5,15],true,1,""pos"",""Banker's Rounding""]"
+NR-06,128,"[""90.91"",""90.91""]","[5,15]",18.18,18.19,200.00,-0.01,0.00,-0.01,True,False,"[15,false,""grand"",""SAR"",false,false,[5,15],true,1,""pos"",""Banker's Rounding""]"
+NR-07,128,"[""90.91"",""90.91""]","[5,15]",18.19,18.19,200.00,0.00,-0.01,-0.01,False,False,"[15,false,""grand"",""SAR"",true,false,[5,15],true,1,""pos"",""Banker's Rounding""]"
+NR-08,256,"[""100.00"",""100.00""]","[5,15]",20.00,20.00,220.00,0.00,0.00,0.00,False,False,"[15,false,""none"",""SAR"",false,false,[5,15],true,1,""pos"",""Banker's Rounding""]"
+NR-09,512,"[""90.00"",""90.00""]","[15,15]",27.00,27.00,207.00,0.00,0.00,0.00,False,False,"[15,false,""net"",""SAR"",false,false,[15,15],false,1,""pos"",""Banker's Rounding""]"
+NR-10,256,"[""91.30"",""91.31""]","[15,15]",27.39,27.39,210.00,0.00,0.00,0.00,False,False,"[15,false,""grand"",""SAR"",false,false,[15,15],false,1,""pos"",""Banker's Rounding""]"
+NR-11,256,"[""91.30"",""91.31""]","[15,15]",27.40,27.39,210.00,0.01,-0.01,0.00,True,False,"[15,false,""grand"",""SAR"",true,false,[15,15],false,1,""pos"",""Banker's Rounding""]"
+NR-12,512,"[""100.00"",""100.00""]","[15,15]",30.00,30.00,230.00,0.00,0.00,0.00,False,False,"[15,false,""none"",""SAR"",false,false,[15,15],false,1,""pos"",""Banker's Rounding""]"

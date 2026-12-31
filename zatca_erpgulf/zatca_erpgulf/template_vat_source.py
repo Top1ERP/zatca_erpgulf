@@ -16,6 +16,7 @@ from zatca_erpgulf.ksa_compliance.item_vat_selection import (
 )
 from zatca_erpgulf.ksa_compliance.declared_vat_scope import VatScopeError, reconcile_vat_accounts
 from zatca_erpgulf.ksa_compliance.vat_math import vat_from_group
+from zatca_erpgulf.ksa_compliance.discount_payable_rounding import discount_payable_adjustment
 from zatca_erpgulf.ksa_compliance.invoice_currency import InvoiceCurrencyError, bind_invoice_currency
 from zatca_erpgulf.ksa_compliance.item_template_mode import (
     ItemTemplateModeError, REVIEW as ITEM_TEMPLATE_REVIEW, item_template_mode,
@@ -179,13 +180,18 @@ class DeclaredVatContext:
         row = declared_vat_row(template, runtime=self.runtime, translate=self.translate,
                                company=self.doc.company if declared_account(template) else None)
         if row is not None and not self.checked:
+            self.verify()
+        return row
+
+    def verify(self):
+        """Share complete source proof for declarations and native singleton rows."""
+        if not self.checked:
             try:
                 self._verify()
             except (VatSelectionError, VatScopeError) as error:
                 fail_declared_vat(self.runtime, self.translate,
                     getattr(error, "code", str(error)), SOURCE, str(error))
             self.checked = True
-        return row
 
     def _verify(self):
         doc = self.doc
@@ -240,13 +246,20 @@ class DeclaredVatContext:
                                amount=lambda source, field: q2(source.get(field)))
         net = sum((line.net for line in lines), Decimal(0))
         vat = sum((vat_from_group(base, key[1]) for key, base in groups.items()), Decimal(0))
+        discount_rounding = discount_payable_adjustment(doc, net, vat, amount=q2)
         if (net != q2(doc.net_total) * sign or vat != q2(doc.total_taxes_and_charges) * sign
-                or net + vat != q2(doc.grand_total) * sign):
+                or net + vat + discount_rounding != q2(doc.grand_total) * sign):
             raise VatSelectionError("declared_vat_header_reconciliation")
 
 
 def verified_declared_templates(doc, *, runtime, translate, sales=True):
-    """Allow the included-price guard's new scope only after source proof."""
+    """Keep the integration name; qualify explicit or unambiguous native rows.
+
+    Same-Company singleton templates need no new role selector. They still pass
+    the complete native rate/account/money proof before the included-price guard
+    permits them. Ambiguous multirow templates retain the explicit declaration
+    requirement; missing legacy Company metadata does not acquire a new bypass.
+    """
     context = DeclaredVatContext(doc, runtime, translate, require_sales_currency=sales)
     templates = []
     for item in doc.items:
@@ -254,7 +267,11 @@ def verified_declared_templates(doc, *, runtime, translate, sales=True):
             return False
         templates.append(context.get_template(item.item_tax_template))
     if not any(declared_account(template) for template in templates):
-        return False
+        if not templates or any(template.get('company') != doc.company
+                or len(template.get('taxes') or []) != 1 for template in templates):
+            return False
+        context.verify()
+        return context.checked
     for template in templates:
         context.row(template)
     return context.checked

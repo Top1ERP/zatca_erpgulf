@@ -1,5 +1,18 @@
 # Workstream3 — financial compatibility and advances
 
+Current payable-rounding integration proves a native one-cent Grand Total
+discount residual against before/after source totals and actual GL/PLE. Shared
+Sales/POS/final admission emits it as BT-114 while preserving VAT, recorded
+grand total, collection and QR due. Same-Company singleton item templates now
+pass the same full source proof in included-price preflight without a new
+selector. Remaining VAT conflicts and larger/unproved offsets retain their
+holds. Exact scope, monetary change and qualification:
+[NATIVE_PAYABLE_ROUNDING.md](NATIVE_PAYABLE_ROUNDING.md).
+Workstream3 remains active; wider source/charge, accounting/report/legacy/advance
+and retry obligations below are unchanged. Earlier increment descriptions below
+retain their historical boundaries; subsequent linked integrations supersede
+only the specific obligations they explicitly qualify.
+
 Separately booked Receive advances now qualify native later reconciliation
 without rewriting original GL or the freshly recalculated header. Complete real
 GL/PLE and child clearing pairs are proved first; a checked earlier monetary
@@ -10,9 +23,9 @@ evidence: [SEPARATE_RECONCILED_CREDIT.md](SEPARATE_RECONCILED_CREDIT.md).
 Workstream3 remains active, including reverse/unreconcile/policy/mixed-unit/
 write-off and all wider tax/accounting requirements.
 
-The next native16 applicability source finding distinguishes the actual `N/A`
-sentinel/omitted physical detail from numeric zero. It is not yet a runtime
-admission change: [NATIVE_V16_NOT_APPLICABLE_FINDING.md](NATIVE_V16_NOT_APPLICABLE_FINDING.md).
+Native16 applicability now distinguishes the actual `N/A` sentinel/omitted
+physical detail from numeric zero in runtime admission:
+[NATIVE_TAX_APPLICABILITY.md](NATIVE_TAX_APPLICABILITY.md).
 
 Ordinary later reconciliation now creates its linked reference-FX Journal
 through the pinned native caller and creator. Recorded source rates, duplicate
