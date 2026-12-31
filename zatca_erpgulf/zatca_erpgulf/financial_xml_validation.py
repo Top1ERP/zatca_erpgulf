@@ -16,6 +16,7 @@ from zatca_erpgulf.ksa_compliance.item_vat_selection import VatSelectionError, s
 from zatca_erpgulf.ksa_compliance.native_rounding import RoundingSourceError, rounding_disabled
 from zatca_erpgulf.ksa_compliance.vat_math import vat_from_group
 from zatca_erpgulf.ksa_compliance.discount_payable_rounding import discount_payable_adjustment
+from zatca_erpgulf.ksa_compliance.tax_components import TaxComponentError, observe_tax_components
 from zatca_erpgulf.ksa_compliance.money_apportionment import apportion_money
 from .artifact_evidence import ArtifactEvidenceError, NS, parse_diagnostic_xml
 
@@ -101,6 +102,16 @@ def _source_lines(doc, read_template, issues):
     items, taxes = doc.get('items') or [], doc.get('taxes') or []
     if not items or not taxes:
         raise FinancialXMLValidationError(('financial_source_empty',))
+    try:
+        components = observe_tax_components(doc, amount=q2,
+            sign=-1 if flag(doc.get('is_return')) else 1)
+    except TaxComponentError as error:
+        raise FinancialXMLValidationError(('financial_tax_components:'+error.code,)) from None
+    if components is not None and any(row.role != 'VAT' for row in components.components):
+        # Source streams do not supply document-adjustment VAT categories/rates.
+        # Until the component XML adapter is complete, never relabel charges as
+        # VAT or silently drop a declared allowance through the legacy builder.
+        raise FinancialXMLValidationError(('financial_tax_component_representation',))
     accounts = {}
     for tax in taxes:
         account = tax.get('account_head')

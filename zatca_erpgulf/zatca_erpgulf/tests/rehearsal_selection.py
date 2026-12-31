@@ -4,6 +4,8 @@ UI_SUITES = ("receivable_writeoff_ui",)
 
 
 LOCAL_SUITES = (
+    "native_tax_components",
+    "tax_components",
     "discount_payable_rounding",
     "native_rounding_accounting",
     "native_tax_applicability",

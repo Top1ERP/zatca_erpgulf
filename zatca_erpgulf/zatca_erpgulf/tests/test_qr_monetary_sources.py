@@ -274,7 +274,7 @@ def test_actual_financial_builders_supply_qr_monetary_pair_without_sar_mixing(
 
 @pytest.mark.parametrize("route", ["sales", "pos", "advance"])
 @pytest.mark.parametrize("language", ["en", "ar"])
-@pytest.mark.parametrize("fault", ["missing-total", "negative", "precision", "currency", "boolean-tax"])
+@pytest.mark.parametrize("fault", ["missing-total", "negative", "precision", "currency", "boolean-tax", "tax-components"])
 def test_phase1_source_failure_is_translated_once_before_image_or_file_creation(local_qr, monkeypatch, route, language, fault):
     import csv
     doc, app, payloads, saver = local_qr
@@ -282,7 +282,10 @@ def test_phase1_source_failure_is_translated_once_before_image_or_file_creation(
     elif fault == "negative": doc.grand_total = -115
     elif fault == "precision": doc.grand_total = "115.001"
     elif fault == "currency": doc.currency = "PRIVATE-CURRENCY"
-    else: doc.total_taxes_and_charges = True
+    elif fault == 'boolean-tax': doc.total_taxes_and_charges = True
+    else:
+        from zatca_erpgulf.ksa_compliance.tax_components import ROLE_FIELD
+        doc.taxes = [Document(**{ROLE_FIELD: 'PRIVATE-UNKNOWN'})]
     catalog = dict(csv.reader((Path(__file__).parents[2] / "translations/ar.csv").open()))
     translate = lambda text: catalog.get(text, text) if language == "ar" else text
     for module in (create_qr, advance_deduction): monkeypatch.setattr(module, "_", translate)
@@ -310,6 +313,8 @@ def test_owned_existing_qr_is_not_revalidated_or_rewritten_from_new_money_policy
     doc.ksa_einv_qr, doc.custom_zatca_status = "/files/OLD.png", "Phase-1 QR Generated"
     app.get_all.return_value = [row(doctype=doc.doctype)]
     doc.currency, doc.grand_total, doc.posting_time = "PRIVATE-INVALID", None, None
+    from zatca_erpgulf.ksa_compliance.tax_components import ROLE_FIELD
+    doc.taxes = [Document(**{ROLE_FIELD: 'PRIVATE-UNKNOWN'})]
     operation = advance_deduction.ensure_final_sales_invoice_qr_for_print if route == "advance" else create_qr.create_qr_code
     operation(doc)
     assert doc.ksa_einv_qr == "/files/OLD.png" and not payloads

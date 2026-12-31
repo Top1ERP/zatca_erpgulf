@@ -24,6 +24,36 @@ from zatca_erpgulf.zatca_erpgulf.tests.test_canonical_runtime_mariadb import (
     canonical, case, boundary, materials, connections, isolated_server, tables,
 )
 from zatca_erpgulf.zatca_erpgulf.tests.test_legacy_runtime_reuse_mariadb import collection_parent
+from zatca_erpgulf.zatca_erpgulf.tests.test_calculation_precision import upstream16
+
+
+@pytest.mark.parametrize(('case', 'canonical'), [
+    ((route, 'company', 'Live', True), ('invoice-template-15', currency, major))
+    for route in (0, 1) for currency in ('SAR', 'USD') for major in (15, 16)], indirect=True)
+@pytest.mark.parametrize('role', ['VAT', 'Charge', 'Allowance'])
+def test_declared_roles_cannot_turn_a_non_vat_component_into_legacy_vat(
+        canonical, monkeypatch, upstream16, request, role):
+    from .test_native_financial_calculation import calculate
+    from .native_financial_runtime_fixture import bind_financial
+    from .test_field_rounding import framework
+    from zatca_erpgulf.ksa_compliance.tax_components import ROLE_FIELD
+    c = canonical
+    major = request.node.callspec.params['canonical'][2]
+    flt = framework(major, upstream16, monkeypatch, 'Commercial Rounding').flt
+    computed, records, _ = calculate(major, flt, currency=c.source.currency,
+        family='pos' if c.source.doctype == 'POS Invoice' else 'sales', has_template=False)
+    setattr(computed.taxes[0], ROLE_FIELD, role)
+    bind_financial(c, monkeypatch, computed, records)
+    if role == 'VAT':
+        assert c.run()['accepted'] and c.head() == '1' and len(c.requests) == 1
+    else:
+        with pytest.raises(DeclaredVatError) as caught: c.run()
+        assert caught.value.code == 'financial_xml_reconciliation'
+        assert 'financial_tax_component' in str(caught.value)
+        assert c.head() == '0' and not c.requests
+        assert native_dispatch.read_retained_invoice(c.source.doctype, c.source.name, runtime=c.runtime) is None
+    c.b.request.assert_not_called()
+    c.source.save.assert_not_called(); c.source.db_set.assert_not_called()
 
 
 pytestmark = pytest.mark.skipif(os.environ.get('ZATCA_RUN_ISOLATED_MARIADB') != '1',

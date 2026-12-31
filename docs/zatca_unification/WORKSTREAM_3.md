@@ -1,5 +1,15 @@
 # Workstream3 — financial compatibility and advances
 
+Current explicit native component observations separate VAT from saved charges
+and allowances for Phase1 QR. Full native structural validators and original
+calculation/GL/PLE supply the monetary evidence. Mixed explicit components
+remain held at final Phase2 admission until their own category/rate and complete
+document-adjustment representation exist. No field/site setup or adoption occurs.
+Scope, deliberate Tag5 difference and remaining engineering:
+[NATIVE_TAX_COMPONENT_STREAMS.md](NATIVE_TAX_COMPONENT_STREAMS.md).
+Workstream3 remains active; this foundation does not close generic Phase2
+charges, accounting/report/advance/legacy/retry obligations below.
+
 Current payable-rounding integration proves a native one-cent Grand Total
 discount residual against before/after source totals and actual GL/PLE. Shared
 Sales/POS/final admission emits it as BT-114 while preserving VAT, recorded

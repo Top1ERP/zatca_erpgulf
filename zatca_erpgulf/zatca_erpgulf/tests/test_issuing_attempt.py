@@ -166,6 +166,22 @@ def test_observed_source_business_changes_stop_selection(boundary, monkeypatch, 
 
 
 @pytest.mark.parametrize('field,value', [
+    ('custom_zatca_component_role', 'Charge'), ('name', 'REPLACED-ROW'),
+])
+def test_execution_fallback_binds_component_role_and_physical_row_identity(
+        boundary, monkeypatch, field, value):
+    b = boundary
+    setup(b, monkeypatch, 'company')
+    row = type(b.sales)(name='VAT-ROW', custom_zatca_component_role='VAT')
+    b.sales.taxes = [row]
+    with scope(b, b.sales):
+        setattr(row, field, value)
+        with pytest.raises(IssuingAttemptError):
+            credential_settings.get_api_authorization('TC', b.sales, purpose='production')
+    b.request.assert_not_called()
+
+
+@pytest.mark.parametrize('field,value', [
     ('custom_uuid', 'GENERATED'), ('custom_zatca_status', 'Not Submitted'),
     ('custom_zatca_full_response', 'LOCAL'), ('ksa_einv_qr', '/private/test.png'),
     ('modified', '2026-11-16 18:00:00'),

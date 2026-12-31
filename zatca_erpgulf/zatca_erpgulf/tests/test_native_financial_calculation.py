@@ -42,7 +42,8 @@ class NativeRecord(Document):
         setattr(self, field, value)
 
 
-def controller_class(major, runtime, flt, tax_maps, *, tax_map_reader=None, not_applicable='N/A'):
+def controller_class(major, runtime, flt, tax_maps, *, tax_map_reader=None, not_applicable='N/A',
+                     tax_validator=None, inclusive_validator=None):
     """Keep every method body and decorator; bind only external dependencies."""
     path = SOURCES[major]
     assert path.is_file(), 'Pinned native tax source is required, never a skipped qualification'
@@ -61,7 +62,8 @@ def controller_class(major, runtime, flt, tax_maps, *, tax_map_reader=None, not_
         scrub=lambda value: value.lower().replace(' ', '_'), NOT_APPLICABLE_TAX=not_applicable,
         get_item_tax_map=tax_map_reader or (lambda **kw: json.dumps(tax_maps.get(
             kw['tax_template'] if major == 16 else kw['item_tax_template'], {}))),
-        validate_conversion_rate=Mock(), validate_taxes_and_charges=Mock(), validate_inclusive_tax=Mock(),
+        validate_conversion_rate=Mock(), validate_taxes_and_charges=tax_validator or Mock(),
+        validate_inclusive_tax=inclusive_validator or Mock(),
         get_qty_in_stock_uom=lambda item: item.qty,
         round_based_on_smallest_currency_fraction=lambda value, currency, precision: flt(value, precision))
     exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), 'exec'), namespace)

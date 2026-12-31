@@ -1,6 +1,58 @@
 # Implementation status — 2026-12-31
 
-## Current integration — recorded discount cent and payable
+## Current integration — declared native VAT and adjustment streams
+
+Explicit complete component roles now separate saved native VAT from charges
+and allowances for the ordinary Sales/POS and initial-advance Phase1 QR adapters.
+Saved cumulative row effects qualify the direction; a Purchase-style Deduct
+flag alone cannot explain a Sales allowance. Original15/16 structural validators
+reject invalid included Actual rows; real recomputation and GL/PLE supply the
+positive monetary evidence. The deliberate Tag5 difference and incomplete
+Phase2 boundary are in
+[NATIVE_TAX_COMPONENT_STREAMS.md](NATIVE_TAX_COMPONENT_STREAMS.md).
+
+Mixed explicit components retain a final Phase2 financial hold until their own
+category/rate and document-adjustment XML are implemented. Partial/unknown
+declarations cannot fall back to mixed VAT. The display is translated once and
+diagnostics stay English. Execution-local observations bind physical row/role
+changes; the durable v1 observation schema is unchanged. No declaration field,
+form control or site setting is installed. All-absent declarations and already-
+owned QR preservation retain their previous policy.
+
+The four-file source/local selection passes5579 in48.67s, including the complete
+3120-case numeric producer; its3072 raw monetary observations and separate
+12-outcome payable CSV stay identical. Only its changed test-producer hash is
+refreshed. The historical rounding-review CSV/metadata stay byte-exact. The
+final native component/adapter selection passes300 in78.18s, including48 new
+decoded TLV adapter controls and120 native GL/PLE controls. Actual-inclusive
+rejections are counted as rejection controls. The final execution/review/guard
+selection passes215 in2.34s. The named fixed81 profile passes20813 in116.23s.
+The final three-file private selection passes1244 in24.28s, including24 new
+native role/final-admission controls, prior96 payable runtime compositions and
+the existing Phase1 transaction contracts. No non-VAT role can impersonate the
+legacy VAT source. Source/original/head/transport admission retains its holds;
+positive replies are intercepted synthetic receipts only. SQL is fixture-owned
+Unix only and the mandatory guard denies network/site initialization. Runs
+overlap and are not distinct customer scenarios.
+
+Registration is325 local/175 private/1 UI. Five immutable financial witnesses
+match; changed/new Python syntax, unique new Arabic display key and the diff
+check pass. Read-only live HEAD, dirty-path set and address/signing file hashes
+match the previous witness. No installed15/16, SDK/scanner, fictional-company or adoption
+acceptance occurs. No live source/site/schema/configuration/service change or
+authority API call occurs. Workstream3 remains active: full Phase2 components,
+remaining VAT conflicts and all broader financial/accounting/report/advance/
+legacy/retry requirements remain open. No Workstream4 transition.
+
+| Selection | Local log under `/tmp` |
+| --- | --- |
+| Source/local5579 | `zatca-axis3-components-local-qualified.log` |
+| Native/adapter300 | `zatca-axis3-native-components-adapters.log` |
+| Execution/review/guard215 | `zatca-axis3-components-source-observation.log` |
+| Fixed81/20813 | `zatca-axis3-components-fixed81.log` |
+| Final private1244 | `zatca-axis3-components-private-final.log` |
+
+## Previous integration — recorded discount cent and payable
 
 Shared source observation now admits a one-cent native Grand Total discount
 residual only through a coherent original/current frame with matching VAT.

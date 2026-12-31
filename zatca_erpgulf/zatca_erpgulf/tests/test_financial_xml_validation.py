@@ -296,7 +296,7 @@ def test_changed_quantity_unit_cannot_be_hidden_by_matching_line_and_header_amou
 
 
 @pytest.mark.parametrize('language', ['en', 'ar'])
-@pytest.mark.parametrize('fault', ['vat', 'missing-nominal-valuation'])
+@pytest.mark.parametrize('fault', ['vat', 'missing-nominal-valuation', 'components'])
 def test_scoped_financial_failure_has_one_translated_display_and_english_diagnostic(monkeypatch, language, fault):
     import csv
     from zatca_erpgulf.zatca_erpgulf import financial_xml_gate as scoped
@@ -306,10 +306,15 @@ def test_scoped_financial_failure_has_one_translated_display_and_english_diagnos
     if fault == 'vat':
         doc.total_taxes_and_charges += 1
         message, issue = scoped.REVIEW, 'financial_document_vat'
-    else:
+    elif fault == 'missing-nominal-valuation':
         doc.custom_zatca_nominal_invoice = 1
         doc.net_total = doc.base_net_total = 0
         message, issue = scoped.NOMINAL_REVIEW, 'financial_nominal_valuation_missing'
+    else:
+        assert fault == 'components'
+        from zatca_erpgulf.ksa_compliance.tax_components import ROLE_FIELD
+        setattr(doc.taxes[0], ROLE_FIELD, 'Charge')
+        message, issue = scoped.COMPONENT_REVIEW, 'financial_tax_components'
     with (Path(__file__).resolve().parents[2] / 'translations/ar.csv').open() as stream:
         catalog = {row[0]: row[1] for row in csv.reader(stream) if len(row) > 1}
     translated = (lambda text: catalog.get(text, text)) if language == 'ar' else str

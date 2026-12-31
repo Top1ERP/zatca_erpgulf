@@ -1,0 +1,19 @@
+{
+  "license": "Upstream ERPNext: GNU General Public License v3; copyright Frappe Technologies and contributors.",
+  "15": {
+    "commit": "572d8530b6258231e31f294474cc1818f693d10b",
+    "sha256": "6c0bb7a8d45fd3bc51dc22021182cb3bcb6f3e1673d95dbb7774132d32c1ee29",
+    "functions": {
+      "validate_taxes_and_charges": "930ce87a4009cb3a8a81b93ecf6d81151462b68c8e936dcd0492f9941aacf641",
+      "validate_inclusive_tax": "fea20d135b2ca3a76b535e7ea1ad384ba6a5a072203b1a7ed16929237d157039"
+    }
+  },
+  "16": {
+    "commit": "ade850bbd6a7412e9994a9637d2c5c713771632a",
+    "sha256": "a884d477a602b750d696833832f4f1404b395cf534037ecf11eaa8055cf4b3a0",
+    "functions": {
+      "validate_taxes_and_charges": "930ce87a4009cb3a8a81b93ecf6d81151462b68c8e936dcd0492f9941aacf641",
+      "validate_inclusive_tax": "2c0d5f13425d1a874a5318e6cb3ae3b5fd46e9feb598b35e8c80e55de7c19955"
+    }
+  }
+}

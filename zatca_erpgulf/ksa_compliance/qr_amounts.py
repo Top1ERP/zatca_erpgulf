@@ -7,6 +7,7 @@ chooses the first accounting TaxTotal. Existing artifacts are owned elsewhere.
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 import re
+from .tax_components import TaxComponentError, observe_tax_components
 
 CBC = "{urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2}"
 CAC = "{urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2}"
@@ -53,9 +54,11 @@ def _number(value):
 def phase1_document_amounts(doc):
     """Use native DOC gross and VAT; never base money or partial advance math.
 
-    These scalar observations do not identify VAT accounts, certify GL/source
-    provenance or calculate an invoice/receivable. The initial-advance hook and
-    ordinary adapter retain their own eligibility and existing-QR preservation.
+    Legacy inputs retain their scalar pair. Complete explicit component roles
+    separate native VAT from charges/allowances. Neither observation establishes
+    VAT classification, GL/source provenance or an invoice/receivable. The
+    initial-advance hook and ordinary adapter retain their own eligibility and
+    existing-QR preservation.
     """
     currency = _currency(doc.get("currency"))
     try:
@@ -64,7 +67,12 @@ def phase1_document_amounts(doc):
         raise QRAmountError("qr_return_flag") from None
     sign = -1 if returned else 1
     gross = _number(doc.get("grand_total")) * sign
-    vat = _number(doc.get("total_taxes_and_charges")) * sign
+    try:
+        components = observe_tax_components(doc, amount=_number, sign=sign)
+    except TaxComponentError as error:
+        raise QRAmountError(error.code) from None
+    vat = (components.vat if components is not None else
+           _number(doc.get("total_taxes_and_charges")) * sign)
     if gross < 0 or vat < 0:
         raise QRAmountError("qr_amount_direction")
     return QRAmounts(currency, f"{abs(gross):.2f}", f"{abs(vat):.2f}")
