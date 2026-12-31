@@ -333,7 +333,7 @@ def _reconcile_vat_accounts(doc, prepared_lines, tax_by_account, sign):
             quantize=_quantized, amount=_amount)
     except VatScopeError as error:
         message = (UNSUPPORTED if error.code == "tax_roles" else
-                   ACCOUNT_SOURCE if error.code in ("account_source", "account_rate_mismatch") else
+                   ACCOUNT_SOURCE if error.code in ("account_source", "account_rate_mismatch", "account_not_applicable") else
                    ACCOUNT_AMOUNTS)
         raise PosFinancialError(error.code, message, error.details) from None
 

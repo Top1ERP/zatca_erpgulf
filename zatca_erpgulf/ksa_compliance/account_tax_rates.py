@@ -12,6 +12,8 @@ from decimal import Decimal, InvalidOperation
 import json
 from types import MappingProxyType
 
+NOT_APPLICABLE = 'N/A'
+
 
 class AccountTaxRateError(ValueError):
     """Stable English code; never include untrusted document payloads."""
@@ -78,12 +80,22 @@ class ItemAccountRates:
 
     source: str
     _rates: object
+    _not_applicable: frozenset = frozenset()
 
     def rate(self, item, account):
+        key = _name(_get(item, 'name')), _name(account)
+        if key in self._not_applicable:
+            raise AccountTaxRateError('account_rate_not_applicable')
         try:
-            return self._rates[_name(_get(item, "name"))][_name(account)]
+            return self._rates[key[0]][key[1]]
         except KeyError:
             raise AccountTaxRateError("account_rate_missing_pair") from None
+
+    def applicable(self, item, account):
+        if (_name(_get(item, 'name')), _name(account)) in self._not_applicable:
+            return False
+        self.rate(item, account)  # Unknown identity still holds; numeric zero applies.
+        return True
 
 
 def index_item_account_rates(doc):
@@ -94,9 +106,11 @@ def index_item_account_rates(doc):
 
     A present v16 detail table owns this decision. Require exact physical
     item_row/tax_row references and complete pairs, including explicit zero
-    observations for other accounts. Empty, dangling, duplicate or partial
-    detail tables cannot fall back to stale v15 maps. NOT_APPLICABLE_TAX is
-    outside this numeric projection and requires separate fiscal review.
+    observations for other accounts. An absent pair is distinct applicability
+    evidence only when its saved item/account map explicitly declares native
+    N/A. It never acquires a numeric rate. Empty, dangling, duplicate or unmarked
+    partial tables cannot fall back to stale v15 maps; complete numeric tables
+    continue owning their decision without reading stale maps.
     """
     items = {}
     for item in _get(doc, "items", []) or []:
@@ -114,6 +128,7 @@ def index_item_account_rates(doc):
         raise AccountTaxRateError("account_rate_empty_scope")
 
     result = {name: {} for name in items}
+    not_applicable = set()
     details = _get(doc, "item_wise_tax_details")
     if details is not None:
         if not isinstance(details, (list, tuple)) or not details:
@@ -126,9 +141,18 @@ def index_item_account_rates(doc):
             if account in result[item_name]:
                 raise AccountTaxRateError("account_rate_duplicate_pair")
             result[item_name][account] = _rate(_get(detail, "rate"))
-        if any(set(rates) != set(accounts) for rates in result.values()):
-            raise AccountTaxRateError("account_rate_missing_pair")
+        for name, rates in result.items():
+            missing = set(accounts)-set(rates)
+            if not missing:
+                continue
+            item_map = _item_map(items[name])
+            for account in missing:
+                if item_map.get(account) != NOT_APPLICABLE:
+                    raise AccountTaxRateError('account_rate_missing_pair')
+                not_applicable.add((name, account))
         source = "v16-physical-item-tax-pairs"
+        if not_applicable:
+            source += '-and-explicit-not-applicable'
     else:
         for name, item in items.items():
             item_map = _item_map(item)
@@ -139,4 +163,4 @@ def index_item_account_rates(doc):
         source = "v15-account-map-or-invoice-rate"
     return ItemAccountRates(source, MappingProxyType({
         name: MappingProxyType(rates) for name, rates in result.items()
-    }))
+    }), frozenset(not_applicable))

@@ -273,12 +273,25 @@ cannot approve changed money or substitute for native accounting. Development
 remains offline/isolated. No working source/site, installed rehearsal or authority
 API call is authorized by this transition.
 
+## Native16 applicability increment
+
+The actual native map producer, full calculation and physical detail projection
+now qualify explicit inactive companion components separately from numeric zero.
+Shared Sales/POS/final admission retains selected numeric VAT ownership and
+all monetary guards. New actual ordinary/worker/Debug/single/all Compliance
+compositions preserve source money and Production issuance ownership. Scope,
+intentional admission change, source pins and remaining limits:
+[NATIVE_TAX_APPLICABILITY.md](NATIVE_TAX_APPLICABILITY.md).
+This narrows the omitted/not-applicable obligation below; generic charges,
+multiple active components, rounding, accounting and other full financial
+requirements remain active. No Workstream4 transition or external acceptance.
+
 ## Requirements and proof needed
 
 | Requirement | Current evidence | Remaining engineering proof |
 | --- | --- | --- |
 | Original240 compatibility | Frozen original2e97708 and historical CSV retain91/117/32. Current nominal source valuation yields48 identical/160 review/32 blocked, recorded separately in NOMINAL_SOURCE_REVIEW_240.csv with no approval; the original fixture is untouched | Resolve each intended difference/rejection against source ownership/accounting and complete full XML comparison, not just matching header totals |
-| Tax source ownership | Existing declared Item Tax Template selectors and strict per-account v15/v16 readers; POS checks account scope/amounts. Legacy Sales native readers retain first-rate/summed-rate behaviors | Qualify both invoice/item-template sources, several VAT accounts and multiple tax components per physical row. Establish explicit non-VAT charge/deduction and omitted/not-applicable v16 semantics; do not infer roles from Account type or rate |
+| Tax source ownership | Declared Item Tax Template selectors, strict per-account v15/v16 readers and qualified native16 inactive-companion semantics; POS checks account scope/amounts. Legacy Sales native readers retain first-rate/summed-rate behaviors | Complete both invoice/item-template source scope and several VAT accounts/multiple active components per physical row. Establish explicit non-VAT charge/deduction ownership; do not infer roles from Account type or rate |
 | Discounts and inclusive prices | Existing native allocation probes and final-net Sales/POS builders preserve supplied distributed nets for Net/Grand Total | Complete native recalculation and runtime guards, quantity/price/line-discount display, mixed groups, full/nominal/cash workflows and charges; no second allowance or second inclusive-tax division |
 | VAT groups, FX and rounding | Shared half-up group arithmetic, per-account reconciliation and recorded accounting-VAT header policies; current matrix exposes unchanged output/source mismatches | Reconcile line nets, category/rate totals, actual document VAT and SAR VAT with native settings/currency/precision. Qualify row-wise rounding, group merge, FX and return signs; retain coherent XML/QR money and show unsupported disagreement |
 | Advance and final invoices | Existing386 references, legacy/direct deduction choices, source access/currency/party checks and aggregate/settlement inspection | Join ordinary advance/final generation to partial/multiple/legacy allocation, returns/cancel/relink/outstanding and current native calculation. Preserve original IDs/UUIDs/timestamps and prove no double VAT/prepayment |

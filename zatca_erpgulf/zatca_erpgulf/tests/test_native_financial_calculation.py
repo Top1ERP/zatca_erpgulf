@@ -42,7 +42,7 @@ class NativeRecord(Document):
         setattr(self, field, value)
 
 
-def controller_class(major, runtime, flt, tax_maps):
+def controller_class(major, runtime, flt, tax_maps, *, tax_map_reader=None, not_applicable='N/A'):
     """Keep every method body and decorator; bind only external dependencies."""
     path = SOURCES[major]
     assert path.is_file(), 'Pinned native tax source is required, never a skipped qualification'
@@ -58,9 +58,9 @@ def controller_class(major, runtime, flt, tax_maps):
     namespace = dict(__name__='pinned_native_tax_probe', Document=NativeRecord,
         frappe=runtime, erpnext=SimpleNamespace(get_company_currency=lambda name: 'SAR'),
         flt=flt, cint=cint, json=json, _=str, deprecated=deprecated,
-        scrub=lambda value: value.lower().replace(' ', '_'), NOT_APPLICABLE_TAX='Not Applicable',
-        get_item_tax_map=lambda **kw: json.dumps(tax_maps.get(
-            kw['tax_template'] if major == 16 else kw['item_tax_template'], {})),
+        scrub=lambda value: value.lower().replace(' ', '_'), NOT_APPLICABLE_TAX=not_applicable,
+        get_item_tax_map=tax_map_reader or (lambda **kw: json.dumps(tax_maps.get(
+            kw['tax_template'] if major == 16 else kw['item_tax_template'], {}))),
         validate_conversion_rate=Mock(), validate_taxes_and_charges=Mock(), validate_inclusive_tax=Mock(),
         get_qty_in_stock_uom=lambda item: item.qty,
         round_based_on_smallest_currency_fraction=lambda value, currency, precision: flt(value, precision))
@@ -70,7 +70,7 @@ def controller_class(major, runtime, flt, tax_maps):
 
 def calculate(major, flt, *, inclusive=False, discount='none', rates=(15, 15), currency='SAR',
         row_round=False, returned=False, small=False, has_template=True, quantity=1, family='sales', nominal=False,
-        conversion_rate=None):
+        conversion_rate=None, prepare_source=None):
     """Calculate raw item prices, tax rows and native allocated discount twice.
 
     Explicit boundaries: master tax-map service, source precision, tax-row
@@ -129,7 +129,8 @@ def calculate(major, flt, *, inclusive=False, discount='none', rates=(15, 15), c
     runtime = SimpleNamespace(_dict=frappe._dict, flags=frappe._dict(
         round_row_wise_tax=row_round, round_off_applicable_accounts=[]), throw=fail,
         get_doc=lambda dt, name: records[dt, name], get_installed_apps=lambda: [], log_error=Mock())
-    cls = controller_class(major, runtime, flt, tax_maps)
+    binding = {} if prepare_source is None else prepare_source(doc, records, runtime, tax_maps)
+    cls = controller_class(major, runtime, flt, tax_maps, **binding)
     controller = cls.__new__(cls)
     controller.doc, controller._items = doc, doc.items
     controller.discount_amount_applied = False

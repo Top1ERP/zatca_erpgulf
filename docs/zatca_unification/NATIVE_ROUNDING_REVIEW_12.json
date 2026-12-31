@@ -4,7 +4,7 @@
   "input_name": "zatca-axis3-native-financial-calculation.json",
   "input_sha256": "1fc1b90d70ffe69376d3960df2418457d666651b67219c9cb29a9f0dd62661cb",
   "producer": "zatca_erpgulf/zatca_erpgulf/tests/test_native_financial_calculation.py",
-  "producer_sha256": "b7ba7a8d4cd106ec7391576e8e68557d8b793df1aafc3ae685e6238bb2fcc75d",
+  "producer_sha256": "f278c20ed84957e50cd734dbf6b6d37a661aaf697c4d2af1992e9b34fb49ce84",
   "cases": 3072,
   "monetary_outcomes": 12,
   "reported_held": 768,

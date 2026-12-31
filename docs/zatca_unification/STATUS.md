@@ -1,6 +1,36 @@
 # Implementation status — 2026-12-31
 
-## Current integration — separately booked retained credit after reconciliation
+## Current integration — native16 inactive tax components
+
+Native16's exact saved `N/A` declaration now explains an omitted companion
+physical tax pair without supplying a numeric zero or an exempt VAT role.
+The original producer, complete native calculation and physical projection
+qualify the new scope. Selected VAT remains applicable and numeric; malformed,
+unexplained, active-extra and monetary conflicts retain holds. Sales/POS/final
+admission share the same reader and account reconciliation. Source money, old
+originals and Production counter ownership are unchanged. Scope and deliberate
+admission change: [NATIVE_TAX_APPLICABILITY.md](NATIVE_TAX_APPLICABILITY.md).
+
+The final22-file local financial selection passes9876 in118.47s, including all
+804 native applicability cases and the existing selector/index controls. The
+three-file private selection passes352 in21.59s, including32 new real application
+ordinary/worker/Debug/single/all Compliance compositions. All HTTP is intercepted
+inside the mandatory offline guard; SQL is fixture-owned Unix only. The numeric
+producer separately passes3120 in45.34s; its3072-case input hash and12-outcome CSV
+are unchanged. Only the producer SHA in review metadata changes; approved stays
+false. Guard/manifest regression passes87 in0.70s. Runs overlap and are not
+unique customer scenarios. Registration is321 local/174 private/1 UI.
+
+Changed/new Python syntax, unique new Arabic display translations, five immutable
+financial witnesses and read-only live witnesses match; the diff check passes.
+No installed15/16, SDK/scanner, fictional-company or adoption acceptance occurs.
+The unchanged fixed81/UI profiles and unrelated private accounting families were
+not rerun. Workstream3 remains active: generic charges/deductions, multiple
+active tax components, rounding dispositions, full accounting/report/legacy/
+retry and the other documented financial obligations remain open. No live
+source/site/schema/configuration/service change or authority API call occurs.
+
+## Previous integration — separately booked retained credit after reconciliation
 
 Separate-account Receive reconciliation now retains actual credit units while
 independently validating the real current native header. Complete current GL/
@@ -22,11 +52,9 @@ action occurs.
 Changed/new Python syntax, previous native file/body pins and the diff check
 pass. Unchanged fixed81 and UI VM were not rerun.
 
-Next source finding: native16's actual `N/A` sentinel is produced from template
-`not_applicable` and omits the physical detail, unlike numeric zero. Current
-numeric tests do not qualify that input; no new tax admission is implemented.
-Pinned source and the required follow-up are in
-[NATIVE_V16_NOT_APPLICABLE_FINDING.md](NATIVE_V16_NOT_APPLICABLE_FINDING.md).
+The following source finding on native16's actual `N/A` sentinel is preserved
+historically in [NATIVE_V16_NOT_APPLICABLE_FINDING.md](NATIVE_V16_NOT_APPLICABLE_FINDING.md).
+Its implementation and qualification are now recorded in the current section.
 
 ## Previous integration — native reference FX during later reconciliation
 

@@ -183,3 +183,46 @@ def test_new_preparations_observe_changes_without_cross_request_cache(major):
     after = index_item_account_rates(doc)
     assert before.rate(doc.items[0], "ACCOUNT-15") == 15
     assert after.rate(doc.items[0], "ACCOUNT-15") == 5
+
+
+def test_native_inapplicability_is_a_distinct_immutable_observation_not_numeric_zero():
+    doc = model(16)
+    doc.item_wise_tax_details.pop(1)
+    doc.items[0].item_tax_rate = '{"ACCOUNT-15":15,"ACCOUNT-5":"N/A"}'
+    before = input_snapshot(doc)
+    index = index_item_account_rates(doc)
+    assert not index.applicable(doc.items[0], 'ACCOUNT-5')
+    with pytest.raises(AccountTaxRateError, match='^account_rate_not_applicable$'):
+        index.rate(doc.items[0], 'ACCOUNT-5')
+    assert 'ACCOUNT-5' not in index._rates[doc.items[0].name]
+    assert index.applicable(doc.items[1], 'ACCOUNT-15')
+    assert index.rate(doc.items[1], 'ACCOUNT-15') == 0
+    with pytest.raises(AttributeError):
+        index._not_applicable.add((doc.items[1].name, 'ACCOUNT-15'))
+    assert input_snapshot(doc) == before
+    with pytest.raises(AccountTaxRateError, match='^account_rate_missing_pair$'):
+        index.applicable(doc.items[0], 'UNKNOWN')
+
+
+@pytest.mark.parametrize('raw,code', [
+    ('{"ACCOUNT-5":"N/A","ACCOUNT-5":"N/A"}', 'account_rate_duplicate_key'),
+    ('{"ACCOUNT-5":"N/A","ACCOUNT-5":0}', 'account_rate_duplicate_key'),
+    ('[]', 'account_rate_item_map'), ('broken', 'account_rate_item_map'),
+    ('{"ACCOUNT-5":"Not Applicable"}', 'account_rate_missing_pair'),
+    ('{"ACCOUNT-5":null}', 'account_rate_missing_pair'),
+    ('{"ACCOUNT-5":0}', 'account_rate_missing_pair'),
+    ('{"FOREIGN-ACCOUNT":"N/A"}', 'account_rate_missing_pair'),
+])
+def test_incomplete_v16_pairs_require_exact_unambiguous_saved_native_declaration(raw, code):
+    doc = model(16)
+    doc.item_wise_tax_details.pop(1)
+    doc.items[0].item_tax_rate = raw
+    with pytest.raises(AccountTaxRateError, match='^'+code+'$'):
+        index_item_account_rates(doc)
+
+
+def test_v15_does_not_acquire_native16_inapplicability_semantics():
+    doc = model(15)
+    doc.items[0].item_tax_rate = '{"ACCOUNT-15":15,"ACCOUNT-5":"N/A"}'
+    with pytest.raises(AccountTaxRateError, match='^account_rate_value$'):
+        index_item_account_rates(doc)

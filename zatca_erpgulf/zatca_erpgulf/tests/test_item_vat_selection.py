@@ -91,3 +91,31 @@ def test_new_fixture_is_optional_link_and_does_not_mutate_legacy_fields():
     assert row["fieldtype"] == "Link" and row["options"] == "Account"
     assert row["reqd"] == row["translatable"] == row["allow_on_submit"] == 0
     assert row["fetch_from"] is None and row["default"] is None
+
+
+@pytest.mark.parametrize('flag', [1, True])
+@pytest.mark.parametrize('unused_rate', [0, 15, None, 'N/A'])
+def test_explicit_inactive_other_component_does_not_supply_any_numeric_vat_rate(flag, unused_rate):
+    doc = template()
+    doc.taxes[1].tax_rate, doc.taxes[1].not_applicable = unused_rate, flag
+    before = input_snapshot(doc)
+    selected = select_declared_vat(doc, company='COMPANY')
+    assert selected.account == 'VAT-ACCOUNT' and selected.rate == 15
+    assert selected.excluded_accounts == ('ZERO-A', 'ZERO-B')
+    assert input_snapshot(doc) == before
+
+
+@pytest.mark.parametrize('rate', [0, 15])
+def test_selected_inactive_component_cannot_become_zero_rated_or_exempt(rate):
+    doc = template(rate)
+    doc.taxes[0].not_applicable = 1
+    with pytest.raises(VatSelectionError, match='^declared_vat_selected_not_applicable$'):
+        select_declared_vat(doc, company='COMPANY')
+
+
+@pytest.mark.parametrize('flag', ['0', '1', 'yes', 'N/A', 2, -1, 0.0, 1.0, [], {}])
+def test_malformed_applicability_flag_is_not_inferred_from_truthiness(flag):
+    doc = template()
+    doc.taxes[1].not_applicable = flag
+    with pytest.raises(VatSelectionError, match='^declared_vat_invalid_applicability$'):
+        select_declared_vat(doc, company='COMPANY')

@@ -160,13 +160,20 @@ def _source_lines(doc, read_template, issues):
         else:
             source = invoice_source
             account, tax = next(iter(accounts.items()))
-            rate = number(tax.get('rate')) if native is None else native.rate(item, account)
+            try:
+                rate = number(tax.get('rate')) if native is None else native.rate(item, account)
+            except AccountTaxRateError as error:
+                raise FinancialXMLValidationError(('financial_native_rate:' + str(error),)) from None
         code = CATEGORIES.get(source.get('custom_zatca_tax_category'))
         reason = source.get('custom_exemption_reason_code')
         if not code or rate < 0 or code == 'S' and rate <= 0 or code != 'S' and (rate != 0 or not reason):
             issues.append('financial_source_category:' + identity)
         if native is not None:
             for other in accounts:
+                if not native.applicable(item, other):
+                    if other == account:
+                        issues.append('financial_native_not_applicable:' + identity)
+                    continue
                 expected = rate if other == account else ZERO
                 if native.rate(item, other) != expected:
                     issues.append('financial_native_rate_mismatch:' + identity)

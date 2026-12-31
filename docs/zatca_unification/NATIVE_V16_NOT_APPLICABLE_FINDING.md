@@ -1,8 +1,11 @@
 # Native16 not-applicable tax observations — source finding
 
-This is the next source-ownership finding in Workstream3, not an implemented
-admission change, installed behavior claim or regulatory approval. Current
-numeric source behavior and existing holds remain unchanged by this document.
+This document preserves the original source finding in Workstream3. Its
+required follow-up is now implemented and qualified in DEV under
+[NATIVE_TAX_APPLICABILITY.md](NATIVE_TAX_APPLICABILITY.md). The historical current/
+required sections below describe the finding before that increment, not a
+remaining blanket omission hold. Neither document is installed/regulatory or
+adoption acceptance; existing rounding disagreements remain held.
 
 ## Pinned source evidence
 

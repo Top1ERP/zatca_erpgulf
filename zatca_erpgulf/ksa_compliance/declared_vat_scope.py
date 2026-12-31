@@ -16,21 +16,35 @@ class VatScopeError(ValueError):
 def reconcile_vat_accounts(doc, prepared_lines, tax_by_account, sign, *, quantize, amount, native_rates=None):
     """Validate the new multi-account scope before any financial XML output.
 
-    Each template declares one VAT role. Every invoice tax account must be used;
-    no unclassified freight/retention row is dropped, including zero rows.
-    Other accounts must have native zero rates for that physical item. Ledger
-    accounts are reconciled separately; XML still groups by category/rate only.
+    Each template declares one applicable VAT role. Other accounts require an
+    observed numeric zero or explicit native not-applicability for that item.
+    Unused accounts must be explicitly not applicable to every item, with zero
+    recorded amounts. No unclassified active freight/retention row is dropped.
+    Ledger accounts are reconciled separately; XML still groups by category/rate
+    only.
     Existing single-account behavior and legacy native readers stay unchanged.
     """
-    if {line.account for line in prepared_lines} != set(tax_by_account):
+    selected_accounts = {line.account for line in prepared_lines}
+    if not selected_accounts <= set(tax_by_account):
         raise VatScopeError("tax_roles")
     try:
         native = index_item_account_rates(doc) if native_rates is None else native_rates
     except AccountTaxRateError as error:
+        # An unexplained extra invoice account keeps the prior role diagnostic.
+        # Only a successfully bound index can prove its new inactive scope.
+        if set(tax_by_account)-selected_accounts:
+            raise VatScopeError('tax_roles') from None
         raise VatScopeError("account_source", str(error)) from None
+    if any(native.applicable(line.item, account)
+            for account in set(tax_by_account)-selected_accounts for line in prepared_lines):
+        raise VatScopeError('tax_roles')
     issues, groups = [], {}
     for line in prepared_lines:
         for account in tax_by_account:
+            if not native.applicable(line.item, account):
+                if line.account == account:
+                    raise VatScopeError('account_not_applicable')
+                continue
             actual = quantize(native.rate(line.item, account))
             expected = line.rate if line.account == account else ZERO
             if actual != expected:

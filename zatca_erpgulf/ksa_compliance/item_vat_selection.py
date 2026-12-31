@@ -1,8 +1,9 @@
 """Explicit Item Tax Template VAT ownership, without framework or I/O.
 
 Absence of the optional field leaves every legacy source policy untouched.
-Selection declares one VAT row. Other rows are numeric zero overrides, never
-other positive taxes/charges to silently discard. No role is guessed from an
+Selection declares one applicable VAT row. Other rows are numeric zero overrides
+or explicitly not applicable; active positive charges are never discarded.
+No role is guessed from an
 account name, account type, row order or first positive rate.
 """
 
@@ -10,7 +11,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
 FIELD = "custom_zatca_vat_account"
-MESSAGE = "Review the VAT account selected on the Item Tax Template. Select exactly one matching row and keep other tax rows at zero."
+MESSAGE = "Review the VAT account selected on the Item Tax Template. Select exactly one applicable VAT row; other components must be zero or explicitly not applicable."
 
 
 class VatSelectionError(ValueError):
@@ -39,6 +40,15 @@ def _rate(value):
     raise VatSelectionError("declared_vat_invalid_rate")
 
 
+def _not_applicable(row):
+    value = _value(row, 'not_applicable')
+    if value in (None, '', 0, False) and type(value) in (type(None), str, int, bool):
+        return False
+    if value in (1, True) and type(value) in (int, bool):
+        return True
+    raise VatSelectionError('declared_vat_invalid_applicability')
+
+
 @dataclass(frozen=True)
 class VatSelection:
     account: str
@@ -61,6 +71,11 @@ def select_declared_vat(template, *, company=None):
         if not isinstance(name, str) or not name or name in seen:
             raise VatSelectionError("declared_vat_duplicate_or_missing_account")
         seen.add(name)
+        if _not_applicable(row):
+            if name == account:
+                raise VatSelectionError('declared_vat_selected_not_applicable')
+            excluded.append(name)
+            continue
         rate = _rate(_value(row, "tax_rate"))
         if name == account:
             selected = row, rate
