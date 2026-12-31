@@ -1,5 +1,9 @@
 # Reference FX created during native later reconciliation
 
+Separately booked later reconciliation and its retained-credit composition are
+qualified in [SEPARATE_RECONCILED_CREDIT.md](SEPARATE_RECONCILED_CREDIT.md).
+The scope/evidence below records the earlier ordinary-receipt integration.
+
 Workstream3 remains active. This follow-up joins the pinned native payment
 reconciliation caller, its recorded-invoice-rate difference policy and the
 native gain/loss creator to owned SQL insertion, PLE and final advance release.

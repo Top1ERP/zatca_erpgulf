@@ -83,9 +83,9 @@ def store_doc(connection, doc):
                 ','.join(['%s']*len(DETAIL))+')', [values.get(field) for field in DETAIL])
 
 
-def store_gl(connection, doc, rows):
+def store_gl(connection, doc, rows, *, name_prefix=None):
     for index, row in enumerate(rows):
-        values = dict(row, name=doc.name+'-GL-'+str(index), voucher_no=doc.name,
+        values = dict(row, name=(name_prefix or doc.name)+'-GL-'+str(index), voucher_no=doc.name,
             is_cancelled=0, transaction_currency=doc.currency)
         with connection.cursor() as cursor:
             cursor.execute('INSERT INTO `tabGL Entry` ('+','.join('`'+name+'`' for name in GL)+') VALUES ('+

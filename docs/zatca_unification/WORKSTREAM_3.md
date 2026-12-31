@@ -1,5 +1,19 @@
 # Workstream3 — financial compatibility and advances
 
+Separately booked Receive advances now qualify native later reconciliation
+without rewriting original GL or the freshly recalculated header. Complete real
+GL/PLE and child clearing pairs are proved first; a checked earlier monetary
+frame binds actual retained nonfunding units while the real current native
+header remains mandatory. Joined reference/receipt FX, cumulative finals and
+regional dimension controls retain original rows and monetary XML. Scope and
+evidence: [SEPARATE_RECONCILED_CREDIT.md](SEPARATE_RECONCILED_CREDIT.md).
+Workstream3 remains active, including reverse/unreconcile/policy/mixed-unit/
+write-off and all wider tax/accounting requirements.
+
+The next native16 applicability source finding distinguishes the actual `N/A`
+sentinel/omitted physical detail from numeric zero. It is not yet a runtime
+admission change: [NATIVE_V16_NOT_APPLICABLE_FINDING.md](NATIVE_V16_NOT_APPLICABLE_FINDING.md).
+
 Ordinary later reconciliation now creates its linked reference-FX Journal
 through the pinned native caller and creator. Recorded source rates, duplicate
 lookup and real child indices survive through funding and final outstanding.

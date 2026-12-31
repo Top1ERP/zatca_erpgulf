@@ -21,7 +21,8 @@
         "sha256": "70a7aa2343293275e9c46315c3ec107b88aa3fea387d2e3c036e63396e40ab9b",
         "class": "PaymentEntry",
         "closures": {
-          "clear_unallocated_reference_document_rows": "fb18cb62a308a11f7650f2c98a8bdd4211bacaa56e9a913425a3de99a2f07543"
+          "clear_unallocated_reference_document_rows": "fb18cb62a308a11f7650f2c98a8bdd4211bacaa56e9a913425a3de99a2f07543",
+          "make_advance_gl_entries": "eec66940025b35a3f90bdbc217a8145d8eddc204c81835722f7e832ec519e023"
         }
       },
       "accounts/doctype/payment_reconciliation/payment_reconciliation.py": {
@@ -54,7 +55,8 @@
         "sha256": "f844d725fa548b4f126503c0c8f231d1040440152819925f2dd7a8656a194c2f",
         "class": "PaymentEntry",
         "closures": {
-          "clear_unallocated_reference_document_rows": "fb18cb62a308a11f7650f2c98a8bdd4211bacaa56e9a913425a3de99a2f07543"
+          "clear_unallocated_reference_document_rows": "fb18cb62a308a11f7650f2c98a8bdd4211bacaa56e9a913425a3de99a2f07543",
+          "make_advance_gl_entries": "eec66940025b35a3f90bdbc217a8145d8eddc204c81835722f7e832ec519e023"
         }
       },
       "accounts/doctype/payment_reconciliation/payment_reconciliation.py": {

@@ -84,7 +84,7 @@ def reconcile(c, connection, payment, major, *, amount=5, exchange_journal_name=
     def save(**options):
         assert options == {'ignore_permissions': True}
         assert payment.flags.ignore_reposting_on_reconciliation and payment.flags.ignore_validate_update_after_submit
-        save_receipt(connection, payment)
+        save_receipt(connection, payment, extra_fields=getattr(c, 'receipt_extra_fields', ()))
         return payment
     payment.save = save
     payment.set_missing_values = lambda: None  # Declared existing master/contact defaults.
@@ -99,6 +99,25 @@ def reconcile(c, connection, payment, major, *, amount=5, exchange_journal_name=
         get_doc=lambda dt, name: payment if (dt, name) == ('Payment Entry', payment.name) else original_doc(dt, name))
     scope = native_scope(c, major, runtime)
     payment.clear_unallocated_reference_document_rows = MethodType(scope['clear_unallocated_reference_document_rows'], payment)
+    if payment.book_advance_payments_in_separate_party_account:
+        from .test_advance_dunning_collection_mariadb import store_native_receipt_gl
+        def cached_value(dt, name, field, *args, **options):
+            if dt == 'Company' and field == 'reconciliation_takes_effect_on':
+                return 'Advance Payment Date'  # Declared existing Company policy.
+            return c.runtime.get_cached_value(dt, name, field, *args, **options)
+        runtime.get_cached_value = cached_value
+        def post(rows, *, update_outstanding):
+            assert update_outstanding == 'Yes'
+            rows = c.methods['process_gl_map'](rows, merge_entries=True, precision=2, from_repost=False)
+            for row in rows: c.methods['validate_currency'](row)
+            detail, = {row.voucher_detail_no for row in rows}
+            store_native_receipt_gl(connection, payment, rows,
+                name_prefix=payment.name+'-NATIVE-CLEARING-'+detail)
+            c.ple_create(rows, update_outstanding=update_outstanding)
+        scope['make_gl_entries'] = post
+        c.methods['get_cost_center_allocation_data'] = lambda company, date, cost: []
+        payment.make_advance_gl_entries = MethodType(scope['make_advance_gl_entries'], payment)
+        payment.add_advance_gl_entries = MethodType(c.methods['add_advance_gl_entries'], payment)
     journals = journal_namespace(c, major)
     if exchange_journal_name is not None:
         from .journal_exchange_native_fixture import prepare_native_exchange
@@ -124,7 +143,7 @@ def reconcile(c, connection, payment, major, *, amount=5, exchange_journal_name=
         setattr(payment, name, MethodType(journals[name], payment))
     outstanding, = c.runtime.db.sql('SELECT outstanding_amount FROM `tabSales Invoice` WHERE name=%s', [c.advance.name])
     entry = frappe._dict(voucher_type='Payment Entry', voucher_no=payment.name, voucher_detail_no=None,
-        party_type='Customer', party=payment.party, account=payment.party_account,
+        party_type='Customer', party=payment.party, account=c.advance.debit_to,
         against_voucher_type='Sales Invoice', against_voucher=c.advance.name,
         allocated_amount=amount, unadjusted_amount=payment.unallocated_amount, precision=2,
         grand_total=c.advance.grand_total, outstanding_amount=float(outstanding[0]), exchange_rate=c.advance.conversion_rate,

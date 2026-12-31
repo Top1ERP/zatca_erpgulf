@@ -37,6 +37,12 @@ REFERENCE_FIELDS = ('name', 'reference_doctype', 'reference_name', 'allocated_am
 PLE_DIMENSIONS = ('cost_center', 'project', 'finance_book')
 
 
+def monetary_identity(payment):
+    """Bind internal unit evidence to this exact saved monetary header."""
+    return (tuple(payment.get(field) for field in ('doctype', 'name', 'docstatus',
+        'company', 'party_type', 'party')), tuple(payment.get(field) for field in HEADER_FIELDS))
+
+
 def recorded_posting_date(value):
     if type(value) is date:
         return value
@@ -113,7 +119,7 @@ def _verify_payment_ledger(payment, party_rows, payment_rows, *, account=None, c
 def observe_payment_collection(payment, rows, payment_rows, *, source, company_currency,
                                dimensions, account_currency, bank_account_type, round_account,
                                payment_dimensions=PLE_DIMENSIONS, exchange_evidence=(), fee_evidence=None,
-                               payment_exchange=None, require_source_reference=True):
+                               payment_exchange=None, require_source_reference=True, retained_unallocated=None):
     """Project a verified ordinary receipt/refund's actual original AR legs.
 
     This function reads no DB and trusts no display status, linked-receipt field
@@ -189,7 +195,11 @@ def observe_payment_collection(payment, rows, payment_rows, *, source, company_c
             _fail('allocation_total')
         proof = units.validate_header(payment, source=source, company_currency=company_currency,
             party_currency=ar_currency, bank_currency=bank_currency, total_allocated=total_allocated,
-            deduction_total=sum(fee_accounts.values(), ZERO), require_native=fee_evidence is not None)
+            deduction_total=sum(fee_accounts.values(), ZERO),
+            require_native=fee_evidence is not None or retained_unallocated is not None)
+        if retained_unallocated is not None:
+            proof = units.bind_retained_unallocated(proof, retained_unallocated, owner=monetary_identity(payment))
+            unallocated = proof.quantity
         if unallocated or proof.base:
             expected[('Payment Entry', payment.name)] += unallocated
         if require_source_reference and ('Sales Invoice', source.name) not in expected:
@@ -294,6 +304,8 @@ def observe_payment_collection(payment, rows, payment_rows, *, source, company_c
             observed_declaration += (('dunning_fees', fee_evidence.declaration),)
         if payment_exchange is not None:
             observed_declaration += (('payment_exchange', payment_exchange.declaration),)
+        if retained_unallocated is not None:
+            observed_declaration += (('separate_retained_units', retained_unallocated.declaration),)
         return CollectionObservation(('Payment Entry', payment.name, source.company, source.customer,
             source.currency, source.name), False,
             observed_declaration,

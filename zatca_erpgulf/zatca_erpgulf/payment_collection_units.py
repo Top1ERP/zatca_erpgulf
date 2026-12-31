@@ -71,6 +71,25 @@ class UnallocatedProof:
     base: Decimal | None
 
 
+@dataclass(frozen=True, repr=False)
+class RetainedUnallocated:
+    """Separately proved old credit units, not an invoice funding resource."""
+    owner: tuple
+    quantity: Decimal
+    base: Decimal
+    declaration: tuple
+
+
+def bind_retained_unallocated(proof, retained, *, owner):
+    """Keep the checked current native header and the actual retained GL units."""
+    if (type(retained) is not RetainedUnallocated or retained.owner != owner
+            or proof.base is None or proof.base != _cent(retained.base)):
+        _fail('retained_identity')
+    remaining = quantity(retained.quantity)
+    if remaining < 0: _fail('retained_identity')
+    return UnallocatedProof(remaining, proof.party_rate, proof.base)
+
+
 def validate_header(payment, *, source, company_currency, party_currency, bank_currency,
         total_allocated, deduction_total=ZERO, require_native=False):
     source_rate, target_rate = (rate(payment.get(field)) for field in ('source_exchange_rate', 'target_exchange_rate'))

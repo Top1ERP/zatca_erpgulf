@@ -1,5 +1,10 @@
 # Recorded foreign units across native later reconciliation
 
+The separate-account retained-credit follow-up is qualified in
+[SEPARATE_RECONCILED_CREDIT.md](SEPARATE_RECONCILED_CREDIT.md), with independent
+real-current-header and retained-unit proof. Its source/policy limits remain
+explicit; broader mixed-unit/reverse/history requirements are not retired.
+
 Workstream3 remains active. Ordinary foreign-AR Receive reconciliation now
 proves its retained GL frame and recalculated current saved/PLE frame separately.
 It reuses the ordinary receipt monetary validator, role ownership and native

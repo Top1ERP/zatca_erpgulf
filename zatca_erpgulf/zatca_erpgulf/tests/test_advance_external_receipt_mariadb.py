@@ -57,11 +57,12 @@ def owned_receipt_tables(ledger_connection):
     ledger_connection.commit()
 
 
-def save_receipt(connection, payment):
+def save_receipt(connection, payment, *, extra_fields=()):
+    fields = (*PAYMENT_HEADER, *extra_fields)
     with connection.cursor() as cursor:
-        cursor.execute('REPLACE INTO `tabPayment Entry` ('+','.join('`'+field+'`' for field in PAYMENT_HEADER)+
-            ',fixture_deductions,fixture_taxes) VALUES ('+','.join(['%s']*(len(PAYMENT_HEADER)+2))+')',
-            [payment.get(field) for field in PAYMENT_HEADER]+[
+        cursor.execute('REPLACE INTO `tabPayment Entry` ('+','.join('`'+field+'`' for field in fields)+
+            ',fixture_deductions,fixture_taxes) VALUES ('+','.join(['%s']*(len(fields)+2))+')',
+            [payment.get(field) for field in fields]+[
                 json.dumps([vars(row) for row in payment.get(field) or ()]) for field in ('deductions', 'taxes')])
         cursor.execute('DELETE FROM `tabPayment Entry Reference` WHERE parent=%s', (payment.name,))
         for idx, row in enumerate(payment.references, start=1):

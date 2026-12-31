@@ -143,13 +143,13 @@ def receipt_case(monkeypatch, upstream16, connection, major, currency, *, amount
     return c, target, payment, rows
 
 
-def store_native_receipt_gl(connection, payment, rows):
+def store_native_receipt_gl(connection, payment, rows, *, name_prefix=None):
     """Retain each native row's actual date/currency at the owned insert seam."""
-    store_gl(connection, payment, rows)
+    store_gl(connection, payment, rows, name_prefix=name_prefix)
     with connection.cursor() as cursor:
         for index, row in enumerate(rows):
             cursor.execute('UPDATE `tabGL Entry` SET posting_date=%s,transaction_currency=%s WHERE name=%s',
-                [row.get('posting_date'), row.get('transaction_currency'), payment.name+'-GL-'+str(index)])
+                [row.get('posting_date'), row.get('transaction_currency'), (name_prefix or payment.name)+'-GL-'+str(index)])
 
 
 def observations(c):

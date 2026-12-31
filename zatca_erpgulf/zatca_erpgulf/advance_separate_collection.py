@@ -18,7 +18,7 @@ from zatca_erpgulf.ksa_compliance.advance_ledger_budget import (
 from . import payment_collection_units as units
 from .advance_payment_collection import (
     HEADER_FIELDS, REFERENCE_FIELDS, _amount, _verify_payment_ledger, observe_payment_collection,
-    recorded_posting_date as _date,
+    monetary_identity, recorded_posting_date as _date,
 )
 
 
@@ -160,7 +160,7 @@ def observe_separate_payment_collection(payment, rows, payment_rows, *, source, 
         if any(value*sign > 0 for movement in residual for value in (movement.base, movement.account, movement.transaction)):
             _fail('overdrawn')
         view.extend(_residual_row(payment, source, movement) for movement in residual)
-        saved = {field: payment.get(field) for field in (*HEADER_FIELDS, 'doctype', 'name', 'docstatus',
+        saved = {field: payment.get(field) for field in (*HEADER_FIELDS, *dimensions, 'doctype', 'name', 'docstatus',
             'company', 'party', 'party_type', 'references', 'deductions', 'taxes', 'difference_amount')}
         normalized = _dict(saved, **{party_field: source.debit_to, 'book_advance_payments_in_separate_party_account': 0})
         normalized_ple = []
@@ -171,10 +171,78 @@ def observe_separate_payment_collection(payment, rows, payment_rows, *, source, 
                 against_voucher_no=row.get('against_voucher'),
                 amount=_amount(row.get('debit'))-_amount(row.get('credit')),
                 amount_in_account_currency=units.quantity(row.get('debit_in_account_currency'))-units.quantity(row.get('credit_in_account_currency'))))
-        observed = observe_payment_collection(normalized, view, normalized_ple, source=source,
+        contract = dict(source=source,
             company_currency=company_currency, dimensions=dimensions, account_currency=account_currency,
             bank_account_type=bank_account_type, round_account=round_account, payment_dimensions=payment_dimensions,
             exchange_evidence=exchange_evidence, fee_evidence=fee_evidence, payment_exchange=payment_exchange)
+        retained = _retained_credit(normalized, view, own, pairs, residual, contract=contract)
+        observed = observe_payment_collection(normalized, view, normalized_ple,
+            **contract, retained_unallocated=retained)
         declaration = ('separate', tuple(payment.get(field) for field in HEADER_FIELDS),
             tuple(tuple(reference.get(field) for field in REFERENCE_FIELDS) for reference in payment.references))
         return replace(observed, declaration=declaration + observed.declaration[2:])
+
+
+def _retained_credit(payment, view, own, pairs, residual, *, contract):
+    """Prove a complete earlier native credit frame before retaining its units.
+
+    Native later reconciliation appends clearing GL/PLE without rebuilding the
+    receipt's own credit. Its current header uses a freshly calculated scale9
+    remainder. Prove a proper reference-prefix frame with the same ordinary
+    observer, then independently check the actual current native header there.
+    The historical PLE mirror below is only a monetary shape input; complete
+    real current GL/PLE was already checked by the separate-account reader.
+    """
+    source, company_currency = contract['source'], contract['company_currency']
+    sign = 1 if payment.payment_type == 'Receive' else -1
+    remaining = -sign*sum((row.account for row in residual), ZERO)
+    if remaining == units.quantity(payment.get('unallocated_amount')):
+        return None
+    if (payment.payment_type != 'Receive' or source.currency == company_currency
+            or payment.get('paid_from_account_currency') != source.currency):
+        _fail('retained_scope')
+    from .reconciled_payment_collection import reference_indices
+    from .reconciled_foreign_units import _base_groups
+    references = payment.references
+    indices = reference_indices(references)
+    parent = tuple(payment.get(field) or None for field in contract['dimensions'])
+    if any(tuple(row.get(field) or None for field in contract['dimensions']) != parent
+            for row in view if row.get('party_type') == 'Customer'):
+        _fail('retained_scope')
+    # Each child owns its own native rounded base, even when two children name
+    # the same invoice. A cent moved between their balanced pairs must hold.
+    current_base = {row.name: -sum((leg.base for leg in pairs[row.name][0]), ZERO) for row in references}
+    named_children = [dict(reference_name=row.name, allocated_amount=row.allocated_amount) for row in references]
+    _base_groups(named_children, current_base, units.rate(payment.source_exchange_rate))
+    for boundary in range(len(references)):
+        prefix = references[:boundary]
+        details = {row.name for row in prefix}
+        old_residual = units.combine_nonfunding((*own,
+            *(leg for name in details for leg in pairs[name][1])))
+        if any(value > 0 for row in old_residual for value in (row.base, row.account, row.transaction)):
+            continue
+        old_view = [row for row in view if row.get('party_type') != 'Customer'
+            or row.get('against_voucher_type') == 'Sales Invoice' and row.get('voucher_detail_no') in details]
+        old_view.extend(_residual_row(payment, source, row) for row in old_residual)
+        old_header = _dict(payment, references=prefix,
+            total_allocated_amount=sum((_amount(row.allocated_amount) for row in prefix), ZERO),
+            base_total_allocated_amount=-sum((leg.base for name in details for leg in pairs[name][0]), ZERO),
+            unallocated_amount=-sum((row.account for row in old_residual), ZERO))
+        old_ple = [_dict(row, docstatus=1, delinked=0, account_type='Receivable',
+            against_voucher_no=row.get('against_voucher'),
+            amount=_amount(row.get('debit'))-_amount(row.get('credit')),
+            amount_in_account_currency=units.quantity(row.get('debit_in_account_currency'))-
+                units.quantity(row.get('credit_in_account_currency')))
+            for row in old_view if row.get('party_type') == 'Customer']
+        old_indices = {str(value) for value in indices[:boundary]}
+        old_contract = dict(contract, require_source_reference=False,
+            exchange_evidence=tuple(item for item in contract['exchange_evidence'] if item.reference_index in old_indices))
+        try:
+            observe_payment_collection(old_header, old_view, old_ple, **old_contract)
+        except AdvanceLedgerBudgetError:
+            continue
+        declaration = (boundary, tuple((row.key, row.base, row.account, row.transaction) for row in own),
+            tuple((row.key, row.base, row.account, row.transaction) for row in residual), indices)
+        return units.RetainedUnallocated(monetary_identity(payment), remaining,
+            -sum((row.base for row in residual), ZERO), declaration)
+    _fail('retained_origin')

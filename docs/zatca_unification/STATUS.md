@@ -1,6 +1,34 @@
 # Implementation status — 2026-12-31
 
-## Current integration — native reference FX during later reconciliation
+## Current integration — separately booked retained credit after reconciliation
+
+Separate-account Receive reconciliation now retains actual credit units while
+independently validating the real current native header. Complete current GL/
+PLE, every child clearing pair and a coherent earlier monetary frame qualify
+the nonfunding remainder. Reference/receipt FX, partial subsequent finals and
+current regional dimensions compose without rewriting old rows or monetary XML.
+Scope and evidence: [SEPARATE_RECONCILED_CREDIT.md](SEPARATE_RECONCILED_CREDIT.md).
+
+The focused selection passes82, the added regional selection passes4, and the
+final affected local selection passes714 in79.04s. The final broad private
+selection passes985 in867.88s, including all86 new controls and the previous899
+receipt/reconciliation/fee/FX/separate/outstanding/persistence controls. Runs
+overlap. Registration is320 local/173
+private/1 UI. Five immutable financial and read-only live witnesses match.
+Workstream3 remains active: reverse/unreconcile/removed history, changed
+policies/scopes, mixed-unit and write-off flows and wider financial obligations
+remain open. No live, authority, installed/dummy Company, SDK/scanner or adoption
+action occurs.
+Changed/new Python syntax, previous native file/body pins and the diff check
+pass. Unchanged fixed81 and UI VM were not rerun.
+
+Next source finding: native16's actual `N/A` sentinel is produced from template
+`not_applicable` and omits the physical detail, unlike numeric zero. Current
+numeric tests do not qualify that input; no new tax admission is implemented.
+Pinned source and the required follow-up are in
+[NATIVE_V16_NOT_APPLICABLE_FINDING.md](NATIVE_V16_NOT_APPLICABLE_FINDING.md).
+
+## Previous integration — native reference FX during later reconciliation
 
 Ordinary native15/16 reconciliation now joins its recorded-invoice-rate policy,
 duplicate-Journal lookup and actual reference-FX creator to original funding

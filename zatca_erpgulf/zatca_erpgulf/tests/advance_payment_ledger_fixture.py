@@ -79,9 +79,10 @@ def install_native_payment_ledger(c, connection, monkeypatch, *, connection_prov
         def submit():
             serial[0] += 1
             doc.name, doc.docstatus = 'PLE-'+str(serial[0]), 1
+            fields = getattr(c, 'payment_ledger_fields', payment_fields)
             with current_connection().cursor() as cursor:
-                cursor.execute('INSERT INTO `tabPayment Ledger Entry` ('+','.join('`'+field+'`' for field in payment_fields)+') VALUES ('+
-                    ','.join(['%s']*len(payment_fields))+')', [doc.get(field) for field in payment_fields])
+                cursor.execute('INSERT INTO `tabPayment Ledger Entry` ('+','.join('`'+field+'`' for field in fields)+') VALUES ('+
+                    ','.join(['%s']*len(fields))+')', [doc.get(field) for field in fields])
             c.methods['payment_ledger_on_update'](doc)
         doc.submit = submit
         return doc
