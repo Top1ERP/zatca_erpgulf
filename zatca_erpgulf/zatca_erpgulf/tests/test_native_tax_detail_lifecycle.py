@@ -222,3 +222,32 @@ def test_pending_projection_requires_the_explicit_boolean_preflight_option(
     doc, records, runtime = pending_case(flt)
     with pytest.raises(AccountTaxRateError, match='^account_rate_v16_empty$'):
         index_item_account_rates(doc, allow_pending_details=permission)
+
+
+@pytest.mark.parametrize('family', ['sales', 'pos'])
+@pytest.mark.parametrize('currency', ['SAR', 'USD'])
+@pytest.mark.parametrize('returned', [False, True])
+@pytest.mark.parametrize('discount', ['none', 'net'])
+@pytest.mark.parametrize('role', ['Charge', 'Allowance'])
+def test_pending_component_price_profile_keeps_the_same_source_frame_after_projection(
+        monkeypatch, upstream16, family, currency, returned, discount, role):
+    from .test_component_price_presentation import priced_case
+    flt = framework(16, upstream16, monkeypatch, 'Commercial Rounding').flt
+    doc, records, runtime = priced_case(16, flt, family=family, currency=currency,
+        returned=returned, discount=discount, role=role, line_discount=10)
+    doc.item_wise_tax_details, doc.docstatus = [], 0
+    records['Company', doc.company].custom_submit_line_item_discount_to_zatca = 1
+    company = bind_preflight(monkeypatch, doc, records, runtime)
+    before = input_snapshot((doc, records))
+    read = lambda dt, name: records[dt, name]
+    pending = prepare_component_financials(doc, read_doc=read, allow_pending_details=True)
+    tax_error._validate_tax_metadata_for_phase(doc, company, enforce_source_consistency=True)
+    assert input_snapshot((doc, records)) == before and doc.item_wise_tax_details == []
+    with pytest.raises(ComponentFinancialError, match='account_rate_v16_empty'):
+        prepare_component_financials(doc, read_doc=read)
+    project_details(doc)
+    assert prepare_component_financials(doc, read_doc=read) == pending
+    projected = input_snapshot((doc, records))
+    validate(historical_financial_xml.render_current_financial_xml(doc, runtime=runtime), doc, records)
+    assert input_snapshot((doc, records)) == projected
+    doc.save.assert_not_called(); doc.db_set.assert_not_called()

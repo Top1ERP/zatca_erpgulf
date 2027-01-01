@@ -364,6 +364,22 @@ def _validate(content, doc, company_currency, read_template, read_advance, read_
         if base_quantity <= 0 or price < 0:
             raise FinancialXMLValidationError(('financial_line_price',))
         _validate_price_discount(line, price, currency, identity=source.identity, match=match)
+        if component_financials is not None and source.gross_price is not None:
+            match('financial_component_price:' + source.identity, price, source.price)
+            if base_node is None:
+                raise FinancialXMLValidationError(('financial_component_price_base_quantity',))
+            match('financial_component_price_base_quantity:' + source.identity, base_quantity, Decimal(1))
+            discount_node = one(line, 'cac:Price/cac:AllowanceCharge', optional=True)
+            expected_discount = source.gross_price-source.price
+            if expected_discount:
+                if discount_node is None:
+                    raise FinancialXMLValidationError(('financial_component_price_discount_missing',))
+                match('financial_component_price_discount:' + source.identity,
+                    money(discount_node, 'cbc:Amount', currency, price=True), expected_discount)
+                match('financial_component_price_gross:' + source.identity,
+                    money(discount_node, 'cbc:BaseAmount', currency, price=True), source.gross_price)
+            elif discount_node is not None:
+                raise FinancialXMLValidationError(('financial_component_price_discount_unexpected',))
         line_adjustment = ZERO
         for adjustment in line.findall('cac:AllowanceCharge', NS):
             indicator = text(adjustment, 'cbc:ChargeIndicator')

@@ -112,7 +112,9 @@ def test_invalid_component_source_reports_one_localized_outcome_before_appending
     elif fault == 'wrong-account': doc.taxes[0].custom_zatca_vat_account = 'PRIVATE-UNKNOWN'
     elif fault == 'native-vat': doc.taxes[1].tax_amount_after_discount_amount += .01
     elif fault == 'no-description': doc.taxes[0].description = ''
-    else: records['Company', doc.company].custom_submit_line_item_discount_to_zatca = 1
+    else:
+        records['Company', doc.company].custom_submit_line_item_discount_to_zatca = 1
+        doc.taxes[0].included_in_print_rate = 1
     catalog = dict(csv.reader((Path(__file__).parents[2]/'translations/ar.csv').open()))
     expected = catalog[REVIEW] if language == 'ar' else REVIEW
     translate = lambda text: catalog.get(text, text) if language == 'ar' else text

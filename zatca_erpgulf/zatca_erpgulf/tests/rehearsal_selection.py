@@ -4,6 +4,7 @@ UI_SUITES = ("receivable_writeoff_ui",)
 
 
 LOCAL_SUITES = (
+    'component_price_presentation',
     'native_tax_detail_lifecycle',
     'component_vat_allocation',
     'component_financial_xml',

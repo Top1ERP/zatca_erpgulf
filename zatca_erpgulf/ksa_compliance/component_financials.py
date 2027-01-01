@@ -18,6 +18,7 @@ from .native_rounding import RoundingSourceError, rounding_disabled
 from .tax_components import ROLE_FIELD, TaxComponentError, observe_tax_components
 from .vat_math import vat_from_group
 from .vat_classification import CATEGORIES, REASON_CATEGORIES
+from .component_price_presentation import ComponentPriceError, prepare_component_price
 from .component_allocation import (
     ALLOCATION_FIELD, BY_ITEM_VAT, ComponentAllocationError, allocation_mode, allocate_item_vat_groups,
     reconcile_allocation_ties,
@@ -94,6 +95,7 @@ class ComponentLine:
     net: Decimal
     qty: Decimal
     price: Decimal
+    gross_price: Decimal | None = None
 
 
 @dataclass(frozen=True, repr=False)
@@ -152,7 +154,7 @@ def prepare_component_financials(doc, *, read_doc, allow_pending_details=False):
             return _prepare(doc, read_doc, allow_pending_details=allow_pending_details)
         except TaxComponentError as error:
             raise ComponentFinancialError('financial_tax_components:'+error.code) from None
-        except ComponentAllocationError as error:
+        except (ComponentAllocationError, ComponentPriceError) as error:
             raise ComponentFinancialError(error.code) from None
         except (AccountTaxRateError, InvoiceCurrencyError,
                 ItemTemplateModeError, VatSelectionError, RoundingSourceError) as error:
@@ -171,7 +173,9 @@ def _prepare(doc, read_doc, *, allow_pending_details=False):
         raise ComponentFinancialError('financial_tax_component_special_transaction')
     company = read_doc('Company', doc.company)
     bind_invoice_currency(doc.currency, company.get('default_currency'), invoice_override=doc.get('company_currency'))
-    if flag(company.get('custom_submit_line_item_discount_to_zatca')):
+    show_discount = flag(company.get('custom_submit_line_item_discount_to_zatca'))
+    if show_discount and (any(flag(row.get('included_in_print_rate')) for row in doc.taxes)
+            or money(doc.get('discount_amount') or 0) != 0 and doc.get('apply_discount_on') != 'Net Total'):
         raise ComponentFinancialError('financial_tax_component_gross_price_presentation')
     tax_by_id = {row.get('name'): row for row in doc.taxes}
     component_modes = {row.identity: allocation_mode(tax_by_id[row.identity])
@@ -263,8 +267,17 @@ def _prepare(doc, read_doc, *, allow_pending_details=False):
         price = (net/qty).quantize(Decimal('.000000000001'), rounding=ROUND_HALF_UP)
         if (price*qty).quantize(CENT, rounding=ROUND_HALF_UP) != net:
             raise ComponentFinancialError('financial_tax_component_unit_price')
-        lines.append(ComponentLine(item, identity, account, category, code, reason, rate, net, qty, price))
+        gross = None
+        if show_discount:
+            presentation = prepare_component_price(item, net=net, qty=qty, sign=sign, number=number, money=money)
+            price, gross = presentation.net, presentation.gross
+        lines.append(ComponentLine(item, identity, account, category, code, reason, rate, net, qty, price, gross))
         add(account, category, code, rate, reason, net)
+    if show_discount:
+        shares = sum((money(line.item.get('distributed_discount_amount') or 0)*sign for line in lines), ZERO)
+        originals = sum((money(line.item.get('amount'))*sign for line in lines), ZERO)
+        if shares != money(doc.get('discount_amount') or 0)*sign or originals != money(doc.get('total'))*sign:
+            raise ComponentFinancialError('financial_tax_component_price_discount_scope')
     adjustments, allocation_plans = [], []
     for component in components.components:
         if component.role == 'VAT':

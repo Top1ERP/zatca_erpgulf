@@ -1,6 +1,67 @@
 # Implementation status — 2027-01-01
 
-## Current integration — nested unit-price discount admission
+## Current integration — exclusive component unit-price source ownership
+
+The Company line-discount setting now has a reconciled exclusive-price route
+for declared components instead of a blanket presentation hold. Native
+original amounts/rates, distributed Net discounts, final net rates and document
+totals qualify independently. Gross source precedence retains existing POS
+semantics; setting-off behavior is unchanged. Shared Sales/POS rendering and
+the final gate bind the actual source price/base quantity/gross/discount. Scope,
+concrete unchanged monetary example and the deliberate native unit-price
+presentation difference: [COMPONENT_PRICE_PRESENTATION.md](COMPONENT_PRICE_PRESENTATION.md).
+
+The first final source/previous-component/issuing selection passes1753
+in169.85s, including1041 new price contexts/controls. The subsequent8 native
+net/quantity component cases pass in1.97s with1041 deselected. The later shared
+emitter qualification includes the entire1049-case module. The first14 controls with1024
+deselected predate three added negative-rate checks and are not final evidence.
+The complete1024-case native comparison preserves legal/tax/adjustment XML and
+QR money with the setting on/off, including quantities and item/Net discounts.
+
+The final three-file private selection passes836 in94.82s. Expanded512 component
+compositions cover the setting and Net discount on/off in ordinary, committed
+worker, Debug and single/all Compliance; prior single-group and financial
+admission controls also execute. The fixed81 profile passes20835 in118.08s,
+including new fallback rate-with-margin drift binding. Complete native source
+observations already capture every saved field; the durable partial financial
+v1 schema remains unchanged.
+
+The final financial/allocation/pending-price follow-up passes3587 in117.05s,
+including all451 native detail lifecycle cases and32 new setting-on pending
+price cases. It preserves pending/preflight versus physical/rendering ownership.
+Subsequent serialization cleanup removes duplicate unit-price presentation from
+POS/component emission without changing eligibility or arithmetic. The final
+shared emitter/old POS/frozen Sales read-order selection passes1946 in92.85s,
+including all1049 new pricing cases; its512 private compositions pass again in
+71.56s after that cleanup. No monetary/source policy changed after the earlier
+full lanes. Selections overlap and are not additive or customer invoices.
+
+All HTTP is intercepted, SQL is fixture-owned Unix only and mandatory guards
+deny network/site initialization. Changed/new Python syntax, diff check,
+retained3072 monetary report/producer/12-outcome CSV and immutable financial
+reviews match. The read-only LIVE source and immutable baseline witnesses
+remain intact. Review approvals stay false. Unchanged UI, unrelated private
+accounting families and installed posting are not claimed as rerun.
+
+| Selection | Local log under `/tmp` |
+| --- | --- |
+| Source/previous components/issuing1753 | `zatca-axis3-component-price-source.log` |
+| Additional bases8,1041 deselected | `zatca-axis3-component-price-bases.log` |
+| Three private files836 | `zatca-axis3-component-price-private.log` |
+| Fixed81/20835 | `zatca-axis3-component-price-fixed81.log` |
+| Final financial/pending3587 | `zatca-axis3-component-price-final-gate.log` |
+| Final shared emitter1946 | `zatca-axis3-component-price-shared-emitter.log` |
+| Final shared private512 | `zatca-axis3-component-price-shared-private.log` |
+
+Registration is329 local/177 private/1 UI. No CF migration/form/default/site
+setting, live source/site/service change or authority API operation. Wider
+included/Grand Total/gross presentation, monetary/advance/history and all other
+Workstream3 engineering remains active; installed15/16, SDK/scanner and fictional
+Company restore/adoption remain later separately gated acceptance. No
+Workstream4 transition or financial adoption approval.
+
+## Previous integration — nested unit-price discount admission
 
 Final financial admission now independently checks the optional discount under
 `cac:Price`. Gross-minus-discount must equal the net unit price exactly at price
@@ -36,7 +97,7 @@ restore/adoption remain separately gated. No Workstream4 transition.
 | Full affected financial3489 | `zatca-axis3-price-discount-financial.log` |
 | Private runtime516 | `zatca-axis3-price-discount-private.log` |
 
-## Current integration — native16 component metadata before persistence
+## Previous integration — native16 component metadata before persistence
 
 Declared-component metadata preflight can read the original native16 temporary
 item/tax object pairs while the physical detail table is empty and its native
@@ -81,7 +142,7 @@ Workstream3 engineering remains active; installed15/16, SDK/scanner and fictiona
 Company restore/adoption remain later separately gated acceptance. No
 Workstream4 transition.
 
-## Current integration — native-basis allocation to item VAT groups
+## Previous integration — native-basis allocation to item VAT groups
 
 An explicit new tax-row policy splits recorded DOC components by their native
 Actual/net-rate/quantity basis and bound item VAT ownership. COMPANY detail

@@ -739,6 +739,20 @@ def _append_sales_invoice_line(
     return line
 
 
+def _append_unit_price_discount(price, document, item, net_price, gross_price):
+    """Share checked price presentation without changing line/document money.
+
+    Callers own source eligibility and prices. Preserve the existing POS unit,
+    currency and formatter evaluation order, including a zero-discount price.
+    """
+    ET.SubElement(price, 'cbc:BaseQuantity', unitCode=str(item.uom)).text = '1'
+    if gross_price > net_price:
+        allowance = ET.SubElement(price, 'cac:AllowanceCharge')
+        ET.SubElement(allowance, 'cbc:ChargeIndicator').text = 'false'
+        for tag, value in (('cbc:Amount', gross_price-net_price), ('cbc:BaseAmount', gross_price)):
+            ET.SubElement(allowance, tag, currencyID=document.currency).text = _format_price_amount(value)
+
+
 def _append_sales_invoice_item_lines(invoice, sales_invoice_doc, *, has_template):
     """Append regular Sales item lines, then existing direct-advance references.
 

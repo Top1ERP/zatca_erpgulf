@@ -1,5 +1,14 @@
 # Workstream3 — financial compatibility and advances
 
+Exclusive native unit-price presentation now composes with declared components
+and the existing Company line-discount setting. Original amount/share and final
+native rate prove item money; final XML anchors gross and discount to that
+source rather than merely checking a balancing equation. Default-off money/XML
+is unchanged; included prices and active Grand Total discounts retain holds.
+Scope and unit-price presentation review:
+[COMPONENT_PRICE_PRESENTATION.md](COMPONENT_PRICE_PRESENTATION.md).
+Workstream3 remains active, with no field setup, installed lifecycle or adoption.
+
 Final financial admission independently checks nested unit-price discount
 arithmetic/currency/shape at price precision, without applying it again to line
 net. Builders and money are unchanged. Price-level charges remain outside this

@@ -124,6 +124,11 @@ SDK/scanner, authority or adoption acceptance is claimed.
 
 ## Remaining workstream obligations
 
+The existing Company line-discount setting now has an exclusive native price
+source contract with item/Net discounts, described in
+[COMPONENT_PRICE_PRESENTATION.md](COMPONENT_PRICE_PRESENTATION.md). Included/
+Grand Total and broader gross-presentation obligations remain engineering work.
+
 Declared-component metadata now has an explicit native16 pending-to-physical
 source boundary, qualified separately in
 [NATIVE_COMPONENT_PREFLIGHT.md](NATIVE_COMPONENT_PREFLIGHT.md). Rendering and

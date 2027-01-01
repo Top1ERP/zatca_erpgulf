@@ -381,13 +381,7 @@ def append_pos_lines(invoice, financials):
         node.find("cac:Item").find("cbc:Name").text = f"{row.item.item_code}:{row.item.item_name}"
         if financials.show_discount:
             price = node.find("cac:Price")
-            ET.SubElement(price, "cbc:BaseQuantity", unitCode=str(row.item.uom)).text = "1"
-            if row.gross_price > row.price:
-                allowance = ET.SubElement(price, "cac:AllowanceCharge")
-                ET.SubElement(allowance, "cbc:ChargeIndicator").text = "false"
-                for tag, value in (("cbc:Amount", row.gross_price - row.price),
-                                   ("cbc:BaseAmount", row.gross_price)):
-                    ET.SubElement(allowance, tag, currencyID=doc.currency).text = lines._format_price_amount(value)
+            lines._append_unit_price_discount(price, doc, row.item, row.price, row.gross_price)
     return invoice
 
 

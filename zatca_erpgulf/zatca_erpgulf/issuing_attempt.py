@@ -98,6 +98,9 @@ def _source_observation(doc):
     values.append(('item_vat_accounts', ('null',) if items is None else tuple(
         (_value(row.get('name')), _value(row.get('custom_zatca_vat_account'))) for row in items
     )))
+    values.append(('item_rate_with_margin', ('null',) if items is None else tuple(
+        (_value(row.get('name')), _value(row.get('rate_with_margin'))) for row in items
+    )))
     # Native v16 item/tax child rows are authoritative, including an empty table.
     details = doc.get('item_wise_tax_details')
     values.append(('item_wise_tax_details', ('null',) if details is None else tuple(

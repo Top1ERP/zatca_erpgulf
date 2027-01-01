@@ -1,5 +1,10 @@
 # Unit-price discount arithmetic at final financial admission
 
+The newer [declared-component exclusive price source](COMPONENT_PRICE_PRESENTATION.md)
+also binds gross/discount to native source fields for its explicitly qualified
+Company-setting profile. It uses this arithmetic gate and narrows only that
+source-ownership obligation below; generic and included-price modes remain open.
+
 ## Gap and resulting behavior
 
 Final admission already checked the invoice line net against price, base

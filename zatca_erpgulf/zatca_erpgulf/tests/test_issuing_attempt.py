@@ -185,13 +185,14 @@ def test_execution_fallback_binds_component_role_and_physical_row_identity(
     b.request.assert_not_called()
 
 
-def test_execution_fallback_binds_explicit_item_vat_account(boundary, monkeypatch):
+@pytest.mark.parametrize('field,value', [('custom_zatca_vat_account', 'VAT-B'), ('rate_with_margin', 120)])
+def test_execution_fallback_binds_explicit_item_vat_account(boundary, monkeypatch, field, value):
     b = boundary
     setup(b, monkeypatch, 'company')
     row = type(b.sales)(name='ITEM-ROW', custom_zatca_vat_account='VAT-A')
     b.sales.items = [row]
     with scope(b, b.sales):
-        row.custom_zatca_vat_account = 'VAT-B'
+        setattr(row, field, value)
         with pytest.raises(IssuingAttemptError):
             credential_settings.get_api_authorization('TC', b.sales, purpose='production')
     b.request.assert_not_called()

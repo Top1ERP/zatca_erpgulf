@@ -72,7 +72,10 @@ def append_component_section(invoice, doc, prepared, *, section):
     if section in ('lines', 'complete'):
         for line in prepared.lines:
             view.custom_zatca_tax_category = line.category
-            lines._append_sales_invoice_line(staging, view, line.item, line.net,
+            node = lines._append_sales_invoice_line(staging, view, line.item, line.net,
                 line.price, totals.vat_from_group(line.net, line.rate), line.rate)
+            if line.gross_price is not None:
+                price = node.find('cac:Price')
+                lines._append_unit_price_discount(price, doc, line.item, line.price, line.gross_price)
     invoice.extend(list(staging))
     return invoice
