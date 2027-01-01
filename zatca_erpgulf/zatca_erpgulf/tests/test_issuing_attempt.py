@@ -169,6 +169,8 @@ def test_observed_source_business_changes_stop_selection(boundary, monkeypatch, 
     ('custom_zatca_component_role', 'Charge'), ('name', 'REPLACED-ROW'),
     ('custom_zatca_vat_rate', 5), ('custom_zatca_vat_account', 'OTHER'),
     ('custom_zatca_tax_category', 'Exempted'), ('custom_exemption_reason_code', 'OTHER'),
+    ('custom_zatca_vat_allocation', 'Item VAT Groups'),
+    ('is_tax_withholding_account', 1),
 ])
 def test_execution_fallback_binds_component_role_and_physical_row_identity(
         boundary, monkeypatch, field, value):
@@ -178,6 +180,18 @@ def test_execution_fallback_binds_component_role_and_physical_row_identity(
     b.sales.taxes = [row]
     with scope(b, b.sales):
         setattr(row, field, value)
+        with pytest.raises(IssuingAttemptError):
+            credential_settings.get_api_authorization('TC', b.sales, purpose='production')
+    b.request.assert_not_called()
+
+
+def test_execution_fallback_binds_explicit_item_vat_account(boundary, monkeypatch):
+    b = boundary
+    setup(b, monkeypatch, 'company')
+    row = type(b.sales)(name='ITEM-ROW', custom_zatca_vat_account='VAT-A')
+    b.sales.items = [row]
+    with scope(b, b.sales):
+        row.custom_zatca_vat_account = 'VAT-B'
         with pytest.raises(IssuingAttemptError):
             credential_settings.get_api_authorization('TC', b.sales, purpose='production')
     b.request.assert_not_called()

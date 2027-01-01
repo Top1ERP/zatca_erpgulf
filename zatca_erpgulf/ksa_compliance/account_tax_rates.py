@@ -32,12 +32,12 @@ def _name(value):
     return value
 
 
-def _rate(value):
+def _rate(value, *, signed=False):
     if isinstance(value, bool):
         raise AccountTaxRateError("account_rate_value")
     try:
         number = Decimal(str(value))
-        if number.is_finite() and number >= 0:
+        if number.is_finite() and (signed or number >= 0):
             return number
     except (InvalidOperation, TypeError, ValueError):
         pass
@@ -98,7 +98,7 @@ class ItemAccountRates:
         return True
 
 
-def index_item_account_rates(doc, *, rate_accounts=None):
+def index_item_account_rates(doc, *, rate_accounts=None, signed_accounts=frozenset()):
     """Bind native rate observations to every current item/account pair.
 
     v15 follows the controller's per-account item map, then invoice-row rate.
@@ -116,6 +116,8 @@ def index_item_account_rates(doc, *, rate_accounts=None):
     physical identities, duplicate pairs and pair completeness still qualify.
     Unconsumed component rates may be signed/Actual rather than VAT rates;
     they are not returned, converted to zero or exposed as applicability.
+    A separately explicit signed_accounts subset permits native allowance
+    rates only for those consumed observations; default VAT readers stay strict.
     """
     items = {}
     for item in _get(doc, "items", []) or []:
@@ -136,6 +138,9 @@ def index_item_account_rates(doc, *, rate_accounts=None):
             or any(not isinstance(account, str) for account in selected)
             or not selected <= set(accounts)):
         raise AccountTaxRateError('account_rate_projection')
+    if not isinstance(signed_accounts, (set, frozenset)) or not signed_accounts <= selected:
+        raise AccountTaxRateError('account_rate_signed_projection')
+    selected, signed_accounts = frozenset(selected), frozenset(signed_accounts)
 
     result = {name: {} for name in items}
     not_applicable = set()
@@ -153,7 +158,7 @@ def index_item_account_rates(doc, *, rate_accounts=None):
                 raise AccountTaxRateError("account_rate_duplicate_pair")
             pairs.add((item_name, account))
             if account in selected:
-                result[item_name][account] = _rate(_get(detail, "rate"))
+                result[item_name][account] = _rate(_get(detail, "rate"), signed=account in signed_accounts)
         for name, rates in result.items():
             missing = {account for account in accounts if (name, account) not in pairs}
             if not missing:
@@ -171,7 +176,8 @@ def index_item_account_rates(doc, *, rate_accounts=None):
         for name, item in items.items():
             item_map = _item_map(item)
             result[name] = {
-                account: _rate(item_map[account] if account in item_map else _get(row, "rate"))
+                account: _rate(item_map[account] if account in item_map else _get(row, "rate"),
+                    signed=account in signed_accounts)
                 for account, row in accounts.items() if account in selected
             }
         source = "v15-account-map-or-invoice-rate"

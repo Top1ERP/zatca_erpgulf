@@ -18,13 +18,17 @@ from .native_rounding import RoundingSourceError, rounding_disabled
 from .tax_components import ROLE_FIELD, TaxComponentError, observe_tax_components
 from .vat_math import vat_from_group
 from .vat_classification import CATEGORIES, REASON_CATEGORIES
+from .component_allocation import (
+    ALLOCATION_FIELD, BY_ITEM_VAT, ComponentAllocationError, allocation_mode, allocate_item_vat_groups,
+    reconcile_allocation_ties,
+)
 
 ZERO, CENT = Decimal('0.00'), Decimal('.01')
 VAT_RATE_FIELD = 'custom_zatca_vat_rate'
 VAT_ACCOUNT_FIELD = 'custom_zatca_vat_account'
 REVIEW = 'The declared VAT, charges and allowances do not have a reconciled financial XML representation. Review their amounts, tax categories and rates.'
 DECLARATION_FIELDS = (ROLE_FIELD, 'custom_zatca_tax_category', VAT_RATE_FIELD,
-    VAT_ACCOUNT_FIELD, 'custom_exemption_reason_code')
+    VAT_ACCOUNT_FIELD, 'custom_exemption_reason_code', ALLOCATION_FIELD, 'is_tax_withholding_account')
 
 
 class ComponentFinancialError(ValueError):
@@ -148,6 +152,8 @@ def prepare_component_financials(doc, *, read_doc):
             return _prepare(doc, read_doc)
         except TaxComponentError as error:
             raise ComponentFinancialError('financial_tax_components:'+error.code) from None
+        except ComponentAllocationError as error:
+            raise ComponentFinancialError(error.code) from None
         except (AccountTaxRateError, InvoiceCurrencyError,
                 ItemTemplateModeError, VatSelectionError, RoundingSourceError) as error:
             raise ComponentFinancialError('financial_tax_component_source:'+str(error)) from None
@@ -168,14 +174,21 @@ def _prepare(doc, read_doc):
     if flag(company.get('custom_submit_line_item_discount_to_zatca')):
         raise ComponentFinancialError('financial_tax_component_gross_price_presentation')
     tax_by_id = {row.get('name'): row for row in doc.taxes}
+    component_modes = {row.identity: allocation_mode(tax_by_id[row.identity])
+        for row in components.components if row.role != 'VAT'}
+    uses_item_allocation = BY_ITEM_VAT in component_modes.values()
     vat_rows = {row.account: tax_by_id[row.identity] for row in components.components if row.role == 'VAT'}
     if len(vat_rows) != sum(row.role == 'VAT' for row in components.components) or any(
             row.account in vat_rows for row in components.components if row.role != 'VAT'):
         raise ComponentFinancialError('financial_tax_component_account_collision')
-    native = index_item_account_rates(doc, rate_accounts=set(vat_rows))
+    component_rate_accounts = {row.account for row in components.components
+        if row.role != 'VAT' and component_modes[row.identity] == BY_ITEM_VAT
+        and tax_by_id[row.identity].get('charge_type') in ('On Net Total', 'On Item Quantity')}
+    # One physical identity/rate index serves all consumed VAT and component
+    # rates; do not rebuild the complete item/tax graph for each fee row.
+    native = index_item_account_rates(doc, rate_accounts=set(vat_rows)|component_rate_accounts,
+        signed_accounts=component_rate_accounts)
     has_template = item_template_mode(doc.get('items'))
-    if not has_template and len(vat_rows) != 1:
-        raise ComponentFinancialError('financial_tax_component_line_account')
     masters = {}
     def read(dt, name):
         key = dt, name
@@ -194,6 +207,7 @@ def _prepare(doc, read_doc):
         template = read('Sales Taxes and Charges Template', name) if name else None
         source = {field: doc.get(field) or (template.get(field) if template is not None else None)
             for field in ('custom_zatca_tax_category', 'custom_exemption_reason_code')}
+    invoice_source = source
     lines, identities = [], set()
     account_bases, fiscal_bases, fiscal_reasons = defaultdict(lambda: ZERO), defaultdict(lambda: ZERO), {}
     def add(account, category, code, rate, reason, net):
@@ -225,8 +239,17 @@ def _prepare(doc, read_doc):
                 raise ComponentFinancialError('financial_tax_component_line_account')
             account, rate = selected[0].get('tax_type'), number(selected[0].get('tax_rate'))
         else:
-            account = next(iter(vat_rows))
+            account = item.get(VAT_ACCOUNT_FIELD) if uses_item_allocation else None
+            if account in (None, ''):
+                if len(vat_rows) != 1:
+                    raise ComponentFinancialError('financial_tax_component_line_account')
+                account = next(iter(vat_rows))
+            if not isinstance(account, str) or account not in vat_rows:
+                raise ComponentFinancialError('financial_tax_component_line_account')
             rate = native.rate(item, account)
+            # A row category explicitly selects that row's complete source;
+            # otherwise the invoice/template source keeps its own reason.
+            source = item if uses_item_allocation and item.get('custom_zatca_tax_category') not in (None, '') else invoice_source
         for other in vat_rows:
             if not native.applicable(item, other):
                 if other == account:
@@ -242,11 +265,26 @@ def _prepare(doc, read_doc):
             raise ComponentFinancialError('financial_tax_component_unit_price')
         lines.append(ComponentLine(item, identity, account, category, code, reason, rate, net, qty, price))
         add(account, category, code, rate, reason, net)
-    adjustments = []
+    adjustments, allocation_plans = [], []
     for component in components.components:
         if component.role == 'VAT':
             continue
         row = tax_by_id[component.identity]
+        if component_modes[component.identity] == BY_ITEM_VAT:
+            description = row.get('description')
+            if not isinstance(description, str) or not description.strip() or len(description) > 1024:
+                raise ComponentFinancialError('financial_tax_component_adjustment_identity')
+            if doc.currency == 'SAR' and component.accounting_amount != component.amount:
+                raise ComponentFinancialError('financial_tax_component_accounting_amount')
+            plan = allocate_item_vat_groups(doc, row, component, lines,
+                number=number, money=money, returned=sign == -1, native_rates=native)
+            allocation_plans.append((len(adjustments), plan))
+            for line, allocated in zip(plan.groups, plan.amounts):
+                adjustments.append(DocumentAdjustment(component.identity, line.account, component.role,
+                    allocated, line.category, line.code, line.rate, line.reason, description))
+                add(line.account, line.category, line.code, line.rate, line.reason,
+                    allocated*(-1 if component.role == 'Allowance' else 1))
+            continue
         rate = number(row.get(VAT_RATE_FIELD))
         category, code, reason = _classification(row, rate, doc.get('custom_exemption_reason'))
         account, description = row.get(VAT_ACCOUNT_FIELD), row.get('description')
@@ -258,6 +296,31 @@ def _prepare(doc, read_doc):
         adjustments.append(DocumentAdjustment(component.identity, account, component.role,
             component.amount, category, code, rate, reason, description))
         add(account, category, code, rate, reason, component.amount*(-1 if component.role == 'Allowance' else 1))
+    if allocation_plans:
+        preferred = tuple(adjustments)
+        source_accounts = {account: money(row.get('tax_amount_after_discount_amount'))*sign
+            for account, row in vat_rows.items()}
+        def candidate_frame(candidate):
+            account_frame, fiscal_frame = dict(account_bases), dict(fiscal_bases)
+            for before, after in zip(preferred, candidate):
+                delta = (after.amount-before.amount)*(-1 if after.role == 'Allowance' else 1)
+                account_frame[after.account, after.category, after.rate, after.reason] += delta
+                fiscal_frame[after.code, after.rate, after.reason] += delta
+            return account_frame, fiscal_frame
+        def matches_vat(candidate):
+            account_frame, fiscal_frame = candidate_frame(candidate)
+            expected = dict.fromkeys(vat_rows, ZERO)
+            for (account, _category, rate, _reason), base in account_frame.items():
+                if base < 0:
+                    return False
+                expected[account] += vat_from_group(base, rate)
+            return (expected == source_accounts and all(base >= 0 for base in fiscal_frame.values())
+                and sum((vat_from_group(base, key[1]) for key, base in fiscal_frame.items()), ZERO) == components.vat)
+        selected = reconcile_allocation_ties(allocation_plans, preferred, matches_vat)
+        if selected is None:
+            raise ComponentFinancialError('financial_tax_component_allocation_reconciliation')
+        adjustments = list(selected)
+        account_bases, fiscal_bases = candidate_frame(selected)
     # KSA XML v1.2 BR-O-13 is a document-allowance rule. Do not replace it
     # with a blanket ban on every mixed outside-scope charge or line.
     if any(key[0] == 'O' for key in fiscal_bases) and any(

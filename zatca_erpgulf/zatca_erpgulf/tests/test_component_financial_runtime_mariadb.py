@@ -55,6 +55,12 @@ def test_complete_components_compose_with_ordinary_worker_debug_and_compliance_w
         currency=c.source.currency, family='pos' if c.source.doctype == 'POS Invoice' else 'sales')
     if fault: computed.taxes[0].custom_zatca_vat_rate = None
     bind_financial(c, monkeypatch, computed, records)
+    exercise_component_runtime(c, monkeypatch, operation=operation, fault=fault,
+        assert_content=lambda content: assert_money(content, role))
+
+
+def exercise_component_runtime(c, monkeypatch, *, operation, fault, assert_content):
+    """Shared real runtime/custody assertions; only source and XML expectations vary."""
     before = c.runtime.get_doc(c.source.doctype, c.source.name).as_dict()
     content = None
     if operation == 'ordinary':
@@ -93,7 +99,7 @@ def test_complete_components_compose_with_ordinary_worker_debug_and_compliance_w
         assert len(result['results']) == len(writes) == count
         assert len(c.compliance_requests) == (0 if fault else count)
         assert all(not path.exists() for path in c.temporary_paths)
-        for _, _, root in c.compliance_requests: assert_money(etree.tostring(root), role)
+        for _, _, root in c.compliance_requests: assert_content(etree.tostring(root))
         assert c.database.commits == commits
     issuing = operation in ('ordinary', 'worker') and not fault
     assert c.head() == ('1' if issuing else '0') and len(c.requests) == int(issuing)
@@ -104,7 +110,7 @@ def test_complete_components_compose_with_ordinary_worker_debug_and_compliance_w
     else:
         assert c.database.sql('SELECT COUNT(*) AS total FROM `tabZATCA Issuance` WHERE chain=%s',
             (c.identifier,), as_dict=True) == [{'total': 0}]
-    if content is not None: assert_money(content, role)
+    if content is not None: assert_content(content)
     after = c.runtime.get_doc(c.source.doctype, c.source.name).as_dict()
     for field in ('net_total', 'total_taxes_and_charges', 'grand_total', 'discount_amount'):
         assert after[field] == before[field]

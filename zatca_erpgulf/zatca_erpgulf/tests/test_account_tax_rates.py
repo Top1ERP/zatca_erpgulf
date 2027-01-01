@@ -90,6 +90,27 @@ def test_invalid_rate_projection_never_falls_back_to_all_accounts(projection):
         index_item_account_rates(model(15), rate_accounts=projection)
 
 
+@pytest.mark.parametrize('major', [15, 16])
+def test_signed_native_component_rate_requires_its_explicit_consumed_projection(major):
+    doc = model(major)
+    for item in doc.items: item.item_tax_rate = '{"ACCOUNT-15":15,"ACCOUNT-5":-2}'
+    if major == 16:
+        for row in doc.item_wise_tax_details: row.rate = 15 if row.tax_row == 'TAX-15' else -2
+    before = input_snapshot(doc)
+    index = index_item_account_rates(doc, signed_accounts={'ACCOUNT-5'})
+    assert index.rate(doc.items[0], 'ACCOUNT-5') == -2
+    assert index.rate(doc.items[0], 'ACCOUNT-15') == 15
+    with pytest.raises(AccountTaxRateError, match='account_rate_value'):
+        index_item_account_rates(doc)
+    assert input_snapshot(doc) == before
+
+
+@pytest.mark.parametrize('signed', [['ACCOUNT-5'], {'UNKNOWN'}, True])
+def test_unbound_signed_projection_never_changes_default_rate_semantics(signed):
+    with pytest.raises(AccountTaxRateError, match='account_rate_signed_projection'):
+        index_item_account_rates(model(15), signed_accounts=signed)
+
+
 @pytest.mark.parametrize("major", [15, 16])
 @pytest.mark.parametrize("item_override", [0, 5, 15])
 @pytest.mark.parametrize("invoice_rate", [0, 5, 15])

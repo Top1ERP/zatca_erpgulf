@@ -1,5 +1,13 @@
 # Workstream3 — financial compatibility and advances
 
+Current native-basis allocation can split a recorded component budget across
+owned item VAT groups without treating COMPANY detail amounts as DOC money.
+Mixed item templates and actual invoice defaults qualify separately; cent ties,
+zero-net Actual carry and original GL/PLE retain source money and native VAT.
+Scope, explicit policy, declaration ownership and remaining obligations:
+[COMPONENT_VAT_ALLOCATION.md](COMPONENT_VAT_ALLOCATION.md).
+Workstream3 remains active. No field setup, installed rehearsal or adoption.
+
 Current classified document adjustments now join common Sales/POS financial
 emission, metadata preflight and final source admission. Native final nets,
 per-account/group VAT, explicit adjustment ownership and Company-unit VAT must

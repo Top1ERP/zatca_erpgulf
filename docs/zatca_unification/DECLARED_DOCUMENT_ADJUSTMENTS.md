@@ -1,5 +1,10 @@
 # Declared document adjustments — Phase2 DEV integration
 
+The subsequent explicit native-basis split policy is in
+[COMPONENT_VAT_ALLOCATION.md](COMPONENT_VAT_ALLOCATION.md). It supersedes the
+single-group-only boundary below only for its separately reconciled source
+scope; the wider financial/advance requirements remain active.
+
 This continues the native source foundation in commit30c4248. Workstream3 stays
 active; this is neither full financial closure nor adoption. Nothing is installed
 on a working site and no authority API is used.

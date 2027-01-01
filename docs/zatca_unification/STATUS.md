@@ -1,6 +1,76 @@
-# Implementation status — 2026-12-31
+# Implementation status — 2027-01-01
 
-## Current integration — classified document adjustments in Phase2
+## Current integration — native-basis allocation to item VAT groups
+
+An explicit new tax-row policy splits recorded DOC components by their native
+Actual/net-rate/quantity basis and bound item VAT ownership. COMPANY detail
+amounts are never read as DOC shares or divided by FX. One scoped rate index
+serves all consumed VAT/fee rates. Per-account, fiscal-group and document money
+remain independently reconciled; there is no VAT tolerance or source rewrite.
+The previous single-group route retains its original source selection. Scope
+and concrete monetary examples:
+[COMPONENT_VAT_ALLOCATION.md](COMPONENT_VAT_ALLOCATION.md).
+
+The corrected native matrix passes768 in62.67s: actual uniform invoice defaults
+are distinguished from mixed item-template rates, across Sales/POS15/16,
+SAR/USD, returns, Net discounts, multiple accounts and three component types.
+The initial simulation's non-template mixed expectation was not a native result;
+its controller map reset was respected instead of patching calculated amounts.
+The first native/rate/scope selection passes970 in59.96s. The fixed81 profile
+passes20834 in126.17s. Later scoped additions qualify cent/zero-net/GL/rounding
+and final projection changes; final affected evidence follows below.
+
+Preferred proportional cent allocation is retained when valid. Only equal
+remainders can choose another cent assignment that also preserves exact native
+account/group VAT. Unresolved/bounded cases hold. Native Actual at zero total
+net follows the last physical item's residual; Actual/N/A omissions stay held.
+No arbitrary source budget/tax balancing or conversion is performed. New item
+VAT ownership and native withholding eligibility are bound during execution;
+native document observations already capture complete rows. Partial durable v1
+financial observation schemas remain unchanged.
+
+The original two private files pass256 in37.58s after sharing their actual
+runtime/custody assertions. New128 cases cover ordinary, committed worker,
+Debug and single/all Compliance with mixed allocated groups and mode rejection.
+Prior single-group compositions still execute their unchanged assertions. The
+final private selection adds unchanged automatic onboarding and passes448
+in51.93s across three files. The final six-file local financial/source selection
+passes4373 in166.19s, including all820 allocation cases,598 previous component
+cases, scoped/rate/final XML and frozen regular-line contracts. The earlier
+native-accounting subset passes21 with799 deselected in10.09s; it is not a
+complete-module claim. Runs overlap. All HTTP is intercepted and SQL is owned Unix only;
+the mandatory guard denies network/site initialization. No source save/db_set,
+Production head advance on failure or authority acceptance is inferred.
+
+Final native/legacy regression passes4144 in50.47s over the complete producer,
+original financial comparison and prior POS account controls. Its fresh3072
+monetary report, producer pin and12-outcome CSV match exactly; no financial
+review/approval file changes. Changed/new Python syntax, five immutable
+financial witnesses and read-only live HEAD/dirty-path/address/signing file
+witnesses match. The diff check passes. Selections overlap and are not distinct
+customer invoices; unchanged UI and unrelated private accounting families are
+not rerun.
+
+Registration is327 local/177 private/1 UI. No CF migration, form control, default
+or site setting is installed. Wider compound/shared-account allocation,
+gross-price presentation, native16 draft detail lifecycle, rounding/VAT conflicts,
+advance original/settlement/legacy, nominal/nontrade/report/history/retry and
+the other WORKSTREAM_3 requirements remain engineering work. Installed15/16,
+SDK/scanner and fictional Company restore/adoption remain later separately gated
+acceptance. No live source/site/schema/configuration/service or authority API
+change. No Workstream4 transition.
+
+| Selection | Local log under `/tmp` |
+| --- | --- |
+| Initial corrected native matrix768 | `zatca-axis3-component-allocation-qualified.log` |
+| Native/rate/scope970 | `zatca-axis3-allocation-native-qualified.log` |
+| Fixed81/20834 | `zatca-axis3-allocation-fixed81.log` |
+| Final financial/source4373 | `zatca-axis3-allocation-final-local.log` |
+| Final private448 | `zatca-axis3-allocation-final-private.log` |
+| Native accounting subset21 | `zatca-axis3-allocation-native-accounting-qualified.log` |
+| Final native/legacy4144 | `zatca-axis3-allocation-native-legacy-regression.log` |
+
+## Previous integration — classified document adjustments in Phase2
 
 Explicit classified charges/allowances now share Sales/POS financial emission,
 phase-aware metadata preflight and final scoped financial admission. The mixed
