@@ -100,6 +100,74 @@ def test_actual_output_tampering_is_held_without_rewriting_source_or_xml(monkeyp
     assert changed == etree.tostring(root) and input_snapshot((doc, records)) == before
 
 
+@pytest.mark.parametrize('major', [15, 16])
+@pytest.mark.parametrize('family', ['sales', 'pos'])
+@pytest.mark.parametrize('currency', ['SAR', 'USD'])
+@pytest.mark.parametrize('fault', [None, 'amount', 'base', 'indicator', 'charge',
+    'negative', 'currency', 'duplicate', 'missing', 'duplicate-amount', 'nan', 'scale'])
+def test_price_discount_gate_checks_unit_price_without_reapplying_it_to_line_net(
+        monkeypatch, major, family, currency, fault):
+    doc, records, runtime = prepare(monkeypatch, major=major, family=family, currency=currency)
+    original = historical_financial_xml.render_current_financial_xml(doc, runtime=runtime)
+    root = etree.fromstring(original)
+    price = root.find('cac:InvoiceLine/cac:Price', NS)
+    node = etree.SubElement(price, '{'+NS['cac']+'}AllowanceCharge')
+    def amount(tag, value):
+        child = etree.SubElement(node, '{'+NS['cbc']+'}'+tag, currencyID=currency)
+        child.text = value
+        return child
+    indicator = etree.SubElement(node, '{'+NS['cbc']+'}ChargeIndicator')
+    indicator.text = 'false'
+    discount = amount('Amount', '20.123456789012')
+    gross = amount('BaseAmount', '120.123456789012')
+    if fault == 'amount': discount.text = '20.123456789011'
+    elif fault == 'base': gross.text = '120.123456789013'
+    elif fault == 'indicator': indicator.text = 'yes'
+    elif fault == 'charge': indicator.text = 'true'
+    elif fault == 'negative': discount.text, gross.text = '-20', '80'
+    elif fault == 'currency': gross.set('currencyID', 'EUR')
+    elif fault == 'duplicate': price.append(copy.deepcopy(node))
+    elif fault == 'missing': node.remove(discount)
+    elif fault == 'duplicate-amount': node.append(copy.deepcopy(discount))
+    elif fault == 'nan': discount.text = 'NaN'
+    elif fault == 'scale': discount.text = '20.1234567890123'
+    candidate = etree.tostring(root)
+    before = input_snapshot((doc, records))
+    if fault:
+        with pytest.raises(gate.FinancialXMLValidationError):
+            validate(candidate, doc, records)
+    else:
+        validate(candidate, doc, records)
+    assert candidate == etree.tostring(root) and input_snapshot((doc, records)) == before
+    assert original == historical_financial_xml.render_current_financial_xml(doc, runtime=runtime)
+    doc.save.assert_not_called(); doc.db_set.assert_not_called()
+
+
+@pytest.mark.parametrize('base_quantity', ['1', '2'])
+@pytest.mark.parametrize('gross', [None, '120.123456789012'])
+def test_price_discount_gate_keeps_optional_gross_and_base_quantity_semantics(
+        monkeypatch, base_quantity, gross):
+    from decimal import Decimal
+    doc, records, runtime = prepare(monkeypatch)
+    content = historical_financial_xml.render_current_financial_xml(doc, runtime=runtime)
+    root = etree.fromstring(content)
+    price = root.find('cac:InvoiceLine/cac:Price', NS)
+    unit_price = Decimal(100)*Decimal(base_quantity)
+    price.find('cbc:PriceAmount', NS).text = str(unit_price)
+    base = etree.SubElement(price, '{'+NS['cbc']+'}BaseQuantity', unitCode=str(doc.items[0].uom))
+    base.text = base_quantity
+    node = etree.SubElement(price, '{'+NS['cac']+'}AllowanceCharge')
+    etree.SubElement(node, '{'+NS['cbc']+'}ChargeIndicator').text = 'false'
+    etree.SubElement(node, '{'+NS['cbc']+'}Amount', currencyID=doc.currency).text = '20.123456789012'
+    if gross is not None:
+        etree.SubElement(node, '{'+NS['cbc']+'}BaseAmount', currencyID=doc.currency).text = str(
+            Decimal(gross)+unit_price-100)
+    candidate = etree.tostring(root)
+    before = input_snapshot((doc, records))
+    validate(candidate, doc, records)
+    assert candidate == etree.tostring(root) and input_snapshot((doc, records)) == before
+
+
 def test_missing_source_money_and_false_currency_are_not_repaired(monkeypatch):
     doc, records, runtime = prepare(monkeypatch)
     content = historical_financial_xml.render_current_financial_xml(doc, runtime=runtime)

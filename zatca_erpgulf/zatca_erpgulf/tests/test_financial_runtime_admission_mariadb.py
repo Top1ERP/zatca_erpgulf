@@ -186,23 +186,43 @@ def test_actual_committed_worker_preserves_the_same_financial_admission_evidence
 
 
 @pytest.mark.parametrize('case', [(n, 'company', 'Live', True) for n in (0, 1)], indirect=True)
-@pytest.mark.parametrize('canonical', [('invoice-template-15', currency, 16) for currency in ('SAR', 'USD')], indirect=True)
-def test_final_native_handoff_rechecks_finance_after_an_integrations_formatter_changes_it(canonical, monkeypatch):
+@pytest.mark.parametrize('canonical', [('invoice-template-15', currency, major)
+    for currency in ('SAR', 'USD') for major in (15, 16)], indirect=True)
+@pytest.mark.parametrize('fault', ['line-price', 'price-gross', 'price-discount',
+    'price-currency', 'price-duplicate', 'price-negative'])
+def test_final_native_handoff_rechecks_finance_after_an_integrations_formatter_changes_it(canonical, monkeypatch, fault):
     c = canonical
     formatter = c.module.xml_structuring
     def altered(root):
         xml = formatter(root)
         tree = etree.fromstring(xml.encode())
-        tree.find('cac:InvoiceLine/cac:Price/cbc:PriceAmount', NS).text = '1.00'
+        price = tree.find('cac:InvoiceLine/cac:Price', NS)
+        if fault == 'line-price':
+            price.find('cbc:PriceAmount', NS).text = '1.00'
+        else:
+            net = Decimal(price.find('cbc:PriceAmount', NS).text)
+            adjustment = etree.SubElement(price, '{'+NS['cac']+'}AllowanceCharge')
+            etree.SubElement(adjustment, '{'+NS['cbc']+'}ChargeIndicator').text = 'false'
+            discount = etree.SubElement(adjustment, '{'+NS['cbc']+'}Amount', currencyID=c.source.currency)
+            gross = etree.SubElement(adjustment, '{'+NS['cbc']+'}BaseAmount', currencyID=c.source.currency)
+            discount.text, gross.text = '20', str(net+20)
+            if fault == 'price-gross': gross.text = str(net+Decimal('20.01'))
+            elif fault == 'price-discount': discount.text = '19.99'
+            elif fault == 'price-currency': discount.set('currencyID', 'EUR')
+            elif fault == 'price-duplicate': price.append(etree.fromstring(etree.tostring(adjustment)))
+            elif fault == 'price-negative': discount.text, gross.text = '-20', str(net-20)
         return etree.tostring(tree).decode()
     monkeypatch.setattr(c.module, 'xml_structuring', altered)
     with pytest.raises(DeclaredVatError) as caught:
         c.run()
     assert caught.value.code == 'financial_xml_reconciliation'
-    assert 'financial_line_price_equation' in str(caught.value)
+    expected = {'line-price': 'financial_line_price_equation',
+        'price-currency': 'financial_xml_currency'}.get(fault, 'financial_price_discount')
+    assert expected in str(caught.value)
     assert c.head() == '0' and not c.requests
     assert native_dispatch.read_retained_invoice(c.source.doctype, c.source.name, runtime=c.runtime) is None
     c.b.request.assert_not_called()
+    c.source.save.assert_not_called(); c.source.db_set.assert_not_called()
 
 
 @pytest.mark.parametrize('case', [(1, 'company', 'Live', True)], indirect=True)

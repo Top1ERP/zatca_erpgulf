@@ -1,5 +1,41 @@
 # Implementation status — 2027-01-01
 
+## Current integration — nested unit-price discount admission
+
+Final financial admission now independently checks the optional discount under
+`cac:Price`. Gross-minus-discount must equal the net unit price exactly at price
+precision; currency, direction, shape and cardinality qualify separately. It
+does not subtract the discount again from line/document net. Existing builders,
+recorded amounts, QR and accounting are unchanged. Price-level charges remain
+outside this discount-only source profile and now hold explicitly; this is not
+a claim that the authority prohibits them. Scope, primary standard and remaining
+presentation ownership: [PRICE_DISCOUNT_ADMISSION.md](PRICE_DISCOUNT_ADMISSION.md).
+
+The targeted registered-file subset passes100 with2216 deselected in1.06s; the
+complete final three-file financial/POS/component allocation selection passes
+3489 in79.96s. It includes the full final monetary gate, existing POS pricing,
+all820 mixed component allocation cases and the new price controls. The final
+three-file private runtime/nonproduction selection passes516 in38.93s. Its48
+formatter controls cover Sales/POS15/16, both currencies and six faults, with no
+request, retained original or ICV head advance on failure. HTTP is intercepted,
+SQL is owned Unix only and the mandatory guard denies network/site init. Runs
+overlap; these are neither accepted customer invoices nor SDK/installed proof.
+
+Changed Python syntax and the diff check pass. Retained3072 monetary report,
+producer hash and12-outcome CSV remain exact; financial review files remain
+byte-exact and unapproved. No emitter/source code is changed, and no UI,
+unrelated accounting family or fixed81 repetition is claimed for this bundle.
+Registration remains328 local/177 private/1 UI. Wider Workstream3/source-price/
+advance/history duties remain active. No live/site/field/service change or
+authority API call. Later installed15/16, SDK/scanner and fictional Company
+restore/adoption remain separately gated. No Workstream4 transition.
+
+| Selection | Local log under `/tmp` |
+| --- | --- |
+| Targeted100,2216 deselected | `zatca-axis3-price-discount-targeted.log` |
+| Full affected financial3489 | `zatca-axis3-price-discount-financial.log` |
+| Private runtime516 | `zatca-axis3-price-discount-private.log` |
+
 ## Current integration — native16 component metadata before persistence
 
 Declared-component metadata preflight can read the original native16 temporary

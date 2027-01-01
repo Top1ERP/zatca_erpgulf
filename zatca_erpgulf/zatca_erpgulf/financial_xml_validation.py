@@ -93,6 +93,34 @@ def money(node, path, currency, *, optional=False, price=False):
     return result
 
 
+def _validate_price_discount(line, net_price, currency, *, identity, match):
+    """Check unit-price presentation independently of line/document discounts.
+
+    BG-29's discount is already reflected in BT-146. Subtracting it again from
+    the line net would double-count the saved discount. Existing POS emitters
+    use price precision here, not the two-decimal document allowance scale.
+    Gross price is optional; when present it must explain the net unit price.
+    Price-level charges need their own source/presentation contract and remain
+    outside this discount-only admission profile.
+    """
+    adjustments = line.findall('cac:Price/cac:AllowanceCharge', NS)
+    if len(adjustments) > 1:
+        raise FinancialXMLValidationError(('financial_price_discount_cardinality',))
+    if not adjustments:
+        return
+    adjustment = adjustments[0]
+    if text(adjustment, 'cbc:ChargeIndicator') != 'false':
+        raise FinancialXMLValidationError(('financial_price_discount_indicator',))
+    discount = money(adjustment, 'cbc:Amount', currency, price=True)
+    if discount < 0:
+        raise FinancialXMLValidationError(('financial_price_discount_direction',))
+    if one(adjustment, 'cbc:BaseAmount', optional=True) is not None:
+        gross = money(adjustment, 'cbc:BaseAmount', currency, price=True)
+        if gross < 0:
+            raise FinancialXMLValidationError(('financial_price_discount_direction',))
+        match('financial_price_discount_equation:' + identity, gross-discount, net_price)
+
+
 def category(node, path):
     value = one(node, path)
     return text(value, 'cbc:ID'), number(text(value, 'cbc:Percent'))
@@ -335,6 +363,7 @@ def _validate(content, doc, company_currency, read_template, read_advance, read_
         base_quantity = number(base_node.text) if base_node is not None else Decimal(1)
         if base_quantity <= 0 or price < 0:
             raise FinancialXMLValidationError(('financial_line_price',))
+        _validate_price_discount(line, price, currency, identity=source.identity, match=match)
         line_adjustment = ZERO
         for adjustment in line.findall('cac:AllowanceCharge', NS):
             indicator = text(adjustment, 'cbc:ChargeIndicator')

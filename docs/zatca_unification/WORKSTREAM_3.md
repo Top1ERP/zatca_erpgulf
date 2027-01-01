@@ -1,5 +1,12 @@
 # Workstream3 — financial compatibility and advances
 
+Final financial admission independently checks nested unit-price discount
+arithmetic/currency/shape at price precision, without applying it again to line
+net. Builders and money are unchanged. Price-level charges remain outside this
+discount-only source contract. Scope and broader presentation requirements:
+[PRICE_DISCOUNT_ADMISSION.md](PRICE_DISCOUNT_ADMISSION.md).
+Workstream3 remains active; no installed, SDK or adoption acceptance.
+
 Native16 declared-component preflight now distinguishes the temporary native
 object-pair phase from saved physical detail ownership. Complete source money
 is identical after the original physical projection. Rendering/final admission
