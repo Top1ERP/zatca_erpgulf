@@ -132,7 +132,7 @@ def has_document_adjustments(doc):
         in ('Charge', 'Allowance') for row in taxes)
 
 
-def prepare_component_financials(doc, *, read_doc):
+def prepare_component_financials(doc, *, read_doc, allow_pending_details=False):
     """None keeps legacy/all-VAT builders; explicit adjustments require proof.
 
     Native row/account/cumulative observations and fiscal category/rate sums
@@ -149,7 +149,7 @@ def prepare_component_financials(doc, *, read_doc):
     with localcontext() as context:
         context.prec = 160
         try:
-            return _prepare(doc, read_doc)
+            return _prepare(doc, read_doc, allow_pending_details=allow_pending_details)
         except TaxComponentError as error:
             raise ComponentFinancialError('financial_tax_components:'+error.code) from None
         except ComponentAllocationError as error:
@@ -159,7 +159,7 @@ def prepare_component_financials(doc, *, read_doc):
             raise ComponentFinancialError('financial_tax_component_source:'+str(error)) from None
 
 
-def _prepare(doc, read_doc):
+def _prepare(doc, read_doc, *, allow_pending_details=False):
     sign = -1 if flag(doc.get('is_return')) else 1
     components = observe_tax_components(doc, amount=money, sign=sign, include_accounting=True)
     nontrade = (doc.get('apply_discount_on') == 'Grand Total'
@@ -187,7 +187,7 @@ def _prepare(doc, read_doc):
     # One physical identity/rate index serves all consumed VAT and component
     # rates; do not rebuild the complete item/tax graph for each fee row.
     native = index_item_account_rates(doc, rate_accounts=set(vat_rows)|component_rate_accounts,
-        signed_accounts=component_rate_accounts)
+        signed_accounts=component_rate_accounts, allow_pending_details=allow_pending_details)
     has_template = item_template_mode(doc.get('items'))
     masters = {}
     def read(dt, name):

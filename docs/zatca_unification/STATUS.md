@@ -1,5 +1,50 @@
 # Implementation status — 2027-01-01
 
+## Current integration — native16 component metadata before persistence
+
+Declared-component metadata preflight can read the original native16 temporary
+item/tax object pairs while the physical detail table is empty and its native
+update flag is active. Saved/rendering/issuing readers retain strict physical
+ownership. Copied names, partial tables and stale maps cannot acquire a fallback;
+no document field, monetary value or history is changed. The native physical
+projection produces the same financial frame and XML after persistence. Source
+boundaries and remaining lifecycle obligations:
+[NATIVE_COMPONENT_PREFLIGHT.md](NATIVE_COMPONENT_PREFLIGHT.md).
+
+The final new module passes419 in39.24s, including384 complete pending-to-physical
+component contexts and35 applicability/phase/shape/source/Actual/permission
+controls. The first four-file selection passes all1500 previous component/rate
+cases; its192 new POS failures were a test expectation using the Sales error
+class. The corrected test requires each adapter's specific exception and exact
+empty-physical-source code; no runtime rule was loosened to satisfy it. The
+same first selection's221 successful new cases overlap the final419 and are
+not additive. The final private selection passes448 in49.46s over ordinary,
+committed worker, Debug, single/all Compliance and unchanged automatic
+onboarding compositions. The fixed81 profile passes20834 in117.55s. Network/site
+initialization is denied by the mandatory guard, HTTP is intercepted and SQL is
+fixture-owned Unix only. These are local contract results, not accepted invoices.
+
+Registration is328 local/177 private/1 UI. Changed/new Python syntax and the
+diff check pass. The retained3072 monetary report, producer hash and12-outcome
+CSV match exactly; review files remain byte-exact and unapproved. The five
+immutable monetary witnesses and read-only LIVE source witnesses remain intact.
+The previous broad component financial/source lane was exercised in the first
+selection; unchanged UI and unrelated private accounting families are not rerun.
+
+| Selection | Local log under `/tmp` |
+| --- | --- |
+| Initial1500 prior cases plus new expectation failures | `zatca-axis3-native-detail-first.log` |
+| Final419 native lifecycle | `zatca-axis3-native-detail-qualified.log` |
+| Final448 private runtime | `zatca-axis3-native-detail-private.log` |
+| Fixed81/20834 | `zatca-axis3-native-detail-fixed81.log` |
+
+This changes metadata timing for the declared-component contract, not its
+financial selection or rendering eligibility. No CF migration/form/default/site
+setting, live source/site/service change or authority API operation. Wider
+Workstream3 engineering remains active; installed15/16, SDK/scanner and fictional
+Company restore/adoption remain later separately gated acceptance. No
+Workstream4 transition.
+
 ## Current integration — native-basis allocation to item VAT groups
 
 An explicit new tax-row policy splits recorded DOC components by their native

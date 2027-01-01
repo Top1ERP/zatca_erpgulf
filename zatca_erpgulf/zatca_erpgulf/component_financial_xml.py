@@ -25,12 +25,13 @@ def render_component_section(invoice, doc, *, section, runtime, translate):
     return append_component_section(invoice, doc, prepared, section=section)
 
 
-def checked_component_financials(doc, *, runtime, translate):
+def checked_component_financials(doc, *, runtime, translate, allow_pending_details=False):
     """One localized preparation error shared by renderers and preflight."""
     missing = getattr(runtime, 'DoesNotExistError', KeyError)
     try:
         prepared = prepare_component_financials(doc,
-            read_doc=lambda dt, name: read_issuing_doc(runtime, dt, name))
+            read_doc=lambda dt, name: read_issuing_doc(runtime, dt, name),
+            allow_pending_details=allow_pending_details)
         if prepared is not None:
             from .zatca_runtime import is_advance_payment_invoice
             if is_advance_payment_invoice(doc):

@@ -133,8 +133,9 @@ def allocate_item_vat_groups(doc, row, component, lines, *, number, money, retur
             raise ComponentAllocationError('financial_tax_component_allocation_budget')
         details = doc.get('item_wise_tax_details')
         if details is not None:
-            present = {pair.get('item_row') for pair in details if pair.get('tax_row') == component.identity}
-            if present != {line.item.get('name') for line in lines}:
+            native = native_rates if native_rates is not None else index_item_account_rates(
+                doc, rate_accounts={line.account for line in lines})
+            if not all(native.has_physical_pair(line.item, component.account) for line in lines):
                 # Actual/N/A interactions are not explained by a net share;
                 # never invent a missing physical allocation from stale maps.
                 raise ComponentAllocationError('financial_tax_component_actual_applicability')

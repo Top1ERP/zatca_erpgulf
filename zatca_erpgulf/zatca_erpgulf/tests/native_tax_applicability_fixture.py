@@ -59,9 +59,9 @@ def native_map(records):
     return namespace['get_item_tax_map'], namespace['NOT_APPLICABLE_TAX']
 
 
-def project_details(doc):
+def project_details(doc, *, docstatus=0):
     """Run the original physical-name projection with owned ORM services."""
-    doc.docstatus, doc.update_item_wise_tax_details = 0, True
+    doc.docstatus, doc.update_item_wise_tax_details = docstatus, True
     doc.item_wise_tax_details, submitted = [], []
     def append(table, values):
         assert table == 'item_wise_tax_details'

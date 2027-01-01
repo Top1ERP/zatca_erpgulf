@@ -81,6 +81,7 @@ class ItemAccountRates:
     source: str
     _rates: object
     _not_applicable: frozenset = frozenset()
+    _physical_pairs: frozenset = frozenset()
 
     def rate(self, item, account):
         key = _name(_get(item, 'name')), _name(account)
@@ -98,7 +99,40 @@ class ItemAccountRates:
         return True
 
 
-def index_item_account_rates(doc, *, rate_accounts=None, signed_accounts=frozenset()):
+    def has_physical_pair(self, item, account):
+        """Observe pair presence without consuming an unselected Actual rate."""
+        return (_name(_get(item, 'name')), _name(account)) in self._physical_pairs
+
+
+def _pending_details(doc, items, accounts, tax_names):
+    """Read native pre-persistence pointers; never persist or copy amounts.
+
+    Native16 clears the physical table during calculation and populates
+    temporary rows with the actual item/tax objects. Only explicit preflight
+    callers may use this phase. Matching names on copied objects are insufficient.
+    Framework insertion assigns child names before its validation hooks run.
+    """
+    status, updating = _get(doc, 'docstatus'), _get(doc, 'update_item_wise_tax_details')
+    if (_get(doc, 'doctype') not in ('Sales Invoice', 'POS Invoice')
+            or isinstance(status, bool) or not isinstance(status, int) or status not in (0, 1)
+            or not isinstance(updating, (bool, int)) or updating != 1):
+        raise AccountTaxRateError('account_rate_v16_empty')
+    pending = _get(doc, '_item_wise_tax_details')
+    if not isinstance(pending, (list, tuple)) or not pending:
+        raise AccountTaxRateError('account_rate_pending_shape')
+    result = []
+    for row in pending:
+        item, tax = _get(row, 'item'), _get(row, 'tax')
+        item_name, tax_name = _name(_get(item, 'name')), _name(_get(tax, 'name'))
+        account = tax_names.get(tax_name)
+        if items.get(item_name) is not item or account is None or accounts[account] is not tax:
+            raise AccountTaxRateError('account_rate_pending_reference')
+        result.append(dict(item_row=item_name, tax_row=tax_name, rate=_get(row, 'rate')))
+    return result
+
+
+def index_item_account_rates(doc, *, rate_accounts=None, signed_accounts=frozenset(),
+        allow_pending_details=False):
     """Bind native rate observations to every current item/account pair.
 
     v15 follows the controller's per-account item map, then invoice-row rate.
@@ -118,6 +152,11 @@ def index_item_account_rates(doc, *, rate_accounts=None, signed_accounts=frozens
     they are not returned, converted to zero or exposed as applicability.
     A separately explicit signed_accounts subset permits native allowance
     rates only for those consumed observations; default VAT readers stay strict.
+
+    Explicit preflight may inspect the pending native16 object-pair table only
+    while the physical table is empty and the native update flag is active.
+    Saved/rendering/issuing readers retain strict physical ownership by default.
+    This local projection does not insert child rows or repair partial tables.
     """
     items = {}
     for item in _get(doc, "items", []) or []:
@@ -144,8 +183,13 @@ def index_item_account_rates(doc, *, rate_accounts=None, signed_accounts=frozens
 
     result = {name: {} for name in items}
     not_applicable = set()
+    physical_pairs = frozenset()
     details = _get(doc, "item_wise_tax_details")
     if details is not None:
+        source = "v16-physical-item-tax-pairs"
+        if allow_pending_details is True and isinstance(details, (list, tuple)) and not details:
+            details = _pending_details(doc, items, accounts, tax_names)
+            source = 'v16-pending-object-tax-pairs'
         if not isinstance(details, (list, tuple)) or not details:
             raise AccountTaxRateError("account_rate_v16_empty")
         pairs = set()
@@ -169,7 +213,7 @@ def index_item_account_rates(doc, *, rate_accounts=None, signed_accounts=frozens
                     raise AccountTaxRateError('account_rate_missing_pair')
                 if account in selected:
                     not_applicable.add((name, account))
-        source = "v16-physical-item-tax-pairs"
+        physical_pairs = frozenset(pairs)
         if not_applicable:
             source += '-and-explicit-not-applicable'
     else:
@@ -183,4 +227,4 @@ def index_item_account_rates(doc, *, rate_accounts=None, signed_accounts=frozens
         source = "v15-account-map-or-invoice-rate"
     return ItemAccountRates(source, MappingProxyType({
         name: MappingProxyType(rates) for name, rates in result.items()
-    }), frozenset(not_applicable))
+    }), frozenset(not_applicable), physical_pairs)

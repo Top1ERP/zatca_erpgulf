@@ -124,6 +124,12 @@ SDK/scanner, authority or adoption acceptance is claimed.
 
 ## Remaining workstream obligations
 
+Declared-component metadata now has an explicit native16 pending-to-physical
+source boundary, qualified separately in
+[NATIVE_COMPONENT_PREFLIGHT.md](NATIVE_COMPONENT_PREFLIGHT.md). Rendering and
+final admission still require physical details; this narrows only that specific
+preflight obligation below and does not close wider lifecycle engineering.
+
 Compound/custom component bases, repeated-account ownership, wider multiple-row
 allocation/rounding dispositions, gross-price presentation, native16 draft
 transient-versus-saved detail lifecycle, remaining Grand Total/VAT conflicts,

@@ -1134,7 +1134,11 @@ def _validate_declared_component_financials(doc):
     This performs no recomputation, role discovery or document write.
     """
     from .component_financial_xml import checked_component_financials
-    return checked_component_financials(doc, runtime=frappe, translate=_zt) is not None
+    # Native16 persists its detail table in on_update, after these validators.
+    # Only metadata preflight may consume the current native object pointers;
+    # renderers and final financial admission still require physical rows.
+    return checked_component_financials(doc, runtime=frappe, translate=_zt,
+        allow_pending_details=True) is not None
 
 
 def validate_negative_item_values_on_save(doc, event=None):

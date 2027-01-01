@@ -1,5 +1,12 @@
 # Workstream3 — financial compatibility and advances
 
+Native16 declared-component preflight now distinguishes the temporary native
+object-pair phase from saved physical detail ownership. Complete source money
+is identical after the original physical projection. Rendering/final admission
+still reject pending-only sources. Scope and remaining lifecycle requirements:
+[NATIVE_COMPONENT_PREFLIGHT.md](NATIVE_COMPONENT_PREFLIGHT.md).
+Workstream3 remains active; no field setup, installed lifecycle or adoption.
+
 Current native-basis allocation can split a recorded component budget across
 owned item VAT groups without treating COMPANY detail amounts as DOC money.
 Mixed item templates and actual invoice defaults qualify separately; cent ties,
