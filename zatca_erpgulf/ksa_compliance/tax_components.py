@@ -75,6 +75,34 @@ class TaxComponentTotals:
     accounting_vat: Decimal | None
 
 
+@dataclass(frozen=True, repr=False)
+class FiscalComponentTotals:
+    """Saved DOC header interpretation, not VAT/accounting or issuance proof."""
+    line_net: Decimal
+    net: Decimal
+    vat: Decimal
+    components: TaxComponentTotals
+
+
+def observe_fiscal_component_totals(doc, *, amount, sign):
+    """Separate fiscal taxable net/VAT from a mixed ERP tax-and-charge header.
+
+    Complete declared native rows own the split. No category/rate, template,
+    historical classification, receivable rounding or GL role is inferred.
+    Missing declarations preserve the caller's existing legacy source policy.
+    """
+    with localcontext() as context:
+        context.prec = 160
+        components = observe_tax_components(doc, amount=amount, sign=sign)
+        if components is None:
+            return None
+        line_net = _money(doc, 'net_total', amount)*sign
+        net = line_net+components.charges-components.allowances
+        if min(line_net, net) < 0:
+            raise TaxComponentError('tax_components_fiscal_net')
+        return FiscalComponentTotals(line_net, net, components.vat, components)
+
+
 def observe_tax_components(doc, *, amount, sign, include_accounting=False):
     """Return a complete explicit split, or None for the legacy source policy.
 

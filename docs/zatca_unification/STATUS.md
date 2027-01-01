@@ -1,6 +1,65 @@
 # Implementation status — 2027-01-01
 
-## Current integration — complete original/current financial-fragment audit
+## Current integration — adjusted original-advance groups and exact reference binding
+
+Original advance references now reconcile declared fiscal net/VAT separately
+from native item-net/mixed-tax headers. A pure exact header projection reuses
+complete component/cumulative proof and an independent160-digit context.
+Retained original groups bind to that pair without today's templates, and each
+original group must satisfy its own VAT equation. Adjusted originals cannot
+fall back to current item nets/classifications. The reference cache now also
+rechecks exact owned invoice data, using the same execution observation extracted
+from IssuingAttempt; native/fallback observation policies and durable partial
+financial-v1 remain unchanged. Scope, monetary examples and remaining guards:
+[ADVANCE_COMPONENT_REFERENCE.md](ADVANCE_COMPONENT_REFERENCE.md).
+
+The first broad six-file financial/reference/issuing/component selection passes
+3309 in110.46s. The source/native-component follow-up passes518 in95.34s after
+adding process-precision and negative-net controls. A redundant alias-only
+assertion is then removed; the final new module passes217 in14.77s. Its192
+native original/current contexts cover15/16, currencies, fee bases/roles,
+one/two VAT accounts, Net discounts and price display while deliberately changing
+current masters after producing the observed original. Other controls cover
+cached financial/native declaration drift, offsetting original VAT errors,
+negative net, Decimal precision and legacy lazy discovery. An initial injected
+permission callback had the wrong compatibility signature; the fixture was
+corrected without weakening the runtime adapter.
+
+The final two-file private selection passes322 in41.55s, including208 new cache/
+initial-guard compositions and all114 existing canonical original/final cases.
+It checks Company/device/linked owners, Sales modes, currencies/versions,
+unchanged original custody and original group reuse after template changes.
+All64 adjusted initial-advance ordinary/worker/Debug/single/all Compliance cases
+still stop before request/original/ICV movement. The first private run's24 clock
+expectation failures used the already-existing10:00 time as a supposed change;
+the corrected fixture asserts its new11:00 value differs. No runtime policy was
+relaxed. HTTP/CA replies remain intercepted and SQL is owned Unix only.
+
+The fixed81 profile passes20835 in116.53s. The retained complete-fragment review
+passes29 in11.95s, freshly reproducing the exact240 index, detailed event hash
+and source pins with48 identical/160 review/32 blocked, all approvals false.
+Mandatory guards deny network/site initialization. Selections overlap and are
+not additive or accepted customer invoices.
+
+| Selection | Local log under `/tmp` |
+| --- | --- |
+| Broad local3309 | `zatca-axis3-advance-components-local.log` |
+| Source/native components518 | `zatca-axis3-advance-components-final-source.log` |
+| Final new source217 | `zatca-axis3-advance-components-qualified-source.log` |
+| Final private322 | `zatca-axis3-advance-components-private-qualified.log` |
+| Fixed81/20835 | `zatca-axis3-advance-components-fixed81.log` |
+| Retained full-fragment review29 | `zatca-axis3-advance-components-retained-review.log` |
+
+Registration is334 local/180 private/1 UI. Initial component issuance and its
+final-scope guard remain in place. UI/resource amount adapters, recorded GL
+principal/VAT roles, signed allowance release and wider partial/full funding/
+returns/rounding still need their complete composition before activation.
+Workstream3 remains active. No live source/site/service change, field migration,
+authority API call or financial adoption; installed15/16, SDK/scanner and
+fictional Company restore/adoption remain separately gated. Unchanged UI and
+unrelated private accounting families are not claimed as rerun.
+
+## Previous integration — complete original/current financial-fragment audit
 
 An independent offline auditor now re-reads the exact original/current XML
 fragments, verifies their summary binding and records all element/order/text/

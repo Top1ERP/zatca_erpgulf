@@ -13,11 +13,11 @@ from types import MappingProxyType
 
 from .api_routing import ApiConfigurationError, resolve_api_route
 from .credential_material import CredentialConfigurationError, CredentialOwner, authorization_for_owner
-from .financial_source_observation import HEADER_FIELDS, TABLE_FIELDS
-from .issuing_observation import freeze_native_value, native_record_observation
+from .issuing_observation import (
+    freeze_native_value, native_record_observation, invoice_source_observation as _source_observation,
+)
 from .issuing_settings_observation import COMPANY_FIELDS as ISSUING_COMPANY_FIELDS
 from .scheduling import WINDOW_FIELDS
-from zatca_erpgulf.ksa_compliance.component_financials import DECLARATION_FIELDS
 
 
 REVIEW = "The invoice source or ZATCA issuer settings changed during preparation, or the credential context could not be confirmed. No request was sent. Reload the source and review the selected issuer, environment and credentials."
@@ -72,45 +72,6 @@ def _site(runtime):
 
 def _value(value):
     return freeze_native_value(value)
-
-
-def _source_observation(doc):
-    native = native_record_observation(doc)
-    if native is not None:
-        return native
-    values = [(name, _value(doc.get(name))) for name in HEADER_FIELDS]
-    for table, fields in TABLE_FIELDS.items():
-        rows = doc.get(table)
-        if rows is None:
-            values.append((table, ('null',)))
-        else:
-            values.append((table, tuple(tuple(
-                (name, _value(row.get(name))) for name in fields
-            ) for row in rows)))
-    # The durable v1 financial observation retains its existing schema. This
-    # execution-local fallback additionally binds explicit component ownership;
-    # native documents above already observe every saved child field.
-    taxes = doc.get('taxes')
-    values.append(('tax_component_declarations', ('null',) if taxes is None else tuple(
-        (_value(row.get('name')), tuple(_value(row.get(field)) for field in DECLARATION_FIELDS)) for row in taxes
-    )))
-    items = doc.get('items')
-    values.append(('item_vat_accounts', ('null',) if items is None else tuple(
-        (_value(row.get('name')), _value(row.get('custom_zatca_vat_account'))) for row in items
-    )))
-    values.append(('item_rate_with_margin', ('null',) if items is None else tuple(
-        (_value(row.get('name')), _value(row.get('rate_with_margin'))) for row in items
-    )))
-    # Native v16 item/tax child rows are authoritative, including an empty table.
-    details = doc.get('item_wise_tax_details')
-    values.append(('item_wise_tax_details', ('null',) if details is None else tuple(
-        tuple((name, _value(row.get(name))) for name in
-              ('name', 'item_row', 'tax_row', 'rate', 'amount', 'idx'))
-        for row in details
-    )))
-    for name in ('custom_zatca_invoice_type', 'zatca_invoice_type', 'is_cash_or_non_trade_discount'):
-        values.append((name, _value(doc.get(name))))
-    return tuple(values)
 
 
 @dataclass(frozen=True, repr=False)

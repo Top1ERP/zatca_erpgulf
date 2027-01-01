@@ -14,6 +14,8 @@ from .artifact_evidence import parse_diagnostic_xml, NS
 from .financial_xml_validation import (
     AdvanceReferenceGroup, FinancialXMLValidationError, _source_lines, category,
     money, one, q2, text, ZERO,
+    advance_source_totals,
+    vat_from_group,
 )
 from .issue_timestamp import parse_issue_datetime
 
@@ -68,13 +70,16 @@ def inspect_original(content, advance, seller_tax_id, *, source_kind):
             base, tax = money(subtotal, 'cbc:TaxableAmount', currency), money(subtotal, 'cbc:TaxAmount', currency)
             if min(base, tax) < 0:
                 raise FinancialXMLValidationError(('financial_reference_original_sign',))
+            if tax != vat_from_group(base, rate):
+                raise FinancialXMLValidationError(('financial_reference_original_group_vat',))
             groups.append(AdvanceReferenceGroup(code, rate, reason, base, tax, reason_text))
         net, tax = sum((row.net for row in groups), ZERO), sum((row.tax for row in groups), ZERO)
+        expected_net, expected_tax = advance_source_totals(advance)
         totals = one(root, 'cac:LegalMonetaryTotal')
         if (net != money(totals, 'cbc:TaxExclusiveAmount', currency)
                 or tax != money(detailed[0], 'cbc:TaxAmount', currency)
                 or net+tax != money(totals, 'cbc:TaxInclusiveAmount', currency)
-                or net != q2(advance.get('net_total')) or tax != q2(advance.get('total_taxes_and_charges'))
+                or net != expected_net or tax != expected_tax
                 or net+tax != q2(advance.get('grand_total'))):
             raise FinancialXMLValidationError(('financial_reference_original_totals',))
         return AdvanceReferenceSource(reference.invoice_id, reference.uuid, currency,
@@ -180,6 +185,11 @@ def _resolve_reference_source(scope, advance):
     binding = tuple(advance.get(field) for field in ('company', 'customer', 'currency', 'docstatus', 'is_return',
         'is_advance_payment', 'custom_is_advance_payment', 'custom_uuid', 'custom_zatca_issuing_unit',
         'custom_zatca_icv', 'custom_zatca_status'))
+    from .issuing_observation import invoice_source_observation
+    try:
+        binding += (invoice_source_observation(advance),)
+    except ValueError:
+        raise FinancialXMLValidationError(('financial_reference_source_observation',)) from None
     if advance.name in scope.reference_sources:
         previous, value = scope.reference_sources[advance.name]
         if binding != previous:

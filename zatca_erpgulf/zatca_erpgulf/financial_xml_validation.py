@@ -16,8 +16,8 @@ from zatca_erpgulf.ksa_compliance.item_vat_selection import VatSelectionError, s
 from zatca_erpgulf.ksa_compliance.native_rounding import RoundingSourceError, rounding_disabled
 from zatca_erpgulf.ksa_compliance.vat_math import vat_from_group
 from zatca_erpgulf.ksa_compliance.discount_payable_rounding import discount_payable_adjustment
-from zatca_erpgulf.ksa_compliance.tax_components import TaxComponentError, observe_tax_components
-from zatca_erpgulf.ksa_compliance.component_financials import ComponentFinancialError, prepare_component_financials
+from zatca_erpgulf.ksa_compliance.tax_components import TaxComponentError, observe_tax_components, observe_fiscal_component_totals
+from zatca_erpgulf.ksa_compliance.component_financials import ComponentFinancialError, prepare_component_financials, has_document_adjustments
 from zatca_erpgulf.ksa_compliance.money_apportionment import apportion_money
 from .artifact_evidence import ArtifactEvidenceError, NS, parse_diagnostic_xml
 
@@ -245,6 +245,17 @@ class AdvanceReferenceGroup:
     reason_text: str | None = None
 
 
+def advance_source_totals(advance):
+    """Read saved fiscal headers without consulting today's historical masters."""
+    try:
+        declared = observe_fiscal_component_totals(advance, amount=q2, sign=1)
+    except TaxComponentError as error:
+        raise FinancialXMLValidationError(('financial_reference_components:'+error.code,)) from None
+    if declared is not None:
+        return declared.net, declared.vat
+    return q2(advance.get('net_total')), q2(advance.get('total_taxes_and_charges'))
+
+
 def advance_reference_groups(doc, advance, allocation, *, read_template, declared_source=None):
     """Use declared original groups, never rounded allocation tax/net as a rate.
 
@@ -263,14 +274,18 @@ def advance_reference_groups(doc, advance, allocation, *, read_template, declare
             raise FinancialXMLValidationError(('financial_reference_original',))
         issues = []
         groups, texts = {}, {}
+        expected_net, expected_tax = advance_source_totals(advance)
         if declared_source is None:
+            if has_document_adjustments(advance):
+                # Final item nets omit document adjustments and current masters
+                # cannot establish the historical groups of an issued advance.
+                raise FinancialXMLValidationError(('financial_reference_components_original_required',))
             sources = _source_lines(advance, read_template, issues)
         else:
             from .advance_reference_source import AdvanceReferenceSource
             if (type(declared_source) is not AdvanceReferenceSource
                     or declared_source.invoice_id != advance.name or declared_source.currency != advance.currency
-                    or declared_source.net != q2(advance.get('net_total'))
-                    or declared_source.tax != q2(advance.get('total_taxes_and_charges'))):
+                    or declared_source.net != expected_net or declared_source.tax != expected_tax):
                 raise FinancialXMLValidationError(('financial_reference_original_binding',))
             sources = declared_source.groups
         for source in sources:
@@ -282,8 +297,7 @@ def advance_reference_groups(doc, advance, allocation, *, read_template, declare
         source_net = sum(groups.values(), ZERO)
         source_tax = (sum((row.tax for row in declared_source.groups), ZERO) if declared_source is not None
                       else sum((vat_from_group(net, key[1]) for key, net in groups.items()), ZERO))
-        if (source_net <= 0 or source_net != q2(advance.get('net_total'))
-                or source_tax != q2(advance.get('total_taxes_and_charges'))):
+        if source_net <= 0 or source_net != expected_net or source_tax != expected_tax:
             issues.append('financial_reference_original_totals')
         net, tax, gross = (abs(q2(allocation.get(field))) for field in
             ('allocated_taxable_amount', 'allocated_tax_amount', 'allocated_total_amount'))
