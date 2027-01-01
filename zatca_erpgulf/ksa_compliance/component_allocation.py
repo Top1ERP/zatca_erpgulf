@@ -15,6 +15,7 @@ from itertools import combinations
 
 from .account_tax_rates import index_item_account_rates
 from .money_apportionment import apportion_money
+from .component_compound_basis import COMPOUND_KINDS, compound_item_weights
 
 ALLOCATION_FIELD = 'custom_zatca_vat_allocation'
 BY_ITEM_VAT = 'Item VAT Groups'
@@ -114,7 +115,8 @@ def allocation_mode(row):
     return BY_ITEM_VAT
 
 
-def allocate_item_vat_groups(doc, row, component, lines, *, number, money, returned, native_rates=None):
+def allocate_item_vat_groups(doc, row, component, lines, *, number, money, returned, native_rates=None,
+        tax_rows=None):
     """Return ordered (representative VAT line, DOC amount) groups.
 
     This explicit mode owns classification through the bound item VAT sources;
@@ -125,10 +127,19 @@ def allocate_item_vat_groups(doc, row, component, lines, *, number, money, retur
     by fiscal VAT ownership, so repeated item codes never acquire identity.
     """
     kind = row.get('charge_type')
-    if kind not in ('Actual', 'On Net Total', 'On Item Quantity') or row.get('is_tax_withholding_account'):
+    if kind not in {'Actual', 'On Net Total', 'On Item Quantity'} | COMPOUND_KINDS or row.get('is_tax_withholding_account'):
         raise ComponentAllocationError('financial_tax_component_allocation_basis')
     direction = -1 if money(row.get('tax_amount_after_discount_amount'))*(-1 if returned else 1) < 0 else 1
-    if kind == 'Actual':
+    if kind in COMPOUND_KINDS:
+        if native_rates is None:
+            # A compound dependency needs the complete scoped rate index from
+            # its caller; never silently rebuild it as a VAT-only projection.
+            raise ComponentAllocationError('financial_tax_component_compound_source')
+        weights = [value*direction for value in compound_item_weights(doc, row, lines, native_rates,
+            number=number, money=money, returned=returned, tax_rows=tax_rows)]
+        if any(weight < 0 for weight in weights):
+            raise ComponentAllocationError('financial_tax_component_allocation_direction')
+    elif kind == 'Actual':
         if abs(money(row.get('tax_amount'))) != component.amount:
             raise ComponentAllocationError('financial_tax_component_allocation_budget')
         details = doc.get('item_wise_tax_details')

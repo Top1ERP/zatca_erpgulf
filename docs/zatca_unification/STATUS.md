@@ -1,6 +1,57 @@
 # Implementation status — 2027-01-01
 
-## Current integration — native component discount windows and inclusive prices
+## Current integration — source-owned compound document components
+
+Explicit item-VAT-group allocation now admits cent-exact native previous-row
+amount/total bases instead of rejecting those charge types wholesale. A pure
+bounded dependency reader consumes native Actual/net/quantity/nested rows,
+strict backward references and complete DOC row budgets. A previous amount
+does not acquire unrelated prefix rates; a previous total requires the complete
+physical prefix. One scoped rate index serves the consumed graph. Cumulative
+item totals are built once per prefix instead of repeatedly summing the graph.
+Shared allocation, independent per-account/group VAT and original/current Grand
+Total proof remain mandatory. No source amount, VAT or GL/PLE is repaired.
+Scope, money examples and unresolved rounding/inclusion modes:
+[COMPOUND_COMPONENT_BASES.md](COMPOUND_COMPONENT_BASES.md).
+
+The final three-file local selection passes2406 in203.19s: all843 new compound
+source/GL/PLE/negative cases,820 earlier allocation cases and743 discount-window
+cases. This supersedes the earlier817-case source pass and6-case Grand/projection
+subset. The initial native probe correctly held a shared-account quantity
+example: native VAT20.90 disagrees with group half-up20.91. That case is now an
+explicit negative control, not a loosened VAT rule. Positive configurations
+are independently native-calculated; no post-calculation amount patching.
+The retained/current compound10% Grand Total examples and nested amount/total
+chains pass the full fiscal gate. Unknown/fractional/included/withholding/
+recomputation-suppressed dependencies retain specific source review codes.
+
+All512 new private compositions pass in62.59s across ordinary, committed worker,
+Debug and single/all Compliance. They include both price display settings,
+compound types and bad precision/reference/group-VAT controls. Failure precedes
+HTTP, retained original and Production ICV advance; SQL is owned Unix only and
+the mandatory guard denies network/site initialization. These are intercepted
+contracts, not accepted customer invoices or installed posting.
+
+| Selection | Local log under `/tmp` |
+| --- | --- |
+| Earlier817 source cases | `zatca-axis3-compound-local.log` |
+| Grand/projection6,817 deselected | `zatca-axis3-compound-grand.log` |
+| Final source/allocation/discount2406 | `zatca-axis3-compound-final-local.log` |
+| Full new private512 | `zatca-axis3-compound-private.log` |
+| Fixed81/20835 | `zatca-axis3-compound-fixed81.log` |
+
+The fixed81 profile passes20835 in146.44s. Changed/new Python syntax, diff check,
+the five immutable monetary witnesses and retained3072 report/producer/12-outcome
+CSV match. LIVE source witnesses remain intact. Registration is332 local/179
+private/1 UI. Overlapping
+selections are not additive. Unchanged UI, unrelated private accounting families,
+installed15/16, SDK/scanner and fictional Company restore/adoption are not
+claimed. No field migration, live source/site/service change or authority API
+operation. Workstream3 remains active, including fractional/included/custom
+compound bases, repeated-account ownership, wider financial/advance/history
+and original financial decisions. No Workstream4 transition or adoption approval.
+
+## Previous integration — native component discount windows and inclusive prices
 
 Declared components now reconcile original/current Grand Total discount money,
 included price bases and the existing Company line-discount presentation. One

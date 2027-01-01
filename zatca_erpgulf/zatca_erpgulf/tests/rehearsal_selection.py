@@ -4,6 +4,7 @@ UI_SUITES = ("receivable_writeoff_ui",)
 
 
 LOCAL_SUITES = (
+    'component_compound_basis',
     'component_discount_accounting',
     'component_discount_source',
     'component_price_presentation',
@@ -299,6 +300,7 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    'component_compound_runtime_mariadb',
     'component_discount_runtime_mariadb',
     'component_allocation_runtime_mariadb',
     'component_financial_runtime_mariadb',

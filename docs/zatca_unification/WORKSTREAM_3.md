@@ -1,5 +1,14 @@
 # Workstream3 — financial compatibility and advances
 
+Current declared item-group allocation also qualifies a bounded cent-exact
+native compound basis. Previous amount versus previous total, Actual/net/
+quantity and nested dependencies consume their own scoped rates and full DOC
+budgets; group VAT remains independently mandatory. Native controller, GL/PLE
+and real private runtime paths supply the evidence. Scope and unresolved
+fractional/inclusive/custom/repeated-account modes:
+[COMPOUND_COMPONENT_BASES.md](COMPOUND_COMPONENT_BASES.md).
+Workstream3 remains active; no field/site setup, installed lifecycle or adoption.
+
 Current native component discount windows now qualify bounded Grand Total and
 included-price presentation. The same fiscal-frame proof checks current and
 retained original VAT; native final nets and a complete document discount
@@ -370,7 +379,7 @@ requirements remain active. No Workstream4 transition or external acceptance.
 | --- | --- | --- |
 | Original240 compatibility | Frozen original2e97708 and historical CSV retain91/117/32. Current nominal source valuation yields48 identical/160 review/32 blocked, recorded separately in NOMINAL_SOURCE_REVIEW_240.csv with no approval; the original fixture is untouched | Resolve each intended difference/rejection against source ownership/accounting and complete full XML comparison, not just matching header totals |
 | Tax source ownership | Declared Item Tax Template selectors, strict per-account v15/v16 readers and qualified native16 inactive-companion semantics; POS checks account scope/amounts. Legacy Sales native readers retain first-rate/summed-rate behaviors | Complete both invoice/item-template source scope and several VAT accounts/multiple active components per physical row. Establish explicit non-VAT charge/deduction ownership; do not infer roles from Account type or rate |
-| Discounts and inclusive prices | Native15/16 original/current discount and inclusive basis, mixed groups, actual final nets, original/current Grand VAT, quantity/line-price display and foreground/worker/Debug/Compliance use a common full proof; source half-cent/pending and invoice-default routes qualify separately | Complete compound/custom allocation and wider precision, full/nominal/cash/advance/history workflows and charges; retain explicit larger cash/VAT holds, no second allowance or second inclusive-tax division |
+| Discounts and inclusive prices | Native15/16 original/current discount and inclusive basis, mixed groups, actual final nets, original/current Grand VAT, quantity/line-price display and foreground/worker/Debug/Compliance use a common full proof; source half-cent/pending and invoice-default routes qualify separately. Cent-exact compound amount/total dependencies and two exact Grand Total examples also qualify | Complete fractional/included/custom compound allocation and wider precision, full/nominal/cash/advance/history workflows and charges; retain explicit larger cash/VAT holds, no second allowance or second inclusive-tax division |
 | VAT groups, FX and rounding | Shared half-up group arithmetic, per-account reconciliation and recorded accounting-VAT header policies; current matrix exposes unchanged output/source mismatches | Reconcile line nets, category/rate totals, actual document VAT and SAR VAT with native settings/currency/precision. Qualify row-wise rounding, group merge, FX and return signs; retain coherent XML/QR money and show unsupported disagreement |
 | Advance and final invoices | Existing386 references, legacy/direct deduction choices, source access/currency/party checks and aggregate/settlement inspection | Join ordinary advance/final generation to partial/multiple/legacy allocation, returns/cancel/relink/outstanding and current native calculation. Preserve original IDs/UUIDs/timestamps and prove no double VAT/prepayment |
 | Accounting and reporting | Pinned15/16 calculation, GL monetary/outer-posting/cash/distribution bodies join actual application recorded-component release and private SQL; the diagnosed cumulative base residual closes | Complete full cash/charge/VAT-report/outstanding consumer reconciliation and legacy attribution/source provenance. Installed GL evidence remains workstream5; a balanced synthetic map or isolated principal is insufficient |

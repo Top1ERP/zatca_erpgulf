@@ -22,6 +22,7 @@ from .component_price_presentation import ComponentPriceError, prepare_component
 from .component_discount_source import (
     BeforeDiscountTax, ComponentDiscountError, observe_component_discount,
 )
+from .component_compound_basis import COMPOUND_KINDS, CompoundBasisError, compound_rate_accounts
 from .component_allocation import (
     ALLOCATION_FIELD, BY_ITEM_VAT, ComponentAllocationError, allocation_mode, allocate_item_vat_groups,
     reconcile_allocation_ties,
@@ -158,7 +159,7 @@ def prepare_component_financials(doc, *, read_doc, allow_pending_details=False):
             return _prepare(doc, read_doc, allow_pending_details=allow_pending_details)
         except TaxComponentError as error:
             raise ComponentFinancialError('financial_tax_components:'+error.code) from None
-        except (ComponentAllocationError, ComponentPriceError, ComponentDiscountError) as error:
+        except (ComponentAllocationError, ComponentPriceError, ComponentDiscountError, CompoundBasisError) as error:
             raise ComponentFinancialError(error.code) from None
         except (AccountTaxRateError, InvoiceCurrencyError,
                 ItemTemplateModeError, VatSelectionError, RoundingSourceError) as error:
@@ -194,10 +195,13 @@ def _prepare(doc, read_doc, *, allow_pending_details=False):
         and tax_by_id[row.identity].get('charge_type') in ('On Net Total', 'On Item Quantity')}
     included_accounts = {row.get('account_head') for row in doc.taxes
         if needs_original and flag(row.get('included_in_print_rate')) and row.get('charge_type') != 'Actual'}
-    signed_accounts = component_rate_accounts | (included_accounts-set(vat_rows))
+    compound_accounts = compound_rate_accounts(doc, [row.identity for row in components.components
+        if row.role != 'VAT' and component_modes[row.identity] == BY_ITEM_VAT
+        and tax_by_id[row.identity].get('charge_type') in COMPOUND_KINDS])
+    signed_accounts = component_rate_accounts | ((included_accounts|compound_accounts)-set(vat_rows))
     # One physical identity/rate index serves all consumed VAT and component
     # rates; do not rebuild the complete item/tax graph for each fee row.
-    native = index_item_account_rates(doc, rate_accounts=set(vat_rows)|component_rate_accounts|included_accounts,
+    native = index_item_account_rates(doc, rate_accounts=set(vat_rows)|component_rate_accounts|included_accounts|compound_accounts,
         signed_accounts=signed_accounts, allow_pending_details=allow_pending_details)
     original = observe_component_discount(doc, components, native, number=number, money=money, flag=flag) if needs_original else None
     has_template = item_template_mode(doc.get('items'))
@@ -326,7 +330,7 @@ def _prepare_vat_frame(doc, components, tax_by_id, component_modes, vat_rows, na
             if doc.currency == 'SAR' and component.accounting_amount != component.amount:
                 raise ComponentFinancialError('financial_tax_component_accounting_amount')
             plan = allocate_item_vat_groups(doc, row, component, lines,
-                number=number, money=money, returned=sign == -1, native_rates=native)
+                number=number, money=money, returned=sign == -1, native_rates=native, tax_rows=tax_by_id)
             allocation_plans.append((len(adjustments), plan))
             for line, allocated in zip(plan.groups, plan.amounts):
                 adjustments.append(DocumentAdjustment(component.identity, line.account, component.role,

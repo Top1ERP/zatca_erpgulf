@@ -1,5 +1,11 @@
 # Native-basis document adjustment allocation — DEV, 2027-01-01
 
+The later [compound basis increment](COMPOUND_COMPONENT_BASES.md) qualifies
+cent-exact native previous-amount/previous-total dependencies under this same
+explicit allocation policy. [Native discount windows](NATIVE_COMPONENT_DISCOUNTS.md)
+also supersede the blanket included/Grand Total price-presentation limits in
+the historical remaining-work section below. Wider obligations remain active.
+
 Workstream3 remains active. This extends d3bd2bf's single classified adjustment
 into separately reconciled item VAT groups without changing recorded ERP money.
 No live source/site, authority API, installed/dummy Company or adoption action.
