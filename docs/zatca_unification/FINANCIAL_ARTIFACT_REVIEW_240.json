@@ -1,0 +1,33 @@
+{
+  "reviewed": "2027-01-01",
+  "scope": "Complete synthetic unsigned financial fragment bytes, XML elements, order, text/tails and attributes; no full UBL, GL, SDK, authority, adoption or approval.",
+  "baseline": "2e97708e115e31c675182647d10829d6175e7449",
+  "runtime_commit": "d412642c3d6594c22a2cb25933464d8762700eb2",
+  "input_sha256": "ba2e4c40b096919adcd4456518c5da618af34d9ddf4eab2a908b920ac2ec6e5b",
+  "artifacts": 448,
+  "originals": 240,
+  "current": 208,
+  "artifact_status_counts": {
+    "BLOCKED": 32,
+    "IDENTICAL": 48,
+    "XML_EVENTS_CHANGED": 160
+  },
+  "baseline_status_counts": {
+    "BLOCKED": 32,
+    "IDENTICAL": 48,
+    "REVIEW": 160
+  },
+  "detailed_json_sha256": "7c456656744603985a3e55ed43348cfaa704772834828f222d74fc4823ff04b8",
+  "compact_csv_sha256": "9b7e9894be783b1cffb9b96ebc16cdd96bbf4b85158b7a50aec3b83227cffa38",
+  "producer_sha256": {
+    "tools/review_financial_artifacts.py": "46f60ade49255b3d14ee91ab618d2c15e44858b232dd85acc7699b08ac888eea",
+    "zatca_erpgulf/zatca_erpgulf/tests/test_financial_artifact_review.py": "3bd37d741c3353fb55645664bdca04cd249debeac98e9f51fdf2ac5f1b0a4221",
+    "zatca_erpgulf/zatca_erpgulf/tests/test_baseline_tax_compatibility.py": "480fd0a93d85b90f05f65dea45357ac2777beb3a211d2e07cab892318f496628"
+  },
+  "original_currency_issues": 40,
+  "current_currency_issues": 0,
+  "event_changes": 17388,
+  "summary_opaque_cases": 10,
+  "accepted": false,
+  "approved": false
+}

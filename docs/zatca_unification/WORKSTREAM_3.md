@@ -1,5 +1,15 @@
 # Workstream3 — financial compatibility and advances
 
+Current original240 review now binds actual original/current fragment bytes to
+their summaries and complete XML event deltas, including currencies and fields
+absent from the summary. All448 expected fragments have explicit custody and32
+blocked current files must remain absent. The compact240 index and detailed
+local event record retain48 identical/160 review/32 blocked with every approval
+false. Concrete currency findings and scope:
+[FINANCIAL_ARTIFACT_REVIEW.md](FINANCIAL_ARTIFACT_REVIEW.md).
+This is complete fragment evidence, not full assembled UBL or accounting
+adoption. Workstream3 remains active.
+
 Current declared item-group allocation also qualifies a bounded cent-exact
 native compound basis. Previous amount versus previous total, Actual/net/
 quantity and nested dependencies consume their own scoped rates and full DOC
@@ -377,7 +387,7 @@ requirements remain active. No Workstream4 transition or external acceptance.
 
 | Requirement | Current evidence | Remaining engineering proof |
 | --- | --- | --- |
-| Original240 compatibility | Frozen original2e97708 and historical CSV retain91/117/32. Current nominal source valuation yields48 identical/160 review/32 blocked, recorded separately in NOMINAL_SOURCE_REVIEW_240.csv with no approval; the original fixture is untouched | Resolve each intended difference/rejection against source ownership/accounting and complete full XML comparison, not just matching header totals |
+| Original240 compatibility | Frozen original2e97708 and historical CSV retain91/117/32. Current nominal source valuation yields48 identical/160 review/32 blocked. New independent complete-fragment audit binds448 fresh artifacts, all before/after XML events and currency diagnostics to a240 index; all approval flags remain false and the original fixture/CSV are untouched | Resolve each intended difference/rejection against native source/accounting and complete assembled UBL, beyond the now-audited financial fragments; no matching header or byte hash grants adoption |
 | Tax source ownership | Declared Item Tax Template selectors, strict per-account v15/v16 readers and qualified native16 inactive-companion semantics; POS checks account scope/amounts. Legacy Sales native readers retain first-rate/summed-rate behaviors | Complete both invoice/item-template source scope and several VAT accounts/multiple active components per physical row. Establish explicit non-VAT charge/deduction ownership; do not infer roles from Account type or rate |
 | Discounts and inclusive prices | Native15/16 original/current discount and inclusive basis, mixed groups, actual final nets, original/current Grand VAT, quantity/line-price display and foreground/worker/Debug/Compliance use a common full proof; source half-cent/pending and invoice-default routes qualify separately. Cent-exact compound amount/total dependencies and two exact Grand Total examples also qualify | Complete fractional/included/custom compound allocation and wider precision, full/nominal/cash/advance/history workflows and charges; retain explicit larger cash/VAT holds, no second allowance or second inclusive-tax division |
 | VAT groups, FX and rounding | Shared half-up group arithmetic, per-account reconciliation and recorded accounting-VAT header policies; current matrix exposes unchanged output/source mismatches | Reconcile line nets, category/rate totals, actual document VAT and SAR VAT with native settings/currency/precision. Qualify row-wise rounding, group merge, FX and return signs; retain coherent XML/QR money and show unsupported disagreement |

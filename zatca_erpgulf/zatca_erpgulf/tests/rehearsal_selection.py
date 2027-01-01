@@ -4,6 +4,7 @@ UI_SUITES = ("receivable_writeoff_ui",)
 
 
 LOCAL_SUITES = (
+    'financial_artifact_review',
     'component_compound_basis',
     'component_discount_accounting',
     'component_discount_source',

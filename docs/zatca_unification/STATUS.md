@@ -1,6 +1,59 @@
 # Implementation status — 2027-01-01
 
-## Current integration — source-owned compound document components
+## Current integration — complete original/current financial-fragment audit
+
+An independent offline auditor now re-reads the exact original/current XML
+fragments, verifies their summary binding and records all element/order/text/
+tail/attribute events, not just totals. Exact bytes and per-case event hashes
+bind the compact240 index to detailed local before/after records. Prefix-only
+serialization is distinguished from XML-event changes, and source currency is
+diagnosed independently even if both files are identical. Matrix validation
+precedes artifact filenames; missing/stale/contradictory files stop the audit.
+Scope, replay command, concrete currency finding and evidence:
+[FINANCIAL_ARTIFACT_REVIEW.md](FINANCIAL_ARTIFACT_REVIEW.md).
+
+The new module creates448 fresh fragments through the unchanged original240
+producer with only its artifact directory redirected to an owned fixture.
+Results remain48 identical/160 review/32 blocked, all approvals false. Every
+one of160 differences has XML-event changes, including10 previously opaque
+summary-only labels. Forty old USD POS detailed TaxTotals carry a SAR currency
+attribute while representing DOC tax. Current available artifacts have zero
+currency findings:24 of those40 have current output; the other16 are blocked,
+so no fix is inferred for an absent artifact. No monetary builder or calculation
+changes in this increment.
+
+The initial new/prior-review selection passes62 in7.27s. The complete
+artifact/review/offline-runner selection passes156 in9.93s, including28 new
+controls plus all41 existing monetary review and87 offline rehearsal cases.
+The28 include one fresh complete240-matrix probe; underlying240 producer
+assertions are not presented as240 additional pytest cases. New controls cover
+unrepresented price/quantity/duplicate monetary nodes, currencies, element
+order, comments/tails, lexical prefix changes, stale/missing files, mismatched
+summaries, unsafe scope and input approval markers. Runs overlap, not additive.
+The final retained-index follow-up passes157 in11.18s, including29 new cases.
+Its added control requires the committed240 CSV and detailed-event manifest
+to reproduce byte-for-byte from fresh fragments, with exact producer/tool pins
+and no approval. No runtime or monetary policy changes follow these results.
+
+| Selection | Local log under `/tmp` |
+| --- | --- |
+| Initial new/prior review62 | `zatca-axis3-artifact-review-first.log` |
+| Final artifact/review/offline156 | `zatca-axis3-artifact-review-final.log` |
+| Final retained-index/artifact/review/offline157 | `zatca-axis3-artifact-review-retained.log` |
+
+The compact index and metadata are FINANCIAL_ARTIFACT_REVIEW_240.csv/json.
+Detailed event JSON remains in `/tmp/zatca-axis3-artifact-review-qualified`;
+its hash is retained in metadata with input, producer/tool and runtime pins.
+The historical monetary CSVs/fixtures remain unchanged. Mandatory offline
+guards deny network/site initialization. Registration is333 local/179 private/
+1 UI. No runtime, field, site, service or authority API operation; unchanged
+runtime/UI/private SQL/fixed81 lanes are not claimed as rerun for this pure
+review-tool increment. Workstream3 remains active: these are complete financial
+fragments, not full assembled/signed UBL, GL or adoption evidence. Wider
+financial/advance/history work remains; installed15/16, SDK/scanner and fictional
+Company restore/adoption remain separately gated. No Workstream4 transition.
+
+## Previous integration — source-owned compound document components
 
 Explicit item-VAT-group allocation now admits cent-exact native previous-row
 amount/total bases instead of rejecting those charge types wholesale. A pure
