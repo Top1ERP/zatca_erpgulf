@@ -7,7 +7,7 @@ their own saved amount, declared VAT account/category/rate and reason.
 """
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, localcontext
 
 from .account_tax_rates import AccountTaxRateError, index_item_account_rates
@@ -19,6 +19,9 @@ from .tax_components import ROLE_FIELD, TaxComponentError, observe_tax_component
 from .vat_math import vat_from_group
 from .vat_classification import CATEGORIES, REASON_CATEGORIES
 from .component_price_presentation import ComponentPriceError, prepare_component_price
+from .component_discount_source import (
+    BeforeDiscountTax, ComponentDiscountError, observe_component_discount,
+)
 from .component_allocation import (
     ALLOCATION_FIELD, BY_ITEM_VAT, ComponentAllocationError, allocation_mode, allocate_item_vat_groups,
     reconcile_allocation_ties,
@@ -123,6 +126,7 @@ class ComponentFinancials:
     charges: Decimal
     allowances: Decimal
     rounding: Decimal
+    source_payable_adjustment: Decimal = ZERO
 
 
 def has_document_adjustments(doc):
@@ -139,8 +143,8 @@ def prepare_component_financials(doc, *, read_doc, allow_pending_details=False):
 
     Native row/account/cumulative observations and fiscal category/rate sums
     qualify independently. A matching grand total cannot hide a VAT difference.
-    Grand Total discounts with a remaining fiscal residual stay held; this
-    reader does not invent a balancing adjustment. Advance settlement/reference
+    Source-owned before/after windows can explain a bounded payable adjustment;
+    unproved residuals stay held and VAT is never repaired. Advance settlement/reference
     and nominal/nontrade modes retain their separate engineering boundaries.
     """
     # Opt-in discovery inspects physically supplied values, like the existing
@@ -154,7 +158,7 @@ def prepare_component_financials(doc, *, read_doc, allow_pending_details=False):
             return _prepare(doc, read_doc, allow_pending_details=allow_pending_details)
         except TaxComponentError as error:
             raise ComponentFinancialError('financial_tax_components:'+error.code) from None
-        except (ComponentAllocationError, ComponentPriceError) as error:
+        except (ComponentAllocationError, ComponentPriceError, ComponentDiscountError) as error:
             raise ComponentFinancialError(error.code) from None
         except (AccountTaxRateError, InvoiceCurrencyError,
                 ItemTemplateModeError, VatSelectionError, RoundingSourceError) as error:
@@ -174,9 +178,9 @@ def _prepare(doc, read_doc, *, allow_pending_details=False):
     company = read_doc('Company', doc.company)
     bind_invoice_currency(doc.currency, company.get('default_currency'), invoice_override=doc.get('company_currency'))
     show_discount = flag(company.get('custom_submit_line_item_discount_to_zatca'))
-    if show_discount and (any(flag(row.get('included_in_print_rate')) for row in doc.taxes)
-            or money(doc.get('discount_amount') or 0) != 0 and doc.get('apply_discount_on') != 'Net Total'):
-        raise ComponentFinancialError('financial_tax_component_gross_price_presentation')
+    needs_original = show_discount or (doc.get('apply_discount_on') == 'Grand Total'
+        and money(doc.get('discount_amount') or 0) != 0) or any(
+            flag(row.get('included_in_print_rate')) for row in doc.taxes)
     tax_by_id = {row.get('name'): row for row in doc.taxes}
     component_modes = {row.identity: allocation_mode(tax_by_id[row.identity])
         for row in components.components if row.role != 'VAT'}
@@ -188,10 +192,14 @@ def _prepare(doc, read_doc, *, allow_pending_details=False):
     component_rate_accounts = {row.account for row in components.components
         if row.role != 'VAT' and component_modes[row.identity] == BY_ITEM_VAT
         and tax_by_id[row.identity].get('charge_type') in ('On Net Total', 'On Item Quantity')}
+    included_accounts = {row.get('account_head') for row in doc.taxes
+        if needs_original and flag(row.get('included_in_print_rate')) and row.get('charge_type') != 'Actual'}
+    signed_accounts = component_rate_accounts | (included_accounts-set(vat_rows))
     # One physical identity/rate index serves all consumed VAT and component
     # rates; do not rebuild the complete item/tax graph for each fee row.
-    native = index_item_account_rates(doc, rate_accounts=set(vat_rows)|component_rate_accounts,
-        signed_accounts=component_rate_accounts, allow_pending_details=allow_pending_details)
+    native = index_item_account_rates(doc, rate_accounts=set(vat_rows)|component_rate_accounts|included_accounts,
+        signed_accounts=signed_accounts, allow_pending_details=allow_pending_details)
+    original = observe_component_discount(doc, components, native, number=number, money=money, flag=flag) if needs_original else None
     has_template = item_template_mode(doc.get('items'))
     masters = {}
     def read(dt, name):
@@ -213,14 +221,6 @@ def _prepare(doc, read_doc, *, allow_pending_details=False):
             for field in ('custom_zatca_tax_category', 'custom_exemption_reason_code')}
     invoice_source = source
     lines, identities = [], set()
-    account_bases, fiscal_bases, fiscal_reasons = defaultdict(lambda: ZERO), defaultdict(lambda: ZERO), {}
-    def add(account, category, code, rate, reason, net):
-        key = code, rate, reason
-        if (code, rate) in fiscal_reasons and fiscal_reasons[code, rate] != reason:
-            raise ComponentFinancialError('financial_tax_component_exemption_conflict')
-        fiscal_reasons[code, rate] = reason
-        fiscal_bases[key] += net
-        account_bases[account, category, rate, reason] += net
     for item in doc.items:
         identity = str(item.get('idx'))
         if not identity.isdecimal() or int(identity) <= 0 or identity in identities:
@@ -269,15 +269,51 @@ def _prepare(doc, read_doc, *, allow_pending_details=False):
             raise ComponentFinancialError('financial_tax_component_unit_price')
         gross = None
         if show_discount:
-            presentation = prepare_component_price(item, net=net, qty=qty, sign=sign, number=number, money=money)
+            presentation = prepare_component_price(item, net=net, qty=qty, sign=sign, number=number, money=money,
+                original=original.items[item.get('name')])
             price, gross = presentation.net, presentation.gross
         lines.append(ComponentLine(item, identity, account, category, code, reason, rate, net, qty, price, gross))
-        add(account, category, code, rate, reason, net)
-    if show_discount:
-        shares = sum((money(line.item.get('distributed_discount_amount') or 0)*sign for line in lines), ZERO)
-        originals = sum((money(line.item.get('amount'))*sign for line in lines), ZERO)
-        if shares != money(doc.get('discount_amount') or 0)*sign or originals != money(doc.get('total'))*sign:
-            raise ComponentFinancialError('financial_tax_component_price_discount_scope')
+    adjustments, breakdown = _prepare_vat_frame(doc, components, tax_by_id,
+        component_modes, vat_rows, native, lines, sign)
+    if original is not None and original.original_components is not None:
+        # Grand Total retains original tax_amount. Its original account/group
+        # VAT must qualify through the same proof as the current fiscal frame.
+        before_lines = [replace(line, net=original.items[line.item.get('name')].net_before) for line in lines]
+        before_rows = {name: BeforeDiscountTax(row) for name, row in tax_by_id.items()}
+        before_vat = {account: before_rows[row.get('name')] for account, row in vat_rows.items()}
+        _prepare_vat_frame(doc, original.original_components, before_rows,
+            component_modes, before_vat, native, before_lines, sign)
+    line_net = sum((line.net for line in lines), ZERO)
+    net = line_net+components.charges-components.allowances
+    source_adjustment = original.payable_adjustment if original is not None else ZERO
+    if (line_net != money(doc.get('net_total'))*sign or net < 0
+            or net+components.vat+source_adjustment != money(doc.get('grand_total'))*sign):
+        raise ComponentFinancialError('financial_tax_component_document_totals')
+    disabled = rounding_disabled(doc, flag=flag, amount=number)
+    rounding = source_adjustment + (ZERO if disabled else money(doc.get('rounding_adjustment'))*sign)
+    if not disabled and net+components.vat+rounding != money(doc.get('rounded_total'))*sign:
+        raise ComponentFinancialError('financial_tax_component_rounded_total')
+    return ComponentFinancials(tuple(lines), tuple(adjustments), breakdown, line_net, net,
+        components.vat, components.accounting_vat, components.charges, components.allowances, rounding, source_adjustment)
+
+
+def _prepare_vat_frame(doc, components, tax_by_id, component_modes, vat_rows, native, lines, sign):
+    """Reconcile a source-owned current or retained-before fiscal VAT frame.
+
+    Category/account ownership is already bound on lines. Both windows use
+    this same allocation and account/group proof, without rerendering a past
+    invoice, rereading masters or replacing stored ERP amounts.
+    """
+    account_bases, fiscal_bases, fiscal_reasons = defaultdict(lambda: ZERO), defaultdict(lambda: ZERO), {}
+    def add(account, category, code, rate, reason, net):
+        key = code, rate, reason
+        if (code, rate) in fiscal_reasons and fiscal_reasons[code, rate] != reason:
+            raise ComponentFinancialError('financial_tax_component_exemption_conflict')
+        fiscal_reasons[code, rate] = reason
+        fiscal_bases[key] += net
+        account_bases[account, category, rate, reason] += net
+    for line in lines:
+        add(line.account, line.category, line.code, line.rate, line.reason, line.net)
     adjustments, allocation_plans = [], []
     for component in components.components:
         if component.role == 'VAT':
@@ -353,13 +389,4 @@ def _prepare(doc, read_doc, *, allow_pending_details=False):
         raise ComponentFinancialError('financial_tax_component_group_vat')
     if doc.currency == 'SAR' and components.accounting_vat != components.vat:
         raise ComponentFinancialError('financial_tax_component_accounting_vat')
-    line_net = sum((line.net for line in lines), ZERO)
-    net = line_net+components.charges-components.allowances
-    if line_net != money(doc.get('net_total'))*sign or net < 0 or net+components.vat != money(doc.get('grand_total'))*sign:
-        raise ComponentFinancialError('financial_tax_component_document_totals')
-    disabled = rounding_disabled(doc, flag=flag, amount=number)
-    rounding = ZERO if disabled else money(doc.get('rounding_adjustment'))*sign
-    if not disabled and net+components.vat+rounding != money(doc.get('rounded_total'))*sign:
-        raise ComponentFinancialError('financial_tax_component_rounded_total')
-    return ComponentFinancials(tuple(lines), tuple(adjustments), breakdown, line_net, net,
-        components.vat, components.accounting_vat, components.charges, components.allowances, rounding)
+    return tuple(adjustments), breakdown

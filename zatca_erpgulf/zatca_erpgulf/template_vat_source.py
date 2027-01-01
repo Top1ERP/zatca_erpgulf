@@ -8,7 +8,7 @@ account/rate/amount observations. No data repair, persistence or HTTP occurs.
 from .issuing_reads import read_issuing_doc
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
-from types import SimpleNamespace
+from types import MappingProxyType, SimpleNamespace
 import frappe
 
 from zatca_erpgulf.ksa_compliance.item_vat_selection import (
@@ -82,8 +82,41 @@ def declared_vat_row(template, *, runtime, translate, company=None):
     return selection.row if selection is not None else None
 
 
-def item_vat_rows(template, *, runtime, translate, company=None):
-    """Default callers keep their existing list; opt-in callers get the VAT row."""
+@dataclass(frozen=True, repr=False)
+class ComponentTemplateProjection:
+    """Preparation-local VAT rows, not a credential or permission token."""
+    accounts: object
+
+
+def prepare_component_templates(doc, *, runtime, translate):
+    """Prepare active component ownership once for the legacy guard loop."""
+    from zatca_erpgulf.ksa_compliance.component_financials import has_document_adjustments
+    if not has_document_adjustments(doc):
+        return None
+    from .component_financial_xml import checked_component_financials
+    prepared = checked_component_financials(doc, runtime=runtime, translate=translate)
+    if prepared is None:
+        fail_declared_vat(runtime, translate, 'financial_tax_component_template_source')
+    accounts = {}
+    for line in prepared.lines:
+        name = line.item.get('item_tax_template')
+        if name:
+            if name in accounts and accounts[name] != line.account:
+                fail_declared_vat(runtime, translate, 'financial_tax_component_template_source')
+            accounts[name] = line.account
+    return ComponentTemplateProjection(MappingProxyType(accounts))
+
+
+def item_vat_rows(template, *, runtime, translate, company=None, projection=None):
+    """Legacy selection or rows owned by a complete component preparation."""
+    if projection is not None:
+        if type(projection) is not ComponentTemplateProjection:
+            fail_declared_vat(runtime, translate, 'financial_tax_component_template_projection')
+        wanted = projection.accounts.get(template.get('name'))
+        rows = [row for row in template.get('taxes') or [] if row.get('tax_type') == wanted]
+        if not wanted or len(rows) != 1:
+            fail_declared_vat(runtime, translate, 'financial_tax_component_template_source')
+        return rows
     row = declared_vat_row(template, runtime=runtime, translate=translate, company=company)
     return [row] if row is not None else list(getattr(template, "taxes", []) or [])
 
@@ -260,6 +293,14 @@ def verified_declared_templates(doc, *, runtime, translate, sales=True):
     permits them. Ambiguous multirow templates retain the explicit declaration
     requirement; missing legacy Company metadata does not acquire a new bypass.
     """
+    # Explicit native component roles own active fee/allowance companions.
+    # Worker/foreground guards must use their complete financial proof rather
+    # than ask the legacy VAT-only selector to silently discard those rows.
+    # Physical opt-in discovery leaves all legacy template reads unchanged.
+    from zatca_erpgulf.ksa_compliance.component_financials import has_document_adjustments
+    if has_document_adjustments(doc):
+        from .component_financial_xml import checked_component_financials
+        return checked_component_financials(doc, runtime=runtime, translate=translate) is not None
     context = DeclaredVatContext(doc, runtime, translate, require_sales_currency=sales)
     templates = []
     for item in doc.items:

@@ -31,7 +31,9 @@ from frappe import _
 import frappe
 from .invoice_type_xml import populate_invoice_type
 from .sales_item_xml import populate_sales_items
-from zatca_erpgulf.zatca_erpgulf.template_vat_source import item_vat_rows, DeclaredVatError, verified_declared_templates
+from zatca_erpgulf.zatca_erpgulf.template_vat_source import (
+    item_vat_rows, DeclaredVatError, verified_declared_templates, prepare_component_templates,
+)
 from zatca_erpgulf.zatca_erpgulf.document_tax_xml import (
     DocumentTaxTools, populate_document_tax,
 )
@@ -1163,6 +1165,7 @@ def zatca_background(invoice_number, source_doc, bypass_background_check=False):
                     " all items must have an Item Tax Template."
                 )
             )
+        component_templates = prepare_component_templates(sales_invoice_doc, runtime=frappe, translate=_)
         tax_categories = set()
         for item in sales_invoice_doc.items:
             if item.item_tax_template:
@@ -1171,7 +1174,7 @@ def zatca_background(invoice_number, source_doc, bypass_background_check=False):
                 )
                 zatca_tax_category = item_tax_template.custom_zatca_tax_category
                 tax_categories.add(zatca_tax_category)
-                for tax in item_vat_rows(item_tax_template, runtime=frappe, translate=_):
+                for tax in item_vat_rows(item_tax_template, runtime=frappe, translate=_, projection=component_templates):
                     tax_rate = float(tax.tax_rate)
 
                     if f"{tax_rate:.2f}" not in [
@@ -1592,6 +1595,7 @@ def _process_submitted_invoice(doc, _method=None, bypass_background_check=False)
                             " all items must have an Item Tax Template."
                         )
                     )
+        component_templates = prepare_component_templates(sales_invoice_doc, runtime=frappe, translate=_)
         tax_categories = set()
         for item in sales_invoice_doc.items:
             if item.item_tax_template:
@@ -1600,7 +1604,7 @@ def _process_submitted_invoice(doc, _method=None, bypass_background_check=False)
                 )
                 zatca_tax_category = item_tax_template.custom_zatca_tax_category
                 tax_categories.add(zatca_tax_category)
-                for tax in item_vat_rows(item_tax_template, runtime=frappe, translate=_):
+                for tax in item_vat_rows(item_tax_template, runtime=frappe, translate=_, projection=component_templates):
                     tax_rate = float(tax.tax_rate)
 
                     if f"{tax_rate:.2f}" not in [

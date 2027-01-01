@@ -460,7 +460,8 @@ def _validate(content, doc, company_currency, read_template, read_advance, read_
     match('financial_document_net', amounts['TaxExclusiveAmount'],
         component_financials.net if component_financials is not None else source_net)
     match('financial_gross_equation', amounts['TaxInclusiveAmount'], amounts['TaxExclusiveAmount'] + tax)
-    discount_rounding = ZERO if component_financials is not None else discount_payable_adjustment(doc, source_net, tax, amount=q2)
+    discount_rounding = (component_financials.source_payable_adjustment if component_financials is not None
+        else discount_payable_adjustment(doc, source_net, tax, amount=q2))
     match('financial_document_gross', amounts['TaxInclusiveAmount'] + discount_rounding, abs(q2(doc.get('grand_total'))))
     disabled = rounding_disabled(doc, flag=flag, amount=number)
     rounding = (ZERO if disabled else q2(doc.get('rounding_adjustment')) * (-1 if flag(doc.get('is_return')) else 1)) + discount_rounding

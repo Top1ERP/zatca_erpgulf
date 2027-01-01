@@ -1,6 +1,74 @@
 # Implementation status — 2027-01-01
 
-## Current integration — exclusive component unit-price source ownership
+## Current integration — native component discount windows and inclusive prices
+
+Declared components now reconcile original/current Grand Total discount money,
+included price bases and the existing Company line-discount presentation. One
+pure native source window feeds the same current and retained-original VAT
+proof. Final saved nets remain authoritative; stored distributed shares are
+metadata, not a second discount. Included unit prices use final net/quantity,
+and only the original unit discount is normalized through the native basis.
+Shared foreground/worker Sales/POS metadata guards now delegate to the full
+component proof instead of rejecting an explicitly owned fee companion through
+the legacy VAT-only selector. Legacy/no-role selection remains lazy and intact.
+Scope, monetary examples and larger native cash holds:
+[NATIVE_COMPONENT_DISCOUNTS.md](NATIVE_COMPONENT_DISCOUNTS.md).
+
+This changes development eligibility and the use of saved share metadata; it
+does not repair ERP values or adopt the financial changes. A source-owned
+one-cent payable disposition composes once with configured rounding; VAT must
+qualify independently in both Grand Total windows. An original VAT-account
+swap cannot hide behind matching header sums. Larger native differences stay
+review even when SAR GL balances. The documented native default0 example has
+cash233 versus fiscal233.25; its USD GL rejects the corresponding base gap.
+The invoice default15 counterpart qualifies. No customer setting is changed.
+
+Qualification lanes below overlap and are not additive or customer invoices.
+Source coverage includes native15/16, Sales/POS, SAR/USD, invoice defaults and
+item templates, Actual/net/quantity fees, charges/allowances, mixed VAT groups,
+returns, inclusion, Net/Grand/no discounts and line discounts. The144-case
+half-cent probe additionally checks Commercial/Banker's/legacy rounding and
+row rounding, preserving source VAT or explicitly holding its disagreement.
+The96 pending cases distinguish native16 pre-save object pairs from strict
+physical rendering. The final64 source cases and512 private cases cover the
+invoice-default route without item templates. Their fixture leaves the second
+declared VAT account inactive; an accidentally activated duplicate was corrected
+in the fixture, not waived in production admission.
+
+| Selection | Passed / deselected | Local log under `/tmp` |
+| --- | --- | --- |
+| Original source configurations | 434 /0 | `zatca-axis3-discount-window-mixed.log` |
+| Prior pricing/components/allocation | 2470 /0 | `zatca-axis3-discount-window-prior.log` |
+| Full item-template private profiles | 640 /0 | `zatca-axis3-discount-window-private-integrated.log` |
+| Native GL/PLE | 8 /0 | `zatca-axis3-discount-window-accounting.log` |
+| Fixed81 profile | 20835 /0 | `zatca-axis3-discount-window-fixed81.log` |
+| Final source/accounting/financial/lifecycle selection | 3214 /0 | `zatca-axis3-discount-window-final-local.log` |
+| Final worker subset after DTO naming cleanup | 160 /480 | `zatca-axis3-discount-window-final-worker.log` |
+| Additional pending detail subset | 96 /439 | `zatca-axis3-discount-window-pending.log` |
+| Full native producer and original compatibility | 3360 /0 | `zatca-axis3-discount-window-native-original.log` |
+| Additional rounding subset | 144 /535 | `zatca-axis3-discount-window-rounding.log` |
+| Additional invoice-default source subset | 64 /679 | `zatca-axis3-discount-window-invoice-source.log` |
+| Final invoice-default private subset | 512 /640 | `zatca-axis3-discount-window-invoice-private-qualified.log` |
+
+The final source module contains743 cases; additions were exercised in the
+documented disjoint subsets after the earlier439-case full lane. The final
+private module contains1152 cases:640 template profiles and512 invoice-default
+profiles, with160 template worker cases repeated after the DTO rename. No
+single full1152 invocation is claimed. Registration is331 local/178 private/1 UI.
+Fresh3072 producer/report hashes and the regenerated12-outcome CSV remain exact;
+original financial review files and all approval flags remain unchanged.
+Mandatory guards deny external network/site init; private SQL is fixture-owned
+Unix only and every HTTP exchange is intercepted. Syntax/diff and immutable
+financial/LIVE witnesses are checked before publication. Unchanged UI, unrelated
+private accounting families and installed posting are not claimed as rerun.
+
+No live source/site/service change, field migration or authority API operation.
+Workstream3 remains active, including broader compound allocation, full/nominal/
+cash/advance/history and original financial decision reviews. Installed15/16,
+SDK/scanner and fictional Company restore/adoption remain separately gated.
+No Workstream4 transition or financial adoption approval.
+
+## Previous integration — exclusive component unit-price source ownership
 
 The Company line-discount setting now has a reconciled exclusive-price route
 for declared components instead of a blanket presentation hold. Native

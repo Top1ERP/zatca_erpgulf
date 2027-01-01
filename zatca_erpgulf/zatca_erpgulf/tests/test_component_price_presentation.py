@@ -91,7 +91,7 @@ def test_exclusive_native_gross_presentation_preserves_every_monetary_total(
     doc.save.assert_not_called(); doc.db_set.assert_not_called()
 
 
-@pytest.mark.parametrize('fault', ['amount', 'rate', 'net-rate', 'share', 'header-discount',
+@pytest.mark.parametrize('fault', ['amount', 'rate', 'net-rate', 'header-discount',
     'header-total', 'gross', 'inclusive', 'grand', 'negative-rate', 'negative-net-rate', 'negative-gross'])
 def test_unproved_price_source_is_not_repaired(monkeypatch, upstream16, fault):
     flt = framework(16, upstream16, monkeypatch, 'Commercial Rounding').flt
@@ -101,7 +101,6 @@ def test_unproved_price_source_is_not_repaired(monkeypatch, upstream16, fault):
     if fault == 'amount': item.amount += .01
     elif fault == 'rate': item.rate += 1
     elif fault == 'net-rate': item.net_rate += .01
-    elif fault == 'share': item.distributed_discount_amount = 1
     elif fault == 'header-discount': doc.discount_amount = 1
     elif fault == 'header-total': doc.total += 1
     elif fault == 'gross': item.rate_with_margin = 1
@@ -173,3 +172,20 @@ def test_source_unit_presentation_does_not_depend_on_the_exclusive_fee_basis(
     content = historical_financial_xml.render_current_financial_xml(doc, runtime=runtime)
     validate(content, doc, records)
     assert input_snapshot((doc, records)) == before
+
+
+@pytest.mark.parametrize('stored_share', [0, 1, -1, 999])
+def test_stored_share_metadata_does_not_replace_or_discount_the_final_net_again(
+        monkeypatch, upstream16, stored_share):
+    flt = framework(16, upstream16, monkeypatch, 'Commercial Rounding').flt
+    doc, records, runtime = priced_case(16, flt, line_discount=10, discount='net')
+    records['Company', doc.company].custom_submit_line_item_discount_to_zatca = 1
+    bind(monkeypatch, runtime)
+    expected = historical_financial_xml.render_current_financial_xml(doc, runtime=runtime)
+    for item in doc.items:
+        item.distributed_discount_amount = stored_share
+    snapshot = input_snapshot((doc, records))
+    content = historical_financial_xml.render_current_financial_xml(doc, runtime=runtime)
+    assert content == expected
+    validate(content, doc, records)
+    assert input_snapshot((doc, records)) == snapshot

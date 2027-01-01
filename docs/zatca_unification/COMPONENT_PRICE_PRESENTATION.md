@@ -1,5 +1,11 @@
 # Native exclusive pricing for declared document components
 
+This records the original exclusive-price increment and its historical
+qualification. [NATIVE_COMPONENT_DISCOUNTS.md](NATIVE_COMPONENT_DISCOUNTS.md)
+supersedes the stored-share equation and blanket included/Grand Total holds
+below with a complete original/current native budget and independent VAT proof.
+Other monetary and lifecycle boundaries remain active.
+
 ## Source policy and previous behavior
 
 Declared component preparation previously held every Company with
