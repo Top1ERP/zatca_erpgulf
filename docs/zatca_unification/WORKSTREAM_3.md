@@ -12,6 +12,15 @@ financial/custody/funding composition and wider partial/group rounding remain
 engineering work; this extension does not authorize financial adoption or close
 Workstream3.
 
+Actual-charge/allowance funding now also has native partial/full cash and
+write-off, complete ordinary-final GL, PLE/outstanding and allocation-return
+restoration/reuse evidence under the same signed-principal document. Final
+receivables conserve the source's actual account-currency collection, including
+recorded base rounding. This is a test-only qualification extension: complete
+initial/final XML/custody composition and wider funding/credit/reporting duties
+remain open. A transient concurrent engine-lock observation failure and the
+unchanged-assertion serial result are retained in STATUS.md.
+
 The following positive-charge increment is retained as historical evidence.
 Current advance metadata and recorded positive-principal release now use the
 explicit fiscal net/VAT split. Actual Charge accounts join principal instead

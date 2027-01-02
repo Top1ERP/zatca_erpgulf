@@ -2,6 +2,33 @@
 
 ## Current integration — signed allowance principal and reversible allocation
 
+The follow-up native collection qualification now covers Actual charges and
+allowances with partial/full cash and cash plus write-off, complete ordinary
+final GL, native PLE/outstanding SQL consumers and funded allocation-return
+restoration/reuse. The new44 first pass in28.88s. Their strengthened final module
+plus three prior consumer modules pass219 in128.43s. The selected36 direct
+legacy collection-fixture callers pass serially in21.70s,45 deselected; one
+earlier concurrent run had35 pass and a four-second engine-lock observation
+failure. The exact assertions/deadlines remain unchanged; timing sensitivity is
+recorded, not waived or claimed solved. Offline-policy87 pass in0.70s.
+Runtime sources, XML and financial decisions are unchanged from3d12ad2; this
+follow-up modifies only test fixtures, registration and documentation. Current
+registration is336 local/182 private/1 UI. Detailed scope/limits are in the native
+collection section of SIGNED_ADVANCE_PRINCIPAL.md. It adds no installed or
+initial-component issuance acceptance. Fixed81 was not redundantly rerun for
+this test-only follow-up; its last runtime qualification is retained below.
+
+| Funded consumer selection | Local log under `/tmp` |
+| --- | --- |
+| First new44 | `zatca-axis3-component-funding-first.log` |
+| Final new/prior219 | `zatca-axis3-component-funding-qualified.log` |
+| Concurrent legacy35 pass/1 failed/45 deselected | `zatca-axis3-component-funding-legacy-fixture.log` |
+| Serial legacy36/45 deselected | `zatca-axis3-component-funding-legacy-serial.log` |
+| Offline policy87 | `zatca-axis3-component-funding-offline.log` |
+
+The signed runtime increment's original evidence follows; its registration count
+is historical and is superseded by the follow-up count above.
+
 Declared allowance metadata and recorded releases now retain contra-income
 alongside positive principal. Complete account/currency/dimension keys are
 combined before sign classification; a positive merged key keeps the old path.

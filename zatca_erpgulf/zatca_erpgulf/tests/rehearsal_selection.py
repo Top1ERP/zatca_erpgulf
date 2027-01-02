@@ -304,6 +304,7 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    'advance_component_funding_mariadb',
     'advance_component_release_mariadb',
     'advance_reference_cache_mariadb',
     'component_compound_runtime_mariadb',

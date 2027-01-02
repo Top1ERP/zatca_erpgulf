@@ -329,7 +329,7 @@ def test_native_pos_cash_is_not_mistaken_for_the_issuance_principal(
     # the cash and write-off without changing bank/expense/VAT/income accounts.
 
 
-def merged_pos_original(c, ledger_connection, *, write_off=False):
+def merged_pos_original(c, ledger_connection, *, write_off=False, collected=None):
     """Execute ordinary/cash/write-off native GL followed by actual merging."""
     c.currencies.update(BANK='SAR', BANK2='SAR', WRITE='SAR')
     source = c.advance
@@ -337,9 +337,16 @@ def merged_pos_original(c, ledger_connection, *, write_off=False):
     source.write_off_account, source.write_off_cost_center = 'WRITE', 'COST'
     source.write_off_amount = 5 if write_off else 0
     source.base_write_off_amount = c.flt(source.write_off_amount*source.conversion_rate, 2)
-    source.payments = [NativeRecord(account=account, amount=amount,
-        base_amount=c.flt(amount*source.conversion_rate, 2))
-        for account, amount in [('BANK', 100), ('BANK2', 125 if write_off else 130)]]
+    gross = D(str(source.grand_total))
+    cash = gross-D(str(source.write_off_amount)) if collected is None else D(str(collected))
+    assert 0 <= cash <= gross-D(str(source.write_off_amount)) and cash == cash.quantize(D('.01'))
+    # Saved raw collection inputs precede unchanged native cash/write-off GL.
+    # Keep the existing100/130 or100/125 split for the ordinary230 fixture.
+    first = min(D(100), cash)
+    payments = [('BANK', first), ('BANK2', cash-first)]
+    source.payments = [NativeRecord(account=account, amount=float(value),
+        base_amount=c.flt(float(value)*source.conversion_rate, 2))
+        for account, value in payments if value]
     cached = c.runtime.get_cached_value
     c.runtime.get_cached_value = lambda dt, name, field: 'COST' if field == 'cost_center' else cached(dt, name, field)
     whole = []
@@ -352,7 +359,8 @@ def merged_pos_original(c, ledger_connection, *, write_off=False):
     whole = c.methods['toggle_debit_credit_if_negative'](whole)
     party_rows = [row for row in whole if row.account == 'AR']
     assert len(party_rows) == 1
-    assert party_rows[0].debit_in_transaction_currency == party_rows[0].credit_in_transaction_currency == 230
+    assert party_rows[0].debit_in_transaction_currency == gross
+    assert party_rows[0].credit_in_transaction_currency == cash+D(str(source.write_off_amount))
     assert party_rows[0].against == 'DEFERRED'  # Display text survives the first merged row, not cash attribution.
     with ledger_connection.cursor() as cursor:
         cursor.execute('DELETE FROM `tabGL Entry` WHERE voucher_no=%s', (source.name,))

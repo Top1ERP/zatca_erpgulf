@@ -73,3 +73,37 @@ final financial/custody/funding composition, broader rounding/legacy/cash modes
 and all Workstream3 obligations remain engineering work. No live source/site/
 service change, field migration, authority API operation or financial adoption.
 Installed15/16, SDK/scanner and fictional Company restore remain separately gated.
+
+## Native collection and receivable consumers
+
+A separate qualification extension joins Actual charges/allowances to native
+partial cash, full cash and cash plus write-off. The shared collection fixture
+now takes the natively calculated source gross instead of assuming230. Its
+ordinary230 case retains exactly the earlier100/130 or100/125 payment split.
+Only saved payment/write-off inputs are added before the unchanged native GL
+builders and merger; no tax/item amount is repaired afterward.
+
+The36 complete-final cases cover15/16, SAR/SAR, USD/USD and USD/SAR, both declared
+roles and all three collection modes. Two successive allocations close original
+principal and VAT without posting new bank/write-off entries. Actual native PLE
+mapping and outstanding updates run against real fixture-owned SQL. Combined
+final receivables equal their native original amount less the independently
+recorded source collection in account currency, including actual saved base
+rounding; they do not depend on reconverting gross at today's FX. Ordinary final
+VAT remains present while original advance VAT is released exactly once.
+
+Eight further USD allowance cases reverse a funded allocation in two parts,
+restore the exact original receivable balance and reuse the complete advance.
+Partial cash and cash plus write-off remain separately attributed. These are
+allocation reversals; complete native credit-note posting, wider source funding
+and initial-component XML/custody composition still require their own proof.
+
+All44 new cases initially pass in28.88s. The strengthened complete new module
+and three previous collection/settlement/account-bridge modules pass219 in
+128.43s. All36 direct legacy collection-fixture callers selected in the recorded
+ledger module pass serially in21.70s, with45 unrelated cases deselected. A first
+concurrent run had35 pass and one failure to observe an engine lock wait within
+the existing four-second fixture window. The serial check retains every deadline
+and assertion; no product retry delay or claim that timing sensitivity is solved.
+The mandatory offline policy selection passes87 in0.70s. Logs are in STATUS.md.
+This extension changes test inputs/evidence only; runtime source is unchanged.
