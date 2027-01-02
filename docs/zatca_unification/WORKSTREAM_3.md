@@ -1,5 +1,16 @@
 # Workstream3 — financial compatibility and advances
 
+Current advance metadata and recorded positive-principal release now use the
+explicit fiscal net/VAT split. Actual Charge accounts join principal instead
+of VAT; declared VAT accounts retain their own source totals. Native zero-net
+goods, full/partial use, exact closure, credit normalization and native outer
+posting are qualified separately. A frozen prior-caller comparison records the
+real0.03 partial VAT/principal difference with all approvals false. Scope:
+[ADVANCE_COMPONENT_RELEASE.md](ADVANCE_COMPONENT_RELEASE.md).
+Initial issuance guards remain: full original/final custody/funding composition,
+signed allowances, wider partial/group rounding and activation remain engineering
+work. Workstream3 is active; no field/site setup or financial adoption.
+
 Current original-reference observations distinguish declared fiscal net/VAT
 from the ERP line-net/mixed-tax header. Accepted/reviewed-original callers keep
 their existing custody gates; adjusted historical groups cannot fall back to
@@ -403,7 +414,7 @@ requirements remain active. No Workstream4 transition or external acceptance.
 | Tax source ownership | Declared Item Tax Template selectors, strict per-account v15/v16 readers and qualified native16 inactive-companion semantics; POS checks account scope/amounts. Legacy Sales native readers retain first-rate/summed-rate behaviors | Complete both invoice/item-template source scope and several VAT accounts/multiple active components per physical row. Establish explicit non-VAT charge/deduction ownership; do not infer roles from Account type or rate |
 | Discounts and inclusive prices | Native15/16 original/current discount and inclusive basis, mixed groups, actual final nets, original/current Grand VAT, quantity/line-price display and foreground/worker/Debug/Compliance use a common full proof; source half-cent/pending and invoice-default routes qualify separately. Cent-exact compound amount/total dependencies and two exact Grand Total examples also qualify | Complete fractional/included/custom compound allocation and wider precision, full/nominal/cash/advance/history workflows and charges; retain explicit larger cash/VAT holds, no second allowance or second inclusive-tax division |
 | VAT groups, FX and rounding | Shared half-up group arithmetic, per-account reconciliation and recorded accounting-VAT header policies; current matrix exposes unchanged output/source mismatches | Reconcile line nets, category/rate totals, actual document VAT and SAR VAT with native settings/currency/precision. Qualify row-wise rounding, group merge, FX and return signs; retain coherent XML/QR money and show unsupported disagreement |
-| Advance and final invoices | Existing386 references, legacy/direct choices, source access/currency/party checks and aggregate/settlement inspection. Retained adjusted-original groups now bind fiscal net/VAT separately from mixed ERP headers; original group VAT and cached exact invoice data qualify independently without today's masters | Join initial component UI/resource/GL roles and signed allowance budgets before removing its issuance hold; complete partial/multiple/legacy allocation, returns/cancel/relink/outstanding and native calculation. Preserve original IDs/UUIDs/timestamps and prove no double VAT/prepayment |
+| Advance and final invoices | Existing386 references, legacy/direct choices, source access/currency/party checks and aggregate/settlement inspection. Adjusted-original groups bind fiscal net/VAT and exact owned cache data without today's masters. Positive Charge metadata/recorded principal now use that fiscal split; native full/partial/credit/outer-posting and zero-net goods qualify with explicit unapproved monetary review | Complete initial component original/final custody/funding composition and signed allowance budgets before removing its issuance hold; wider partial/group rounding, multiple/legacy allocation, returns/cancel/relink/outstanding and native calculation. Preserve original IDs/UUIDs/timestamps and prove no double VAT/prepayment |
 | Accounting and reporting | Pinned15/16 calculation, GL monetary/outer-posting/cash/distribution bodies join actual application recorded-component release and private SQL; the diagnosed cumulative base residual closes | Complete full cash/charge/VAT-report/outstanding consumer reconciliation and legacy attribution/source provenance. Installed GL evidence remains workstream5; a balanced synthetic map or isolated principal is insufficient |
 | Runtime adoption and user outcomes | Lifecycle contracts from workstreams1/2, existing aggregate translation/English diagnostics and canonical financial composition | Validate ordinary Sales, Sales is_pos, POS, workers, Debug and Compliance with the same financial gate. A rejection must precede committed issuance/transport, retain current permissions and display one localized outcome |
 

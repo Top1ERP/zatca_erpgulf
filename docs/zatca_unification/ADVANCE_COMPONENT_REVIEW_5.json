@@ -1,0 +1,112 @@
+{
+  "reviewed": "2027-01-02",
+  "scope": "Synthetic native SAR advance with goods200, Actual charge20 and VAT33. Prior caller bodies and current recorded plans use shared unchanged positive ledger primitives. No installed, authority, SDK or adoption evidence.",
+  "prior_revision": "6b1d674b3bd6ce9a32d28cc9b8a7b4706e928af8",
+  "csv_sha256": "22d4ed175a9db118446c06a134e7a2d4346a28afd6019e5ae1a6b36760460e44",
+  "source_sha256": {
+    "zatca_erpgulf/zatca_erpgulf/advance_deduction.py": "283fe72b1e0671ce666ffe79eb90c62f8cffb3d1df822d26c9a96e045904253c",
+    "zatca_erpgulf/zatca_erpgulf/advance_ledger_release.py": "eedcc238604b09a333be2977d48c886d35339cd73d1d8631c897417940477580",
+    "zatca_erpgulf/zatca_erpgulf/tests/native_advance_component_fixture.py": "a0bc8925de90817d037f8619b2c1ddb18b882d9157ff7b9b95bde8d2cfbb78cb",
+    "zatca_erpgulf/zatca_erpgulf/tests/test_advance_component_release.py": "7807c3599c0e9a0efaccde91b0f4c2c7dd65eede4af9961e86f8a2a24f33bf94",
+    "zatca_erpgulf/zatca_erpgulf/tests/fixtures/advance_charge_prior_6b1d674.py": "36cceab11ede8441df1a60c39fe2d91337ae5a6e2565352067b706df4ea76cb2",
+    "zatca_erpgulf/zatca_erpgulf/tests/fixtures/advance_charge_prior_6b1d674.json": "21f6efcafc8d1d53837f353f20d61ecf4779b07e18a543b388ab5353fa4b988d"
+  },
+  "cases": [
+    {
+      "total": "0.03",
+      "prior_revision": "6b1d674b3bd6ce9a32d28cc9b8a7b4706e928af8",
+      "prior_allocated_net": "0.02",
+      "current_allocated_net": "0.03",
+      "prior_allocated_vat": "0.01",
+      "current_allocated_vat": "0.00",
+      "prior_components": {
+        "DEFERRED": "0.02",
+        "ADJUSTMENT": "0",
+        "TAX-ACCOUNT-0": "0.01"
+      },
+      "current_components": {
+        "DEFERRED": "0.03",
+        "ADJUSTMENT": "0",
+        "TAX-ACCOUNT-0": "0"
+      },
+      "approved": false
+    },
+    {
+      "total": "1.15",
+      "prior_revision": "6b1d674b3bd6ce9a32d28cc9b8a7b4706e928af8",
+      "prior_allocated_net": "0.91",
+      "current_allocated_net": "1.00",
+      "prior_allocated_vat": "0.24",
+      "current_allocated_vat": "0.15",
+      "prior_components": {
+        "DEFERRED": "0.91",
+        "ADJUSTMENT": "0.09",
+        "TAX-ACCOUNT-0": "0.15"
+      },
+      "current_components": {
+        "DEFERRED": "0.91",
+        "ADJUSTMENT": "0.09",
+        "TAX-ACCOUNT-0": "0.15"
+      },
+      "approved": false
+    },
+    {
+      "total": "20",
+      "prior_revision": "6b1d674b3bd6ce9a32d28cc9b8a7b4706e928af8",
+      "prior_allocated_net": "15.81",
+      "current_allocated_net": "17.39",
+      "prior_allocated_vat": "4.19",
+      "current_allocated_vat": "2.61",
+      "prior_components": {
+        "DEFERRED": "15.81",
+        "ADJUSTMENT": "1.58",
+        "TAX-ACCOUNT-0": "2.61"
+      },
+      "current_components": {
+        "DEFERRED": "15.81",
+        "ADJUSTMENT": "1.58",
+        "TAX-ACCOUNT-0": "2.61"
+      },
+      "approved": false
+    },
+    {
+      "total": "126.50",
+      "prior_revision": "6b1d674b3bd6ce9a32d28cc9b8a7b4706e928af8",
+      "prior_allocated_net": "100.00",
+      "current_allocated_net": "110.00",
+      "prior_allocated_vat": "26.50",
+      "current_allocated_vat": "16.50",
+      "prior_components": {
+        "DEFERRED": "100.00",
+        "ADJUSTMENT": "10.00",
+        "TAX-ACCOUNT-0": "16.50"
+      },
+      "current_components": {
+        "DEFERRED": "100.00",
+        "ADJUSTMENT": "10.00",
+        "TAX-ACCOUNT-0": "16.50"
+      },
+      "approved": false
+    },
+    {
+      "total": "253",
+      "prior_revision": "6b1d674b3bd6ce9a32d28cc9b8a7b4706e928af8",
+      "prior_allocated_net": "200.00",
+      "current_allocated_net": "220.00",
+      "prior_allocated_vat": "53.00",
+      "current_allocated_vat": "33.00",
+      "prior_components": {
+        "DEFERRED": "200.00",
+        "ADJUSTMENT": "20.00",
+        "TAX-ACCOUNT-0": "33.00"
+      },
+      "current_components": {
+        "DEFERRED": "200.00",
+        "ADJUSTMENT": "20.00",
+        "TAX-ACCOUNT-0": "33.00"
+      },
+      "approved": false
+    }
+  ],
+  "approved": false
+}

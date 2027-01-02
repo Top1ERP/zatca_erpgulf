@@ -8,6 +8,7 @@ import frappe
 from frappe import _
 
 from zatca_erpgulf.ksa_compliance.money_apportionment import apportion_money
+from zatca_erpgulf.ksa_compliance.tax_components import TaxComponentError, observe_fiscal_component_totals
 from .advance_balance_reads import locked_submitted_advance_credit_notes
 from zatca_erpgulf.zatca_erpgulf.advance_lifecycle import (
     ACCEPTED_ZATCA_ADVANCE_STATUSES,
@@ -159,7 +160,24 @@ def _validate_same_party_and_currency(sales_invoice_doc, advance) -> None:
         )
 
 
+def _declared_advance_fiscal(advance):
+    """Interpret saved declared headers; never infer VAT from a mixed total."""
+    try:
+        return observe_fiscal_component_totals(advance, amount=q2, sign=1)
+    except TaxComponentError as error:
+        _component_source_review('advance_components:'+error.code)
+
+
+def _component_source_review(code):
+    from .advance_ledger_release import REVIEW
+    from .template_vat_source import fail_declared_vat
+    fail_declared_vat(frappe, _, code, REVIEW)
+
+
 def _advance_taxable_amount(advance) -> Decimal:
+    declared = _declared_advance_fiscal(advance)
+    if declared is not None:
+        return declared.net
     net_total = getattr(advance, "net_total", None)
     return q2(net_total if net_total is not None else getattr(advance, "total", 0))
 
@@ -170,6 +188,9 @@ def _tax_amount_after_discount(tax) -> Decimal:
 
 
 def _advance_tax_amount(advance) -> Decimal:
+    declared = _declared_advance_fiscal(advance)
+    if declared is not None:
+        return declared.vat
     tax_rows = [
         tax
         for tax in advance.get("taxes", []) or []
@@ -453,9 +474,20 @@ def _allocate_proportionally(total: Decimal, components: list[Decimal]) -> list[
 
 
 def _source_income_breakdown(advance, allocated_taxable: Decimal) -> list[dict]:
+    declared = _declared_advance_fiscal(advance)
+    if declared is not None and (declared.components.allowances
+            or declared.net+declared.vat != q2(advance.get('grand_total'))
+            or declared.net+declared.vat != _advance_total_amount(advance)):
+        # The positive recorded-principal profile does not invent a signed
+        # contra-account allocation or an original cash/rounding disposition.
+        _component_source_review('advance_components_signed_or_rounding')
     source_rows = []
     for item in advance.get("items", []) or []:
-        amount = q2(getattr(item, "net_amount", 0) or getattr(item, "amount", 0))
+        raw = item.get('net_amount') if declared is not None else (
+            getattr(item, "net_amount", 0) or getattr(item, "amount", 0))
+        if declared is not None and raw is None:
+            _component_source_review('advance_components_item_net')
+        amount = q2(raw)
         if amount <= 0:
             continue
         account = str(getattr(item, "income_account", "") or "").strip()
@@ -474,8 +506,18 @@ def _source_income_breakdown(advance, allocated_taxable: Decimal) -> list[dict]:
             }
         )
 
+    if declared is not None:
+        taxes = {tax.get('name'): tax for tax in advance.get('taxes') or []}
+        for component in declared.components.components:
+            if component.role == 'Charge' and component.amount:
+                tax = taxes[component.identity]
+                source_rows.append(dict(account=component.account,
+                    cost_center=tax.get('cost_center'), project=advance.get('project'),
+                    source_amount=component.amount))
+        if sum((row['source_amount'] for row in source_rows), Decimal('0.00')) != declared.net:
+            _component_source_review('advance_components_principal_budget')
     accounts = {row["account"] for row in source_rows}
-    if not source_rows or len(accounts) != 1:
+    if not source_rows or declared is None and len(accounts) != 1:
         frappe.throw(
             _(
                 "Advance payment Sales Invoice {0} must contain one Income Account "
@@ -496,16 +538,22 @@ def _source_tax_breakdown(advance, allocated_tax: Decimal) -> list[dict]:
     if allocated_tax <= 0:
         return []
 
+    declared = _declared_advance_fiscal(advance)
+    vat_rows = ({component.identity for component in declared.components.components if component.role == 'VAT'}
+        if declared is not None else None)
     grouped: dict[tuple[str, str | None], Decimal] = defaultdict(Decimal)
     for tax in advance.get("taxes", []) or []:
+        if vat_rows is not None and tax.get('name') not in vat_rows:
+            continue
         amount = _tax_amount_after_discount(tax)
         account = str(getattr(tax, "account_head", "") or "").strip()
         if amount > 0 and account:
             grouped[(account, getattr(tax, "cost_center", None))] += amount
 
     source_total = q2(sum(grouped.values(), Decimal("0.00")))
-    expected_tax = _advance_tax_amount(advance)
-    if not grouped or abs(source_total - expected_tax) > AMOUNT_TOLERANCE:
+    expected_tax = declared.vat if declared is not None else _advance_tax_amount(advance)
+    if not grouped or (source_total != expected_tax if declared is not None
+            else abs(source_total - expected_tax) > AMOUNT_TOLERANCE):
         frappe.throw(
             _(
                 "Advance payment Sales Invoice {0} VAT amount cannot be mapped "
@@ -632,6 +680,9 @@ def _validate_and_enrich_row(
     allocated_taxable = q2(advance_taxable * ratio)
     allocated_tax = q2(advance_tax * ratio)
     allocated_rounding = q2(requested_total - allocated_taxable - allocated_tax)
+    # Finish both source budgets before mutating the caller's in-memory row.
+    income_breakdown = _source_income_breakdown(advance, allocated_taxable)
+    tax_breakdown = _source_tax_breakdown(advance, allocated_tax)
 
     payment_entry = str(advance.get("custom_zatca_payment_entry") or "").strip()
     values = {
@@ -659,8 +710,8 @@ def _validate_and_enrich_row(
         "allocated_total_amount": requested_total,
         "allocated_taxable_amount": allocated_taxable,
         "allocated_tax_amount": allocated_tax,
-        "income_breakdown": _source_income_breakdown(advance, allocated_taxable),
-        "tax_breakdown": _source_tax_breakdown(advance, allocated_tax),
+        "income_breakdown": income_breakdown,
+        "tax_breakdown": tax_breakdown,
         "rounding_breakdown": _source_rounding_breakdown(advance, allocated_rounding),
     }
 

@@ -17,6 +17,7 @@ from zatca_erpgulf.ksa_compliance.advance_ledger_budget import (
 from zatca_erpgulf.ksa_compliance.advance_settlement_budget import (
     AllocationSettlement, join_settlement_parts, plan_funded_settlement,
 )
+from zatca_erpgulf.ksa_compliance.tax_components import TaxComponentError, observe_fiscal_component_totals
 from .zatca_runtime import ADVANCE_DEDUCTION_CHILD_DOCTYPE, ADVANCE_DEDUCTION_TABLE_FIELD
 
 
@@ -47,6 +48,19 @@ def _money(value):
 def _total(doc):
     rounded = _money(doc.get('rounded_total'))
     return rounded if not int(doc.get('disable_rounded_total') or 0) and rounded else _money(doc.get('grand_total'))
+
+
+def _declared_fiscal(source, *, sign=1):
+    """Recorded principal uses explicit row roles, never Account-type guesses."""
+    try:
+        declared = observe_fiscal_component_totals(source, amount=_money, sign=sign)
+    except TaxComponentError as error:
+        raise AdvanceLedgerBudgetError('advance_recorded_components:'+error.code) from None
+    if declared is not None and declared.components.allowances:
+        # Signed principal offsets need their own conserved release contract.
+        # Do not silently pass a negative weight to the positive-only planner.
+        raise AdvanceLedgerBudgetError('advance_recorded_signed_components')
+    return declared
 
 
 def _dimensions(runtime):
@@ -200,6 +214,12 @@ def read_recorded_release(runtime, doc, allocation, row_name, *, source, account
     taxes = {tax.get('account_head') for tax in (source.get('taxes') or [])
         if _money(tax.get('tax_amount_after_discount_amount') if tax.get('tax_amount_after_discount_amount') is not None
             else tax.get('tax_amount')) > 0}
+    declared = _declared_fiscal(source)
+    if declared is not None:
+        income.update(component.account for component in declared.components.components
+            if component.role == 'Charge' and component.amount)
+        taxes = {component.account for component in declared.components.components
+            if component.role == 'VAT' and component.amount}
     rounding = {round_account} - {None, ''}
     if not income or None in income or '' in income or income & taxes or (income | taxes) & rounding:
         raise AdvanceLedgerBudgetError('advance_recorded_component_role')
@@ -269,7 +289,8 @@ def read_recorded_release(runtime, doc, allocation, row_name, *, source, account
         by_voucher[row['voucher_no']].append(row)
     original = _principal(by_voucher[source.name], source, income, taxes, rounding, dimensions)
     pool = tuple(row.negate() for row in original)
-    _assert_totals(pool, net=_money(source.net_total), vat=_money(source.total_taxes_and_charges), gross=_total(source))
+    _assert_totals(pool, net=declared.net if declared is not None else _money(source.net_total),
+        vat=declared.vat if declared is not None else _money(source.total_taxes_and_charges), gross=_total(source))
     from .advance_collection_evidence import (
         observe_own_voucher_collection, observe_settlement_pair, settlement_marker,
         fiscal_release_marker,
@@ -329,8 +350,11 @@ def read_recorded_release(runtime, doc, allocation, row_name, *, source, account
         if credit['name'] in allocations:
             raise AdvanceLedgerBudgetError('advance_recorded_allocation_ambiguous')
         observed = _principal(by_voucher[credit['name']], source, income, taxes, rounding, dimensions, credit=True)
-        _assert_totals(observed, net=abs(_money(credit['net_total'])),
-            vat=abs(_money(credit['total_taxes_and_charges'])), gross=abs(_total(credit)))
+        saved = next(item for item in collection_sources if item.name == credit['name'])
+        credit_fiscal = _declared_fiscal(saved, sign=-1)
+        _assert_totals(observed, net=credit_fiscal.net if credit_fiscal is not None else abs(_money(credit['net_total'])),
+            vat=credit_fiscal.vat if credit_fiscal is not None else abs(_money(credit['total_taxes_and_charges'])),
+            gross=abs(_total(saved if credit_fiscal is not None else credit)))
         used.extend(observed)
     direction = -1 if doc.get('is_return') else 1
     # A return cannot legitimize unrelated overdrawn historical fiscal releases.

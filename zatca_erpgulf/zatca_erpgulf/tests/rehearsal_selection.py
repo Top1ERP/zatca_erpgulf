@@ -4,6 +4,7 @@ UI_SUITES = ("receivable_writeoff_ui",)
 
 
 LOCAL_SUITES = (
+    'advance_component_release',
     'advance_component_reference',
     'financial_artifact_review',
     'component_compound_basis',
@@ -302,6 +303,7 @@ LOCAL_SUITES = (
     "zatca_response", "compatibility_hardening",
 )
 PRIVATE_SUITES = (
+    'advance_component_release_mariadb',
     'advance_reference_cache_mariadb',
     'component_compound_runtime_mariadb',
     'component_discount_runtime_mariadb',

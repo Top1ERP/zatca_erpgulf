@@ -1,0 +1,6 @@
+total,prior_allocated_net,current_allocated_net,prior_allocated_vat,current_allocated_vat,prior_deferred,current_deferred,prior_charge,current_charge,prior_ledger_vat,current_ledger_vat,approved
+0.03,0.02,0.03,0.01,0.00,0.02,0.03,0,0,0.01,0,False
+1.15,0.91,1.00,0.24,0.15,0.91,0.91,0.09,0.09,0.15,0.15,False
+20,15.81,17.39,4.19,2.61,15.81,15.81,1.58,1.58,2.61,2.61,False
+126.50,100.00,110.00,26.50,16.50,100.00,100.00,10.00,10.00,16.50,16.50,False
+253,200.00,220.00,53.00,33.00,200.00,200.00,20.00,20.00,33.00,33.00,False

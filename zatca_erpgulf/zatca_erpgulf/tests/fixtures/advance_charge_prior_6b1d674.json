@@ -1,0 +1,23 @@
+{
+  "revision": "6b1d674b3bd6ce9a32d28cc9b8a7b4706e928af8",
+  "scope": "Prior component caller bodies with their existing shared unchanged positive ledger primitives; synthetic comparison only, not adoption.",
+  "modules": {
+    "zatca_erpgulf/zatca_erpgulf/advance_deduction.py": {
+      "sha256": "d6b6035572c7356b989bb9fa1aa3c212c9bea75fae1c233fdb40b27d0a2e49ef",
+      "functions": {
+        "_advance_taxable_amount": "47569b9fe52fb33d2e2a76a823655b45a7c376573f07da79919b66b0c7aa2ad1",
+        "_advance_tax_amount": "9d8f35aec6e7a39f13ee406ea1d41fa086132e0773970339b0a7b96b3ea74d47",
+        "_source_income_breakdown": "4883288a9b5e38820652a49965e0cccc80a2411f7d17cd3531f6713dbc6564a1",
+        "_source_tax_breakdown": "cdc0ea4a0215e547e3e9671c313db504e3b3ee13a85038e1fe45e6e976fa66db",
+        "_validate_and_enrich_row": "060c13d21df6c0ccc4401fe8517ff4bef372e2ecca4457ebfd46530f2c06038b"
+      }
+    },
+    "zatca_erpgulf/zatca_erpgulf/advance_ledger_release.py": {
+      "sha256": "ed7e7335eaf481dea5fd41be5ddbfad458bd2feadc2a9df93ab282cef5891907",
+      "functions": {
+        "read_recorded_release": "d10cae76e6ec78ba6845849af59c36ff57843d842a23a4c0be2b4fd6744d36e8"
+      }
+    }
+  },
+  "fixture_sha256": "36cceab11ede8441df1a60c39fe2d91337ae5a6e2565352067b706df4ea76cb2"
+}

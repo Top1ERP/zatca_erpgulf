@@ -1,6 +1,76 @@
-# Implementation status — 2027-01-01
+# Implementation status — 2027-01-02
 
-## Current integration — adjusted original-advance groups and exact reference binding
+## Current integration — declared-charge advance metadata and recorded principal
+
+Advance selectors/details now report explicit fiscal net/VAT instead of item
+net plus a mixed tax/charge header. Metadata includes positive Charge principal
+and actual final item nets, with no undiscounted fallback for zero. Recorded GL
+classification joins charge accounts to principal and isolates declared VAT;
+original credits normalize their complete saved component headers. Multiple
+principal accounts are supported in declared metadata; legacy scalar/one-account
+source behavior remains unchanged. Both metadata budgets finish before child
+mutation. Signed allowance/unproved cash-rounding modes retain explicit review.
+Scope, concrete money comparison and activation duties:
+[ADVANCE_COMPONENT_RELEASE.md](ADVANCE_COMPONENT_RELEASE.md).
+
+The first90 new native metadata/GL cases pass in55.16s. The final complete new
+module passes97 in53.11s, including5 frozen prior-caller comparisons and2 real
+Arabic/English presentation controls. It covers15/16, source FX/AR units,
+Actual/net/quantity fees, zero/15% VAT, full/half use, zero final goods nets,
+successive exact component closure and unchanged child data on rejection.
+Review is shown once in the user's language while the logged code/template
+stays English. The existing Arabic accounting-review translation is reused.
+
+The5 pinned6b1d674 comparisons also pass as a targeted subset in3.54s with90
+deselected. Source headers stay200+mixed53/gross253, while advance metadata
+changes from200/53 to fiscal220/VAT33. At applied0.03 the actual old GL release
+was deferred0.02 and VAT0.01; current is deferred0.03 and VAT0.00. At1.15,
+20,126.50 and253 the tested actual account amounts agree, although metadata tax
+labels change because fees no longer count as VAT. Original VAT remains33.
+ADVANCE_COMPONENT_REVIEW_5.csv/json retains all before/after amounts and pins,
+every approval false. This is a material partial-release monetary difference
+requiring later financial/adoption review; no approval is inferred.
+
+All54 new private cases pass in36.46s against real owned SQL/native merger/
+outer posting/PLE. They prove two-part closure in all currency vectors,
+freshly native-calculated original credits, repost and caller rollback. The
+six-file earlier local financial/selection/access/gap/reversal/party selection
+passes405 in79.47s. The five-file previous private ledger/posting/settlement/
+reference selection passes352 in696.28s. A first local selection containing an
+unregistered installed FrappeTestCase was rejected before collection; no
+installed test was run and the guard was not widened. Later changes affect only
+the reused user-review template and its direct language controls, not accounting.
+
+The fixed81 profile passes20835 in115.71s after the final runtime change.
+The retained complete-fragment review passes29 in9.85s and freshly reproduces
+its exact240 index/event digest with48 identical/160 review/32 blocked, all
+approval flags false. The five immutable monetary witnesses and retained3072
+native report/producer/12-outcome CSV remain unchanged. Changed/new Python syntax,
+diff and read-only LIVE witnesses pass before publication.
+SQL is owned Unix only; mandatory guards deny network/site initialization.
+These are local accounting/custody contracts, not accepted customer invoices.
+Selections overlap, not additive. Registration is335 local/181 private/1 UI.
+
+| Selection | Local log under `/tmp` |
+| --- | --- |
+| First new native90 | `zatca-axis3-advance-charge-first.log` |
+| Frozen prior review5,90 deselected | `zatca-axis3-advance-charge-prior-review.log` |
+| Final new source97 | `zatca-axis3-advance-charge-final-source.log` |
+| New private54 | `zatca-axis3-advance-charge-private-first.log` |
+| Earlier local405 | `zatca-axis3-advance-charge-prior-qualified.log` |
+| Earlier private352 | `zatca-axis3-advance-charge-private-prior.log` |
+| Fixed81/20835 | `zatca-axis3-advance-charge-fixed81.log` |
+| Retained full-fragment review29 | `zatca-axis3-advance-charge-retained-review.log` |
+
+Initial component issuance and its final-scope guard remain in place. Complete
+original/final custody/funding composition, signed allowance principal,
+arbitrary partial/group rounding, wider cash/fees/legacy and remaining financial
+duties are still Workstream3 engineering. No field/site/service/live change,
+authority API call or adoption. Installed15/16, SDK/scanner and fictional Company
+restore/adoption remain separately gated. Unchanged UI and unrelated private
+accounting families are not claimed as rerun. No Workstream4 transition.
+
+## Previous integration — adjusted original-advance groups and exact reference binding
 
 Original advance references now reconcile declared fiscal net/VAT separately
 from native item-net/mixed-tax headers. A pure exact header projection reuses
