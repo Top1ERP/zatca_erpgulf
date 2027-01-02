@@ -7,7 +7,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import frappe
 from frappe import _
 
-from zatca_erpgulf.ksa_compliance.money_apportionment import apportion_money
+from zatca_erpgulf.ksa_compliance.money_apportionment import apportion_money, apportion_signed_money
 from zatca_erpgulf.ksa_compliance.tax_components import TaxComponentError, observe_fiscal_component_totals
 from .advance_balance_reads import locked_submitted_advance_credit_notes
 from zatca_erpgulf.zatca_erpgulf.advance_lifecycle import (
@@ -475,11 +475,9 @@ def _allocate_proportionally(total: Decimal, components: list[Decimal]) -> list[
 
 def _source_income_breakdown(advance, allocated_taxable: Decimal) -> list[dict]:
     declared = _declared_advance_fiscal(advance)
-    if declared is not None and (declared.components.allowances
-            or declared.net+declared.vat != q2(advance.get('grand_total'))
+    if declared is not None and (declared.net+declared.vat != q2(advance.get('grand_total'))
             or declared.net+declared.vat != _advance_total_amount(advance)):
-        # The positive recorded-principal profile does not invent a signed
-        # contra-account allocation or an original cash/rounding disposition.
+        # A signed principal budget still cannot invent a cash disposition.
         _component_source_review('advance_components_signed_or_rounding')
     source_rows = []
     for item in advance.get("items", []) or []:
@@ -509,11 +507,11 @@ def _source_income_breakdown(advance, allocated_taxable: Decimal) -> list[dict]:
     if declared is not None:
         taxes = {tax.get('name'): tax for tax in advance.get('taxes') or []}
         for component in declared.components.components:
-            if component.role == 'Charge' and component.amount:
+            if component.role in ('Charge', 'Allowance') and component.amount:
                 tax = taxes[component.identity]
                 source_rows.append(dict(account=component.account,
                     cost_center=tax.get('cost_center'), project=advance.get('project'),
-                    source_amount=component.amount))
+                    source_amount=component.amount*(-1 if component.role == 'Allowance' else 1)))
         if sum((row['source_amount'] for row in source_rows), Decimal('0.00')) != declared.net:
             _component_source_review('advance_components_principal_budget')
     accounts = {row["account"] for row in source_rows}
@@ -525,10 +523,13 @@ def _source_income_breakdown(advance, allocated_taxable: Decimal) -> list[dict]:
             ).format(advance.name)
         )
 
-    amounts = _allocate_proportionally(
-        allocated_taxable,
-        [row["source_amount"] for row in source_rows],
-    )
+    if declared is not None and declared.components.allowances:
+        try:
+            amounts = apportion_signed_money(allocated_taxable, [row['source_amount'] for row in source_rows])
+        except ValueError:
+            _component_source_review('advance_components_signed_budget')
+    else:
+        amounts = _allocate_proportionally(allocated_taxable, [row['source_amount'] for row in source_rows])
     for row, amount in zip(source_rows, amounts):
         row["allocated_amount"] = amount
     return source_rows
@@ -845,7 +846,16 @@ def _validate_return_advance_reversals(doc, rows, *, current: bool = False) -> l
             ("tax_breakdown", _source_tax_breakdown(active_rows[-1]["advance"], source_tax),
              abs(active_rows[-1]["allocated_tax_amount"])),
         ):
-            amounts = _allocate_proportionally(target, [item["allocated_amount"] for item in original])
+            weights = [item["allocated_amount"] for item in original]
+            # Only the declared source-income projection may contain offsets.
+            # Preserve those signs on reversal; VAT keeps its positive budget.
+            if field == "income_breakdown" and any(value < 0 for value in weights):
+                try:
+                    amounts = apportion_signed_money(target, weights)
+                except ValueError:
+                    _component_source_review('advance_components_signed_budget')
+            else:
+                amounts = _allocate_proportionally(target, weights)
             active_rows[-1][field] = [
                 {**item, "allocated_amount": -value} for item, value in zip(original, amounts)
             ]

@@ -34,11 +34,12 @@ FEES = [('Actual', 20), ('On Net Total', 2), ('On Item Quantity', 3)]
 @pytest.mark.parametrize('kind,value', FEES)
 @pytest.mark.parametrize('vat_rate', [0, 15])
 @pytest.mark.parametrize('fraction', [D('.5'), D(1)])
+@pytest.mark.parametrize('role', ['Charge', 'Allowance'])
 def test_fiscal_metadata_and_recorded_release_keep_charge_principal_separate_from_vat(
-        monkeypatch, upstream16, major, currency, rate, party, kind, value, vat_rate, fraction):
+        monkeypatch, upstream16, major, currency, rate, party, kind, value, vat_rate, fraction, role):
     flt = framework(major, upstream16, monkeypatch, 'Commercial Rounding').flt
     c = component_environment(monkeypatch, major, flt, currency=currency, rate=rate, party=party,
-        kind=kind, value=value, vat_rate=vat_rate)
+        kind=kind, value=value, vat_rate=vat_rate, role=role)
     fee = amount(c.advance.taxes[0].tax_amount_after_discount_amount)
     vat = amount(c.advance.taxes[1].tax_amount_after_discount_amount)
     fiscal_net = amount(c.advance.net_total)+fee
@@ -85,27 +86,29 @@ def test_zero_final_goods_net_is_not_replaced_by_its_original_undiscounted_amoun
 
 @pytest.mark.parametrize('major', [15, 16])
 @pytest.mark.parametrize('currency,rate,party', PROFILES)
-def test_signed_allowance_waits_for_its_own_release_contract_without_partial_row_mutation(
+def test_partial_allowance_declaration_keeps_review_without_partial_row_mutation(
         monkeypatch, upstream16, major, currency, rate, party):
     flt = framework(major, upstream16, monkeypatch, 'Commercial Rounding').flt
     c = component_environment(monkeypatch, major, flt, currency=currency, rate=rate, party=party, role='Allowance')
     assert advances._advance_taxable_amount(c.advance) == 180 and advances._advance_tax_amount(c.advance) == 27
+    c.advance.taxes[0].custom_zatca_component_role = None
     row = NativeRecord(name='ALLOCATION', idx=1, advance_invoice=c.advance.name, allocated_total_amount=D('103.50'))
     c.doc.custom_zatca_advance_deduction_details = [row]
     before = input_snapshot(row)
     with pytest.raises(DeclaredVatError): advances.validate_sales_invoice_advance_deductions(c.doc)
     assert input_snapshot(row) == before
-    with pytest.raises(AdvanceLedgerBudgetError, match='advance_recorded_signed_components'):
+    with pytest.raises(AdvanceLedgerBudgetError, match='advance_recorded_components:tax_components_role'):
         release.read_recorded_release(c.runtime, c.doc, {}, row.name, source=c.advance,
             account_currency=lambda account: c.currencies[account])
 
 
 @pytest.mark.parametrize('major', [15, 16])
 @pytest.mark.parametrize('currency,rate,party', PROFILES)
+@pytest.mark.parametrize('role', ['Charge', 'Allowance'])
 def test_two_partial_charge_releases_close_each_original_recorded_component(
-        monkeypatch, upstream16, major, currency, rate, party):
+        monkeypatch, upstream16, major, currency, rate, party, role):
     flt = framework(major, upstream16, monkeypatch, 'Commercial Rounding').flt
-    c = component_environment(monkeypatch, major, flt, currency=currency, rate=rate, party=party)
+    c = component_environment(monkeypatch, major, flt, currency=currency, rate=rate, party=party, role=role)
     half = amount(c.advance.grand_total)/2
     allocate(c, half)
     first = advances.append_advance_deduction_gl_entries(c.doc, [])
@@ -186,6 +189,7 @@ def test_prior_and_current_charge_metadata_and_recorded_vat_disposition_are_expl
 def test_advance_review_is_localized_once_but_diagnostics_stay_english(monkeypatch, upstream16, language):
     flt = framework(15, upstream16, monkeypatch, 'Commercial Rounding').flt
     c = component_environment(monkeypatch, 15, flt, role='Allowance')
+    c.advance.taxes[0].custom_zatca_component_role = None
     path = Path(__file__).resolve().parents[2]/'translations/ar.csv'
     with path.open(newline='') as stream:
         translations = {row[0]: row[1] for row in csv.reader(stream) if len(row) >= 2}
@@ -202,5 +206,28 @@ def test_advance_review_is_localized_once_but_diagnostics_stay_english(monkeypat
     assert caught.value.diagnostic_logged
     assert c.runtime.log_error.call_count == 1
     diagnostic = c.runtime.log_error.call_args.kwargs['message']
-    assert diagnostic == 'advance_components_signed_or_rounding: '+release.REVIEW
+    assert diagnostic == 'advance_components:tax_components_role: '+release.REVIEW
     assert translations[release.REVIEW] not in diagnostic
+
+
+@pytest.mark.parametrize('major', [15, 16])
+@pytest.mark.parametrize('currency,rate,party', PROFILES)
+@pytest.mark.parametrize('separate_dimension', [False, True])
+def test_native_merged_allowance_account_retains_only_its_actual_negative_dimension_key(
+        monkeypatch, upstream16, major, currency, rate, party, separate_dimension):
+    flt = framework(major, upstream16, monkeypatch, 'Commercial Rounding').flt
+    c = component_environment(monkeypatch, major, flt, currency=currency, rate=rate,
+        party=party, role='Allowance', principal_account='DEFERRED')
+    if separate_dimension: c.advance.taxes[0].cost_center = 'REBATE'
+    # Cost-centre values are raw GL metadata inputs, not recalculated amounts.
+    c.record_original()
+    merged = c.methods['merge_similar_entries'](copy.deepcopy(c.posted), precision=2)
+    c.posted[:] = merged
+    allocate(c, D('103.50'))
+    entries = advances.append_advance_deduction_gl_entries(c.doc, [])
+    principal = [row for row in entries if row.account == 'DEFERRED']
+    assert vector(principal, 'DEFERRED', '_in_transaction_currency') == 90
+    by_cost = {row.cost_center: amount(row.debit_in_transaction_currency)-amount(row.credit_in_transaction_currency)
+        for row in principal}
+    assert by_cost == ({'COST': D(100), 'REBATE': D(-10)} if separate_dimension else {'COST': D(90)})
+    assert sum((amount(row.debit)-amount(row.credit) for row in entries), D(0)) == 0

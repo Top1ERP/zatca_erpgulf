@@ -83,3 +83,43 @@ def apportion_rows(totals: list[Decimal], targets: list[Decimal], *, quantum: De
         if any(remaining):
             raise ValueError('money_apportionment_capacity')
         return result
+
+
+def apportion_signed_money(total: Decimal, weights: list[Decimal]) -> list[Decimal]:
+    """Share a bounded positive net principal over signed saved cent budgets.
+
+    Negative weights are explicit principal offsets, not VAT or new funds.
+    Exact rational floors and largest remainders conserve the net target;
+    source order resolves ties. Every share keeps its source sign/capacity.
+    This does not classify, authenticate or authorize the supplied components.
+    Existing positive apportionment remains the unchanged compatibility path.
+    """
+    values = (total, *weights)
+    if any(type(value) is not Decimal or not value.is_finite()
+            or len(value.as_tuple().digits) > 64 or abs(value.as_tuple().exponent) > 64 for value in values):
+        raise ValueError('signed_money_input')
+    with localcontext() as context:
+        context.prec = 160
+        if total < 0 or any(value != value.quantize(CENT) for value in values):
+            raise ValueError('signed_money_scale')
+        available = sum(weights, Decimal(0))
+        if available <= 0:
+            if not total and not any(weights):
+                return [Decimal('0.00') for _ in weights]
+            raise ValueError('signed_money_weights')
+        if total > available:
+            raise ValueError('signed_money_capacity')
+        if all(value >= 0 for value in weights):
+            return apportion_money(total, weights)
+        units, source = int(total/CENT), [int(value/CENT) for value in weights]
+        denominator = sum(source)
+        shares = [Fraction(units*value, denominator) for value in source]
+        floors = [value.numerator//value.denominator for value in shares]
+        remaining = units-sum(floors)
+        order = sorted(range(len(source)), key=lambda index: (-(shares[index]-floors[index]), index))
+        for index in order[:remaining]: floors[index] += 1
+        result = [Decimal(value)*CENT for value in floors]
+        if (sum(result, Decimal(0)) != total or any(value*weight < 0 or abs(value) > abs(weight)
+                for value, weight in zip(result, weights))):
+            raise ValueError('signed_money_capacity')
+        return result

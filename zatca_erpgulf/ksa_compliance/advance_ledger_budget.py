@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP, localcontext
 from fractions import Fraction
 
-from .money_apportionment import apportion_money, round_cent_shares
+from .money_apportionment import apportion_money, apportion_signed_money, round_cent_shares
 
 
 CENT = Decimal('0.01')
@@ -144,7 +144,8 @@ def require_same_recorded_release(expected, actual):
             raise AdvanceLedgerBudgetError('advance_recorded_posting_changed')
 
 
-def remaining_components(pool, consumed, *, company_currency, transaction_currency, direction=1):
+def remaining_components(pool, consumed, *, company_currency, transaction_currency, direction=1,
+        principal_offsets=frozenset()):
     """Pool and consumption must already be attributed by the saved GL reader.
 
     Positive releases use direction1; reversing an original allocation uses-1.
@@ -156,6 +157,9 @@ def remaining_components(pool, consumed, *, company_currency, transaction_curren
         context.prec = 160
         if type(direction) is not int or direction not in (-1, 1):
             raise AdvanceLedgerBudgetError('advance_component_direction')
+        if (type(principal_offsets) not in (set, frozenset) or any(
+                type(key) is not ComponentKey or key.role != 'income' for key in principal_offsets)):
+            raise AdvanceLedgerBudgetError('advance_component_offsets')
         original, used = _combine(pool), _combine(consumed)
         if not original:
             raise AdvanceLedgerBudgetError('advance_component_original_missing')
@@ -180,7 +184,7 @@ def remaining_components(pool, consumed, *, company_currency, transaction_curren
             else:
                 raise AdvanceLedgerBudgetError('advance_component_account_currency')
             if key.role != 'rounding':
-                sign = -direction if key.role == 'receivable' else direction
+                sign = -direction if key.role == 'receivable' or key in principal_offsets else direction
                 if any(value * sign < 0 for value in
                        (initial.base, initial.account, initial.transaction,
                         prior.base, prior.account, prior.transaction, row.base, row.account, row.transaction)):
@@ -190,11 +194,16 @@ def remaining_components(pool, consumed, *, company_currency, transaction_curren
                         or prior.transaction * initial.transaction < 0)):
                 raise AdvanceLedgerBudgetError('advance_component_overdrawn')
             result.append(row)
+        if principal_offsets and any(sum((row.transaction*direction for row in rows
+                if row.key.role == 'income'), ZERO) < 0 for rows in (original.values(), used.values(), result)):
+            # Individual signed keys can remain within capacity while their
+            # combined net principal is overdrawn. VAT cannot fund that deficit.
+            raise AdvanceLedgerBudgetError('advance_component_overdrawn')
         return tuple(result)
 
 
 def plan_component_release(pool, consumed, *, net, vat, gross, company_currency,
-                           transaction_currency, rounding_key=None, direction=1):
+                           transaction_currency, rounding_key=None, direction=1, principal_offsets=frozenset()):
     """Allocate saved transaction targets over remaining recorded components.
 
     Each base share uses that component's *remaining* base/transaction amounts.
@@ -207,7 +216,7 @@ def plan_component_release(pool, consumed, *, net, vat, gross, company_currency,
         context.prec = 160
         pool, consumed = tuple(pool), tuple(consumed)
         remaining = remaining_components(pool, consumed, company_currency=company_currency,
-            transaction_currency=transaction_currency, direction=direction)
+            transaction_currency=transaction_currency, direction=direction, principal_offsets=principal_offsets)
         for value in (net, vat, gross):
             if type(value) is not Decimal or not value.is_finite() or value < 0 or value != value.quantize(CENT):
                 raise AdvanceLedgerBudgetError('advance_component_target')
@@ -221,7 +230,19 @@ def plan_component_release(pool, consumed, *, net, vat, gross, company_currency,
             if target > available:
                 raise AdvanceLedgerBudgetError('advance_component_overdrawn')
             complete = complete and target == available
-            output.extend(_apportion_recorded_rows(rows, target, sign, company_currency))
+            if role == 'income' and any(row.key in principal_offsets for row in rows):
+                try:
+                    shares = apportion_signed_money(target, weights)
+                except ValueError:
+                    raise AdvanceLedgerBudgetError('advance_component_signed_budget') from None
+                for row, share in zip(rows, shares):
+                    row_sign = -direction if row.key in principal_offsets else direction
+                    amount = share*(-1 if row.key in principal_offsets else 1)
+                    movement = _recorded_row_share(row, amount, row_sign, company_currency,
+                        take_zero_tail=target == available)
+                    if movement is not None: output.append(movement)
+            else:
+                output.extend(_apportion_recorded_rows(rows, target, sign, company_currency))
         base_residual = -sum((row.base for row in output), ZERO)
         transaction_residual = -sum((row.transaction for row in output), ZERO)
         rounding = [row for row in remaining if row.key.role == 'rounding']
@@ -250,7 +271,7 @@ def plan_component_release(pool, consumed, *, net, vat, gross, company_currency,
         _balanced(output)
         # Check actual proposed consumption as well as the pre-request balance.
         remaining_components(pool, (*consumed, *output), company_currency=company_currency,
-            transaction_currency=transaction_currency, direction=direction)
+            transaction_currency=transaction_currency, direction=direction, principal_offsets=principal_offsets)
         return tuple(output)
 
 
@@ -261,19 +282,39 @@ def _apportion_recorded_rows(rows, target, sign, company_currency):
     shares = apportion_money(target, weights) if target else [ZERO] * len(rows)
     result = []
     for row, amount in zip(rows, shares):
-        # Component roles can carry base-only tails at closure. Cash eligibility
-        # separately excludes such a tail as evidence of actual collection.
-        if amount == row.transaction * sign and (amount or target == available):
-            base = row.base
-        elif not amount:
-            base = ZERO
-        else:
-            base = (row.base * amount / (row.transaction * sign)).quantize(CENT, rounding=ROUND_HALF_UP)
-        transaction = amount * sign
-        account = base if row.key.currency == company_currency else transaction
-        if base or account or transaction:
-            result.append(LedgerMovement(row.key, base, account, transaction))
+        movement = _recorded_row_share(row, amount, sign, company_currency, take_zero_tail=target == available)
+        if movement is not None: result.append(movement)
     return tuple(result)
+
+
+def _recorded_row_share(row, amount, sign, company_currency, *, take_zero_tail):
+    """Convert one owned share, with whole-role context for zero-DOC tails."""
+    if amount == row.transaction*sign and (amount or take_zero_tail):
+        base = row.base
+    elif not amount:
+        base = ZERO
+    else:
+        base = (row.base*amount/(row.transaction*sign)).quantize(CENT, rounding=ROUND_HALF_UP)
+    transaction = amount*sign
+    account = base if row.key.currency == company_currency else transaction
+    return LedgerMovement(row.key, base, account, transaction) if base or account or transaction else None
+
+
+def principal_offset_keys(pool, declared_accounts):
+    """Observe net negative principal keys on explicitly declared allowances.
+
+    Native merging can combine goods and an allowance on one account/dimension
+    key. Combine recorded vectors first; a still-positive merged key is normal
+    principal. Callers must establish declaration/source/ledger authenticity.
+    """
+    with localcontext() as context:
+        context.prec = 160
+        if (type(declared_accounts) not in (set, frozenset) or any(
+                type(account) is not str or not account for account in declared_accounts)):
+            raise AdvanceLedgerBudgetError('advance_component_offsets')
+        return frozenset(key for key, row in _combine(pool).items()
+            if key.role == 'income' and key.account in declared_accounts
+            and any(value < 0 for value in (row.base, row.account, row.transaction)))
 
 
 def remaining_settlement_vectors(pool, consumed, *, company_currency, transaction_currency, direction=1):

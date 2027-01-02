@@ -1,11 +1,12 @@
 """Distinct raw final/advance inputs before unchanged pinned tax/GL bodies."""
 
+import json
 from . import test_advance_financial_pipeline as pipeline
 from .native_tax_component_fixture import prepare_components
 
 
 def component_environment(monkeypatch, major, flt, *, role='Charge', kind='Actual', value=20,
-        vat_rate=15, currency='SAR', rate='1', party='SAR', zero_goods=False):
+        vat_rate=15, currency='SAR', rate='1', party='SAR', zero_goods=False, principal_account=None):
     calls = []
     original = pipeline.calculate
     fee = prepare_components(major=major, role=role, kind=kind, value=value,
@@ -20,6 +21,16 @@ def component_environment(monkeypatch, major, flt, *, role='Charge', kind='Actua
                 for item in doc.items: item.rate = item.price_list_rate = 200
                 return {}
             bindings = fee(doc, records, runtime, maps)
+            if principal_account is not None:
+                original_account = doc.taxes[0].account_head
+                doc.taxes[0].account_head = principal_account
+                for item in doc.items:
+                    rates = json.loads(item.item_tax_rate)
+                    rates[principal_account] = rates.pop(original_account)
+                    item.item_tax_rate = json.dumps(rates)
+                    maps[item.item_tax_template] = rates
+                    for tax in records['Item Tax Template', item.item_tax_template].taxes:
+                        if tax.tax_type == original_account: tax.tax_type = principal_account
             if zero_goods: doc.discount_amount = 200
             return bindings
         kwargs['prepare_source'] = prepare

@@ -1,6 +1,65 @@
 # Implementation status — 2027-01-02
 
-## Current integration — declared-charge advance metadata and recorded principal
+## Current integration — signed allowance principal and reversible allocation
+
+Declared allowance metadata and recorded releases now retain contra-income
+alongside positive principal. Complete account/currency/dimension keys are
+combined before sign classification; a positive merged key keeps the old path.
+Only explicitly declared allowance accounts can project negative principal.
+The exact signed-cent allocator conserves each source sign/capacity and target,
+while positive inputs keep the unchanged allocator. Per-key currency vectors,
+net original/consumed/remaining principal, balances and rounding tails remain
+bounded. VAT cannot cover overdrawn net principal. Scope, policy and limits:
+[SIGNED_ADVANCE_PRINCIPAL.md](SIGNED_ADVANCE_PRINCIPAL.md).
+
+Return metadata now keeps the same principal offsets. The first expanded SQL
+run caught the old positive-only metadata distributor on an allocation return:
+120 cases passed before that failure stopped the run. The signed income-only
+branch fixes it; VAT retains its positive allocator. The corrected complete
+SQL selection passes124 in78.48s, including two partial returns, full source
+restoration/reuse, original credits, shared-account dimensions, native outer
+posting/repost and caller rollback. No failing case was removed or relaxed.
+
+After the final runtime change, the complete ten-file local selection passes
+787 in198.58s: new signed-money51, native source187, earlier seven-file520 and
+retained full-fragment review29. The fixed81 profile passes20835 in123.19s.
+The new source matrix covers15/16, source FX/AR units, Actual/net/quantity fees,
+Charge/Allowance, zero/15% VAT, full/half use and merged/split account dimensions.
+Existing default-negative rejection and positive compatibility remain covered.
+Arabic/English presentation controls retain one localized outcome and an
+English diagnostic. Selections overlap and are not additive release totals.
+The earlier five-file private recorded-ledger/posting/settlement/reference
+selection passes352 in700.19s, including its current-lock/snapshot and rollback
+contracts. It was awaited to terminal completion, without restarting a slow
+run or editing the active runtime/test modules. SQL is fixture-owned Unix only;
+the mandatory offline guard denies network/site initialization throughout.
+
+The frozen positive-charge five-case review and its historical e7b8a81 source
+pins, original five monetary witnesses and native3072 producer/report/12-outcome
+CSV remain unchanged, with all approvals false. Fresh fragment review still
+reproduces48 identical/160 review/32 blocked. This extension changes allowance
+eligibility in DEV, not native original amounts or financial adoption.
+
+| Selection | Local log under `/tmp` |
+| --- | --- |
+| Initial new source/core336 | `zatca-axis3-signed-principal-first.log` |
+| First expanded private:120 passed,1 failed | `zatca-axis3-signed-principal-private-final.log` |
+| Corrected complete private124 | `zatca-axis3-signed-principal-private-corrected.log` |
+| Earlier private352 | `zatca-axis3-signed-principal-private-regression.log` |
+| Final local787 | `zatca-axis3-signed-principal-final-local.log` |
+| Fixed81/20835 | `zatca-axis3-signed-principal-fixed81.log` |
+
+Both initial-component-advance issuance guards remain. Complete original/final
+financial/custody/funding composition, wider partial/group rounding, cash,
+legacy/history and the full Workstream3 requirements remain engineering work.
+No live source/site/service change, field migration, authority API operation,
+installed15/16, SDK/scanner or fictional Company adoption. Workstream3 stays
+active; no Workstream4 transition. Registration is336 local/181 private/1 UI.
+Changed/new Python syntax, registered-path inventory and diff checks pass.
+Read-only LIVE revision, existing dirty-file list and address/signing witnesses
+match their earlier values before publication; none was edited.
+
+## Previous integration — declared-charge advance metadata and recorded principal
 
 Advance selectors/details now report explicit fiscal net/VAT instead of item
 net plus a mixed tax/charge header. Metadata includes positive Charge principal

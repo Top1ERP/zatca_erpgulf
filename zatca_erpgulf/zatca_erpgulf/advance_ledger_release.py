@@ -13,6 +13,7 @@ import re
 from zatca_erpgulf.ksa_compliance.advance_ledger_budget import (
     AdvanceLedgerBudgetError, ComponentKey, LedgerMovement,
     plan_component_release, remaining_components, require_same_recorded_release, SettlementTarget,
+    principal_offset_keys,
 )
 from zatca_erpgulf.ksa_compliance.advance_settlement_budget import (
     AllocationSettlement, join_settlement_parts, plan_funded_settlement,
@@ -56,10 +57,6 @@ def _declared_fiscal(source, *, sign=1):
         declared = observe_fiscal_component_totals(source, amount=_money, sign=sign)
     except TaxComponentError as error:
         raise AdvanceLedgerBudgetError('advance_recorded_components:'+error.code) from None
-    if declared is not None and declared.components.allowances:
-        # Signed principal offsets need their own conserved release contract.
-        # Do not silently pass a negative weight to the positive-only planner.
-        raise AdvanceLedgerBudgetError('advance_recorded_signed_components')
     return declared
 
 
@@ -217,7 +214,7 @@ def read_recorded_release(runtime, doc, allocation, row_name, *, source, account
     declared = _declared_fiscal(source)
     if declared is not None:
         income.update(component.account for component in declared.components.components
-            if component.role == 'Charge' and component.amount)
+            if component.role in ('Charge', 'Allowance') and component.amount)
         taxes = {component.account for component in declared.components.components
             if component.role == 'VAT' and component.amount}
     rounding = {round_account} - {None, ''}
@@ -289,6 +286,8 @@ def read_recorded_release(runtime, doc, allocation, row_name, *, source, account
         by_voucher[row['voucher_no']].append(row)
     original = _principal(by_voucher[source.name], source, income, taxes, rounding, dimensions)
     pool = tuple(row.negate() for row in original)
+    offsets = principal_offset_keys(pool, {component.account for component in declared.components.components
+        if component.role == 'Allowance' and component.amount}) if declared is not None else frozenset()
     _assert_totals(pool, net=declared.net if declared is not None else _money(source.net_total),
         vat=declared.vat if declared is not None else _money(source.total_taxes_and_charges), gross=_total(source))
     from .advance_collection_evidence import (
@@ -360,7 +359,7 @@ def read_recorded_release(runtime, doc, allocation, row_name, *, source, account
     # A return cannot legitimize unrelated overdrawn historical fiscal releases.
     # Validate the whole original pool before narrowing to the returned final.
     global_remaining = remaining_components(pool, (*used, *(current or ())), company_currency=doc.company_currency,
-        transaction_currency=doc.currency)
+        transaction_currency=doc.currency, principal_offsets=offsets)
     if direction == -1:
         original_allocation = allocations.get(doc.get('return_against'))
         if original_allocation is None or original_allocation[0]['is_return']:
@@ -372,7 +371,8 @@ def read_recorded_release(runtime, doc, allocation, row_name, *, source, account
     for row in (*pool, *used, *(current or ())):
         if account_currency(row.key.account) != row.key.currency:
             raise AdvanceLedgerBudgetError('advance_recorded_account_currency_changed')
-    currencies = dict(company_currency=doc.company_currency, transaction_currency=doc.currency, direction=direction)
+    currencies = dict(company_currency=doc.company_currency, transaction_currency=doc.currency,
+        direction=direction, principal_offsets=offsets)
     amounts = dict(net=abs(_money(allocation['allocated_taxable_amount'])),
         vat=abs(_money(allocation['allocated_tax_amount'])), gross=abs(_money(allocation['allocated_total_amount'])))
     if current is not None:
