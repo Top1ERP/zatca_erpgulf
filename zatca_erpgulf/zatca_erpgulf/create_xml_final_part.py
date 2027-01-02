@@ -753,6 +753,13 @@ def _append_unit_price_discount(price, document, item, net_price, gross_price):
             ET.SubElement(allowance, tag, currencyID=document.currency).text = _format_price_amount(value)
 
 
+def _declared_component_item_lines(invoice, sales_invoice_doc):
+    """Use one component/reference renderer across ordinary and advance routes."""
+    from .component_financial_xml import render_component_section
+    return render_component_section(invoice, sales_invoice_doc,
+        section='lines', runtime=frappe, translate=_)
+
+
 def _append_sales_invoice_item_lines(invoice, sales_invoice_doc, *, has_template):
     """Append regular Sales item lines, then existing direct-advance references.
 
@@ -762,9 +769,7 @@ def _append_sales_invoice_item_lines(invoice, sales_invoice_doc, *, has_template
     The plain category path rereads its source; the template path reads once.
     Advance wrappers retain their own rate acquisition and reference tails.
     """
-    from .component_financial_xml import render_component_section
-    result = render_component_section(invoice, sales_invoice_doc,
-        section='lines', runtime=frappe, translate=_)
+    result = _declared_component_item_lines(invoice, sales_invoice_doc)
     if result is not None:
         return result
     vat_context = DeclaredVatContext(sales_invoice_doc, frappe, _)
@@ -906,6 +911,9 @@ def item_data_advance_invoice(invoice, sales_invoice_doc):
     Generate <cac:InvoiceLine> XML nodes for standard and advance invoice items.
     Uses line net values as the source of truth for the regular invoice lines.
     """
+    result = _declared_component_item_lines(invoice, sales_invoice_doc)
+    if result is not None:
+        return result
     try:
         currency_context = DeclaredVatContext(sales_invoice_doc, frappe, _)
         amount_document = currency_context.document_for_amounts()
@@ -1042,6 +1050,9 @@ def item_data_with_template(invoice, sales_invoice_doc):
 
 def item_data_with_template_advance_invoice(invoice, sales_invoice_doc):
     """Create item XML with Item Tax Template for advance invoices using line net values."""
+    result = _declared_component_item_lines(invoice, sales_invoice_doc)
+    if result is not None:
+        return result
     try:
         vat_context = DeclaredVatContext(sales_invoice_doc, frappe, _)
         amount_document = vat_context.document_for_amounts()

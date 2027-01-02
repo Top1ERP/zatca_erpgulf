@@ -1,6 +1,74 @@
 # Implementation status — 2027-01-02
 
-## Current integration — signed allowance principal and reversible allocation
+## Current integration — final component prepayment representation, still held
+
+Pure component preparation now represents complete saved direct allocation
+money, preserving native goods/charges/allowances and full VAT. The existing
+monetary-total builder receives prepaid once and the existing reference builder
+emits original groups, ID/UUID and clock. Ordinary/advance Sales item routes use
+one component selector. Scope, equations, primary reference and activation work:
+[FINAL_COMPONENT_PREPAYMENT.md](FINAL_COMPONENT_PREPAYMENT.md).
+
+This is deliberately not public activation. A balanced fiscal release can exist
+without cash, so arithmetic cannot establish prepaid collection. Public component
+preparation and final execution-scope admission retain the explicit
+`financial_tax_component_prepayment_contract` fence, including imported builder
+overrides. Existing initial-component-advance fences also remain. Source schema,
+custody, chronology, actual funds, write-off treatment, refunds and full lifecycle
+composition still need qualification. Legacy/all-VAT behavior and already
+supported no-prepayment component output remain unchanged.
+
+The final six-file selection passes3317 in304.67s after both fences: new local
+prototype/control121 plus the existing component XML, final financial admission,
+advance references, retained full-fragment review and recorded-charge source
+selections. It covers15/16, SAR/USD, invoice/item-template sources, Charge/
+Allowance, Actual/net/quantity fees, half/full use and unchanged original data.
+The actual saved Phase1 reference reader supplies original classifications;
+current final templates cannot classify the past source. Negative controls keep
+unscoped master drift, source read/party/clock, invalid allocations and public
+issuance held. Two real CSV translation controls preserve one Arabic/English
+display outcome and an English diagnostic. The five public/canonical/custom
+builder controls refuse issuance even after pure financial reconciliation passes.
+
+The fixed81 profile passes20835 in115.44s after the final runtime change.
+The private entrypoint subset passes64 in9.71s,144 deselected, preserving the
+initial-advance hold through actual isolated runtime paths. Before the final
+prepayment fence, the six-file financial selection passed3313 in302.43s and
+the existing private component/funding/reference selection passed376 in127.72s.
+Those earlier private accounting paths did not change when the fence was added;
+they are not claimed as376 post-fence reruns. Selections overlap, not additive.
+
+The first representation-only run had22 pass/33 fail: the current final's
+nonzero fee masters could not classify the ordinary original, and one negative
+fixture used unsupported subscription on NativeRecord. The source holds remain
+as separate negative controls; valid original observations now use the actual
+scoped saved Phase1 declaration. Follow-up fixture adapters were completed with
+the required query observer and explicit native permission-check signature; no
+reader/permission gate was relaxed. A focused canonical-fence probe passes14
+with107 deselected. All final selected cases pass; no failed case was removed
+to obtain those results.
+
+| Selection | Local log under `/tmp` |
+| --- | --- |
+| First representation22 pass/33 fail | `zatca-axis3-component-final-prepayment-first.log` |
+| Scoped adapter iteration | `zatca-axis3-component-final-prepayment-scoped.log` |
+| Permission adapter probe | `zatca-axis3-component-final-prepayment-probe-permission.log` |
+| Pre-fence broad3313 | `zatca-axis3-component-final-prepayment-broad.log` |
+| Earlier private376 | `zatca-axis3-component-final-prepayment-prior-private.log` |
+| Final fence probe14/107 deselected | `zatca-axis3-component-final-prepayment-guard-probe.log` |
+| Final local3317 | `zatca-axis3-component-final-prepayment-final-local.log` |
+| Final private64/144 deselected | `zatca-axis3-component-final-prepayment-final-private-hold.log` |
+| Fixed81/20835 | `zatca-axis3-component-final-prepayment-fixed81.log` |
+
+Retained monetary reviews, original240 and the native3072 report remain
+unapproved. No source amount is repaired, and no new accepted-output monetary
+decision is introduced by this held representation. Current registration is
+337 local/182 private/1 UI. Workstream3 stays active; no field/site/service/live
+change or authority API operation. Installed15/16, SDK/scanner and fictional
+Company restore/rehearsal/adoption remain separately gated. No Workstream4
+transition is inferred from financial fragments or this suite count.
+
+## Previous integration — signed allowance principal and reversible allocation
 
 The follow-up native collection qualification now covers Actual charges and
 allowances with partial/full cash and cash plus write-off, complete ordinary

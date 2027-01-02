@@ -6,7 +6,9 @@ from .native_tax_component_fixture import prepare_components
 
 
 def component_environment(monkeypatch, major, flt, *, role='Charge', kind='Actual', value=20,
-        vat_rate=15, currency='SAR', rate='1', party='SAR', zero_goods=False, principal_account=None):
+        vat_rate=15, currency='SAR', rate='1', party='SAR', zero_goods=False, principal_account=None,
+        component_target='advance', has_template=True):
+    assert component_target in ('advance', 'final', 'both')
     calls = []
     original = pipeline.calculate
     fee = prepare_components(major=major, role=role, kind=kind, value=value,
@@ -19,6 +21,7 @@ def component_environment(monkeypatch, major, flt, *, role='Charge', kind='Actua
             if index == 0:
                 # The ordinary final is large enough for a complete advance.
                 for item in doc.items: item.rate = item.price_list_rate = 200
+            if component_target != 'both' and index != (0 if component_target == 'final' else 1):
                 return {}
             bindings = fee(doc, records, runtime, maps)
             if principal_account is not None:
@@ -39,7 +42,7 @@ def component_environment(monkeypatch, major, flt, *, role='Charge', kind='Actua
     with monkeypatch.context() as patch:
         patch.setattr(pipeline, 'calculate', calculate)
         c = pipeline.environment(monkeypatch, major, flt, currency=currency, rate=rate,
-            party_currency=party, template=True)
+            party_currency=party, template=has_template)
     assert calls == [0, 1]
     c.currencies['ADJUSTMENT'] = 'SAR'
     return c

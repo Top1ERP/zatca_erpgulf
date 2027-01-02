@@ -128,6 +128,7 @@ class ComponentFinancials:
     allowances: Decimal
     rounding: Decimal
     source_payable_adjustment: Decimal = ZERO
+    prepaid: Decimal = ZERO
 
 
 def has_document_adjustments(doc):
@@ -171,11 +172,9 @@ def _prepare(doc, read_doc, *, allow_pending_details=False):
     components = observe_tax_components(doc, amount=money, sign=sign, include_accounting=True)
     nontrade = (doc.get('apply_discount_on') == 'Grand Total'
         and money(doc.get('discount_amount') or 0) != 0 and flag(doc.get('is_cash_or_non_trade_discount')))
-    if (flag(doc.get('custom_zatca_nominal_invoice')) or nontrade
-            or doc.get('custom_advances_copy') or any(
-                row.get('advance_invoice') and number(row.get('allocated_total_amount') or 0) != 0
-                for row in doc.get('custom_zatca_advance_deduction_details') or [])):
+    if flag(doc.get('custom_zatca_nominal_invoice')) or nontrade or doc.get('custom_advances_copy'):
         raise ComponentFinancialError('financial_tax_component_special_transaction')
+    prepaid = _direct_prepayment(doc, sign)
     company = read_doc('Company', doc.company)
     bind_invoice_currency(doc.currency, company.get('default_currency'), invoice_override=doc.get('company_currency'))
     show_discount = flag(company.get('custom_submit_line_item_discount_to_zatca'))
@@ -297,8 +296,37 @@ def _prepare(doc, read_doc, *, allow_pending_details=False):
     rounding = source_adjustment + (ZERO if disabled else money(doc.get('rounding_adjustment'))*sign)
     if not disabled and net+components.vat+rounding != money(doc.get('rounded_total'))*sign:
         raise ComponentFinancialError('financial_tax_component_rounded_total')
+    if prepaid > net+components.vat or net+components.vat-prepaid+rounding < 0:
+        raise ComponentFinancialError('financial_tax_component_prepayment_total')
     return ComponentFinancials(tuple(lines), tuple(adjustments), breakdown, line_net, net,
-        components.vat, components.accounting_vat, components.charges, components.allowances, rounding, source_adjustment)
+        components.vat, components.accounting_vat, components.charges, components.allowances, rounding,
+        source_adjustment, prepaid=prepaid)
+
+
+def _direct_prepayment(doc, sign):
+    """Observe complete saved allocation money, not collection or acceptance.
+
+    This representation cannot establish source schema, custody or collection.
+    Public generation retains a contract hold until those proofs compose.
+    No item or VAT amount is reduced here. POS/copied advances keep their hold.
+    """
+    prepaid, seen = ZERO, set()
+    for row in doc.get('custom_zatca_advance_deduction_details') or []:
+        total = money(row.get('allocated_total_amount') or 0)*sign
+        if not total:
+            continue
+        if doc.get('doctype') != 'Sales Invoice':
+            raise ComponentFinancialError('financial_tax_component_special_transaction')
+        identity = row.get('advance_invoice')
+        if not isinstance(identity, str) or not identity.strip() or identity in seen:
+            raise ComponentFinancialError('financial_tax_component_prepayment_identity')
+        seen.add(identity)
+        net, vat = (money(row.get(field) or 0)*sign for field in
+            ('allocated_taxable_amount', 'allocated_tax_amount'))
+        if min(total, net, vat) < 0 or net+vat != total:
+            raise ComponentFinancialError('financial_tax_component_prepayment_amount')
+        prepaid += total
+    return prepaid
 
 
 def _prepare_vat_frame(doc, components, tax_by_id, component_modes, vat_rows, native, lines, sign):

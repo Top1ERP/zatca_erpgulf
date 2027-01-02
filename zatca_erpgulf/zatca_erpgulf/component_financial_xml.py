@@ -38,8 +38,17 @@ def checked_component_financials(doc, *, runtime, translate, allow_pending_detai
                 # The original-advance cash/reference contract must also own
                 # the charge-adjusted taxable base before this mode can issue.
                 raise ComponentFinancialError('financial_tax_component_advance_contract')
+            if prepared.prepaid:
+                # Money/reference representation alone does not establish
+                # actual collection or the complete original funding contract.
+                raise ComponentFinancialError('financial_tax_component_prepayment_contract')
     except ComponentFinancialError as error:
-        fail_declared_vat(runtime, translate, error.code, REVIEW)
+        review = REVIEW
+        if (error.code.startswith('financial_tax_component_prepayment')
+                and error.code != 'financial_tax_component_prepayment_contract'):
+            from .financial_xml_validation import ADVANCE_REFERENCE_REVIEW
+            review = ADVANCE_REFERENCE_REVIEW
+        fail_declared_vat(runtime, translate, error.code, review)
     except (KeyError, missing):
         fail_declared_vat(runtime, translate, 'financial_tax_component_master_missing', REVIEW)
     return prepared
@@ -68,7 +77,8 @@ def append_component_section(invoice, doc, prepared, *, section):
         totals._append_tax_totals(staging, doc.currency, breakdown, view)
         totals._build_legal_monetary_total(staging, doc.currency, prepared.line_net,
             prepared.net, prepared.vat, prepared.allowances,
-            payable_rounding_amount=prepared.rounding, charge_amount=prepared.charges)
+            prepaid_amount=prepared.prepaid, payable_rounding_amount=prepared.rounding,
+            charge_amount=prepared.charges)
     if section in ('lines', 'complete'):
         for line in prepared.lines:
             view.custom_zatca_tax_category = line.category
@@ -77,5 +87,7 @@ def append_component_section(invoice, doc, prepared, *, section):
             if line.gross_price is not None:
                 price = node.find('cac:Price')
                 lines._append_unit_price_discount(price, doc, line.item, line.price, line.gross_price)
+        if prepared.prepaid:
+            lines._append_direct_advance_reference_lines(staging, doc)
     invoice.extend(list(staging))
     return invoice

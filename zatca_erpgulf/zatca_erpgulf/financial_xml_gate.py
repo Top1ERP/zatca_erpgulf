@@ -1,7 +1,7 @@
 """Bind pure financial admission to one authorized issuance execution scope."""
 
 from .financial_xml_validation import (
-    ADVANCE_REFERENCE_REVIEW, FinancialXMLValidationError, validate_financial_xml,
+    ADVANCE_REFERENCE_REVIEW, FinancialXMLValidationError, validate_financial_xml, number,
 )
 from .issuing_attempt import ACTIVE
 from .issuing_reads import read_issuing_doc
@@ -36,6 +36,11 @@ def require_financial_xml(content, scope):
                 # Imported builder overrides do not authorize an unqualified
                 # charge-adjusted original advance resource contract either.
                 raise FinancialXMLValidationError(('financial_tax_component_advance_contract',))
+            if any(row.get('advance_invoice') and number(row.get('allocated_total_amount') or 0) != 0
+                    for row in source.get('custom_zatca_advance_deduction_details') or []):
+                # A builder override cannot turn a financial representation
+                # into proof of original custody and actual available funds.
+                raise FinancialXMLValidationError(('financial_tax_component_prepayment_contract',))
         validate_financial_xml(content, source, company_currency=scope.company.get('default_currency'),
             read_template=lambda dt, name: read_issuing_doc(scope.runtime, dt, name),
             read_advance=read_advance, read_reference_source=lambda advance: resolve_reference_source(scope, advance))

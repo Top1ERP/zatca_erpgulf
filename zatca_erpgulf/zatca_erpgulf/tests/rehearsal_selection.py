@@ -4,6 +4,7 @@ UI_SUITES = ("receivable_writeoff_ui",)
 
 
 LOCAL_SUITES = (
+    'component_final_prepayment',
     'signed_principal_money',
     'advance_component_release',
     'advance_component_reference',
